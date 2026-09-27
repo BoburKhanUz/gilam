@@ -454,3 +454,16 @@ counts unchanged; rollback and re-migrate verified on the test database.
 before closing/opening price periods, so concurrent changes are serialized
 (tested with two real connections).
 
+## 18. Phase 7 forward migrations
+
+No new tables. Applied forward to the development database with row
+counts, users and order totals unchanged; rollback and re-migrate verified
+on the test database. Design: `docs/architecture/ORDER_MANAGEMENT.md`.
+
+| Migration | Change |
+|---|---|
+| `2026_10_02_000001_extend_order_status_histories_table` | `order_status_histories.factory_id` (backfilled from the order, NOT NULL, composite FK `(factory_id, order_id) → orders(factory_id, id)`), `metadata jsonb` (default `{}`: actor role, event, totals), index `(factory_id, id)`; trigger `order_status_histories_append_only` refuses UPDATE and DELETE |
+| `2026_10_02_000002_add_final_confirmation_to_orders_table` | `orders.final_confirmed_at`, `final_confirmed_by → users`; `orders_final_confirmation_check` (both or neither; only once finally priced); `orders_status_consistency_check` (washing … completed need `final_priced_at`; completed needs `completed_at`; cancelled / rejected need `cancelled_at`) |
+| `2026_10_02_000003_cancelled_orders_owe_nothing` | generated `remaining_amount` = 0 and `credit_amount` = `paid_amount` for cancelled / rejected orders, otherwise unchanged (Phase 6 formulas) |
+| `2026_10_02_000004_add_order_search_index` | GIN trigram index `orders_order_number_trgm` for order-number search |
+

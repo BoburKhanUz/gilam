@@ -111,7 +111,7 @@ class CustomerManagementTest extends TestCase
         $open = $this->pricedOrder($catalog, $debtor);                // 189,980
         (new RecordPayment)->handle($open, 80_000, PaymentMethod::CARD, $factory->owner);
         $cancelled = $this->newOrder($factory, $debtor);              // not counted
-        (new ChangeOrderStatus)->handle($cancelled, OrderStatus::CANCELLED);
+        (new ChangeOrderStatus)->handle($cancelled, OrderStatus::CANCELLED, note: 'Test reason');
 
         $items = collect($this->assertApiSuccess($this->asOwnerOf($factory)->getJson('/api/v1/organization/customers'))['items'])->keyBy('id');
 

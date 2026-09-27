@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Domain\Orders\AddOrderItem;
 use App\Domain\Orders\ChangeOrderStatus;
 use App\Domain\Orders\FinalizeOrderPricing;
+use App\Domain\Orders\OrderWorkflow;
 use App\Domain\Orders\RecordMeasurement;
 use App\Enums\OrderStatus;
 use App\Models\Factory;
@@ -37,6 +38,7 @@ trait BuildsPricedOrders
         (new FinalizeOrderPricing)->handle($order, $factory->owner);
 
         if ($complete) {
+            app(OrderWorkflow::class)->confirmFinalPrice($order->fresh(), $factory->owner);
             foreach ([OrderStatus::WASHING, OrderStatus::DRYING, OrderStatus::READY, OrderStatus::DELIVERING, OrderStatus::COMPLETED] as $status) {
                 (new ChangeOrderStatus)->handle($order->fresh(), $status);
             }

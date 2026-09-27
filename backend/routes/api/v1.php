@@ -15,6 +15,10 @@ use App\Http\Controllers\Api\V1\Organization\EmployeeAccessController;
 use App\Http\Controllers\Api\V1\Organization\EmployeeController;
 use App\Http\Controllers\Api\V1\Organization\EmployeePermissionController;
 use App\Http\Controllers\Api\V1\Organization\OrderCalculationController;
+use App\Http\Controllers\Api\V1\Organization\OrderController as OrganizationOrderController;
+use App\Http\Controllers\Api\V1\Organization\OrderItemController;
+use App\Http\Controllers\Api\V1\Organization\OrderPaymentController;
+use App\Http\Controllers\Api\V1\Organization\OrderWorkflowController;
 use App\Http\Controllers\Api\V1\Organization\PricingController;
 use App\Http\Controllers\Api\V1\Organization\ProfileController;
 use App\Http\Controllers\Api\V1\Organization\ServiceController;
@@ -146,6 +150,32 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
 
         Route::post('pricing/preview', [PricingController::class, 'preview'])->middleware('can:pricing.view')->name('pricing.preview');
 
+        // Orders (docs/architecture/ORDER_MANAGEMENT.md §4–§5: permission per action).
+        Route::prefix('orders')->name('orders.')->group(function () {
+            Route::get('/', [OrganizationOrderController::class, 'index'])->middleware('can:orders.view')->name('index');
+            Route::post('/', [OrganizationOrderController::class, 'store'])->middleware('can:orders.create')->name('store');
+            Route::get('{order}', [OrganizationOrderController::class, 'show'])->middleware('can:orders.view')->name('show');
+            Route::patch('{order}', [OrganizationOrderController::class, 'update'])->middleware('can:orders.update')->name('update');
+            Route::put('{order}/discount', [OrganizationOrderController::class, 'discount'])->middleware(['can:orders.update', 'can:pricing.manage'])->name('discount');
+
+            Route::post('{order}/items', [OrderItemController::class, 'store'])->middleware('can:orders.update')->name('items.store');
+            Route::patch('{order}/items/{item}', [OrderItemController::class, 'update'])->middleware('can:orders.update')->name('items.update');
+            Route::delete('{order}/items/{item}', [OrderItemController::class, 'destroy'])->middleware('can:orders.update')->name('items.destroy');
+            Route::post('{order}/items/{item}/measurement', [OrderItemController::class, 'measure'])->middleware('can:orders.measure')->name('items.measure');
+            Route::post('{order}/finalize', [OrderWorkflowController::class, 'finalize'])->middleware('can:orders.measure')->name('finalize');
+
+            Route::controller(OrderWorkflowController::class)->middleware('can:orders.status_update')->group(function () {
+                Route::post('{order}/accept', 'accept')->name('accept');
+                Route::post('{order}/reject', 'reject')->name('reject');
+                Route::post('{order}/cancel', 'cancel')->name('cancel');
+                Route::post('{order}/status', 'advance')->name('status');
+                Route::post('{order}/confirm-final', 'confirmFinal')->name('confirm-final');
+            });
+
+            Route::get('{order}/payments', [OrderPaymentController::class, 'index'])->middleware('can:payments.view')->name('payments.index');
+            Route::post('{order}/payments', [OrderPaymentController::class, 'store'])->middleware('can:payments.create')->name('payments.store');
+        });
+
         Route::prefix('orders/{order}/calculation')->name('orders.calculation.')->controller(OrderCalculationController::class)
             ->middleware('can:orders.view')->group(function () {
                 Route::get('/', 'show')->name('show');
@@ -174,5 +204,10 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
     });
 
     Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');
+    Route::post('factories/{factory}/orders', [CustomerOrderController::class, 'store'])->whereNumber('factory')
+        ->middleware('throttle:customer-orders')->name('orders.store');
+    Route::get('orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
+    Route::post('orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('orders/{order}/confirm-final', [CustomerOrderController::class, 'confirmFinal'])->name('orders.confirm-final');
     Route::get('orders/{order}/calculation', [CustomerOrderController::class, 'calculation'])->name('orders.calculation');
 });

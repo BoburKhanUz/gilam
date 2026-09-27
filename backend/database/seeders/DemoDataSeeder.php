@@ -8,6 +8,7 @@ use App\Domain\Orders\AddOrderItem;
 use App\Domain\Orders\ChangeOrderStatus;
 use App\Domain\Orders\CreateOrder;
 use App\Domain\Orders\FinalizeOrderPricing;
+use App\Domain\Orders\OrderWorkflow;
 use App\Domain\Orders\RecordMeasurement;
 use App\Domain\Payments\RecordPayment;
 use App\Enums\BillingInterval;
@@ -195,6 +196,7 @@ class DemoDataSeeder extends Seeder
         }
         (new RecordMeasurement)->handle($carpet, $owner, length: '3.15', width: '4.10');
         (new FinalizeOrderPricing)->handle($order, $owner);
+        app(OrderWorkflow::class)->confirmFinalPrice($order->fresh(), $customer->user); // the customer accepts the final price
         foreach ([OrderStatus::WASHING, OrderStatus::DRYING, OrderStatus::READY, OrderStatus::DELIVERING, OrderStatus::COMPLETED] as $status) {
             $change->handle($order, $status, $owner);
         }

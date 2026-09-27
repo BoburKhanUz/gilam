@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Opens an order in PENDING for a factory's customer record and writes the
  * first status-history row. The factory comes from the customer record,
- * never from client input. (Full customer/manual order flows: Phase 7.)
+ * never from client input. (Customer and manual order flows: PlaceOrder.)
  */
 final class CreateOrder
 {
@@ -55,13 +55,7 @@ final class CreateOrder
                 'minimum_order_amount' => (int) $factory->minimum_order_amount,
             ])->save();
 
-            $history = new OrderStatusHistory;
-            $history->forceFill([
-                'order_id' => $order->id,
-                'from_status' => null,
-                'to_status' => OrderStatus::PENDING,
-                'changed_by' => $createdBy?->id,
-            ])->save();
+            OrderStatusHistory::record($order, null, OrderStatus::PENDING, $createdBy, metadata: ['event' => 'created', 'source' => $source->value]);
 
             return $order;
         });

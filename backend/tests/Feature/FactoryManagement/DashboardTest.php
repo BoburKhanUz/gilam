@@ -57,9 +57,9 @@ class DashboardTest extends TestCase
 
         $this->newOrder($factory);                                       // pending
         $cancelled = $this->newOrder($factory);
-        (new ChangeOrderStatus)->handle($cancelled, OrderStatus::CANCELLED);
+        (new ChangeOrderStatus)->handle($cancelled, OrderStatus::CANCELLED, note: 'Test reason');
         $rejected = $this->newOrder($factory);
-        (new ChangeOrderStatus)->handle($rejected, OrderStatus::REJECTED);
+        (new ChangeOrderStatus)->handle($rejected, OrderStatus::REJECTED, note: 'Test reason');
 
         ExpenseFactory::new()->for($factory)->create(['amount' => 50_000, 'spent_on' => '2026-09-27']);
         ExpenseFactory::new()->for($factory)->create(['amount' => 70_000, 'spent_on' => '2026-09-20']); // outside "today"

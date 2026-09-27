@@ -199,8 +199,8 @@ class FactoryCustomerManagementTest extends TestCase
         (new RecordPayment)->handle($open, 40_000, PaymentMethod::CARD, $factory->owner);
         $cancelled = $this->newOrder($factory, $customer);
         (new AddOrderItem)->handle($cancelled, $catalog['wash'], length: '3', width: '4'); // 144,000 estimate — must not count
-        (new ChangeOrderStatus)->handle($cancelled, OrderStatus::CANCELLED);
-        (new ChangeOrderStatus)->handle($this->newOrder($factory, $customer), OrderStatus::REJECTED);
+        (new ChangeOrderStatus)->handle($cancelled, OrderStatus::CANCELLED, note: 'Test reason');
+        (new ChangeOrderStatus)->handle($this->newOrder($factory, $customer), OrderStatus::REJECTED, note: 'Test reason');
         $this->pricedOrder($catalog, complete: true); // another customer
 
         $s = $this->assertApiSuccess($this->asOwnerOf($factory)->getJson("/api/v1/organization/customers/{$customer->id}/statistics"))['statistics'];

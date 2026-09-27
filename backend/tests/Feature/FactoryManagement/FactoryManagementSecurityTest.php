@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\FactoryManagement;
 
+use App\Domain\Orders\AddOrderItem;
 use App\Enums\Permission;
 use App\Models\Employee;
 use App\Models\Factory;
@@ -57,15 +58,26 @@ class FactoryManagementSecurityTest extends TestCase
             'employee' => $this->employeeOf($factory)->id,
             'service' => ServiceFactory::new()->for($factory)->priced(10_000)->create()->id,
             'customer' => FactoryCustomerFactory::new()->for($factory)->create()->id,
-            'order' => $this->newOrder($factory)->id,
+            ...$this->orderWithItem($factory),
         ];
+    }
+
+    /** @return array{order: int, item: int} */
+    private function orderWithItem(Factory $factory): array
+    {
+        $order = $this->newOrder($factory);
+        $service = ServiceFactory::new()->for($factory)->priced(10_000)->create();
+        $item = (new AddOrderItem)->handle($order, $service, '2', '2');
+
+        return ['order' => $order->id, 'item' => $item->id];
     }
 
     /** @return array<string, string> a checksum of every table Phase 4 endpoints write (token last_used_at excluded) */
     private function snapshot(): array
     {
         $state = [];
-        foreach (['users', 'factories', 'employees', 'employee_permissions', 'services', 'service_prices', 'factory_customers', 'factory_working_hours', 'media', 'audit_logs'] as $table) {
+        foreach (['users', 'factories', 'employees', 'employee_permissions', 'services', 'service_prices', 'factory_customers', 'factory_working_hours', 'media', 'audit_logs',
+            'orders', 'order_items', 'order_status_histories', 'payments'] as $table) {
             $state[$table] = md5(json_encode(DB::table($table)->orderBy(DB::raw('1'))->get()));
         }
 
@@ -95,7 +107,7 @@ class FactoryManagementSecurityTest extends TestCase
 
     public function test_every_endpoint_requires_authentication(): void
     {
-        $ids = ['employee' => 1, 'service' => 1, 'customer' => 1, 'order' => 1];
+        $ids = ['employee' => 1, 'service' => 1, 'customer' => 1, 'order' => 1, 'item' => 1];
 
         foreach ($this->organizationEndpoints() as ['method' => $method, 'uri' => $uri]) {
             $this->assertSame(401, $this->json($method, $this->url($uri, $ids))->status(), "{$method} {$uri}");

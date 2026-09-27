@@ -96,4 +96,5 @@ unless that record was linked to the account on verified evidence. Each
 order also carries `credit_amount` (money owed back after a final amount below
 the prepayment). The calculation of one order (estimate vs final):
 `GET /customer/orders/{order}/calculation` — see [pricing.md](pricing.md).
-Order creation and the order workflow come in Phase 8.
+Placing, viewing, cancelling an order and confirming its final price:
+[orders.md](orders.md) (Phase 7).

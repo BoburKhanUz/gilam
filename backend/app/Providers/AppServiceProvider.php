@@ -114,6 +114,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('estimates', fn (Request $request) => Limit::perMinute(30)
             ->by('estimate:'.($request->user()?->getKey() ?? $request->ip())));
 
+        // Order placement from the customer app.
+        RateLimiter::for('customer-orders', fn (Request $request) => Limit::perMinute(10)
+            ->by('orders:'.($request->user()?->getKey() ?? $request->ip())));
+
         // Image uploads from the customer app: generous for real use, bounded for abuse.
         RateLimiter::for('customer-uploads', fn (Request $request) => Limit::perMinute(10)
             ->by('upload:'.($request->user()?->getKey() ?? $request->ip())));

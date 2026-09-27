@@ -187,15 +187,30 @@ explicitly). Delivered:
   half-up 0.0002 × 12,500 = 3, credit 17,000.
 - 70 new tests; 27/27 mutations caught.
 
-## PHASE 7 — Order Management
+## PHASE 7 — Order Management — STATUS: COMPLETED
 
-Tasks: customer orders, manual/offline orders (same pipeline, per Business
-Rules §11), multi-item orders, photo upload, measurements, status
-transition state machine, pickup/delivery capture, payment recording,
-finalization.
-Verify: status transition allow-list rejects invalid jumps; every transition
-recorded in `order_status_histories`; manual orders appear in the same
-financial aggregates as app orders.
+Design: `docs/architecture/ORDER_MANAGEMENT.md` (11 conflicts O1–O11
+resolved explicitly; actor, transition and editability matrices).
+Delivered:
+- Customer orders (`POST customer/factories/{factory}/orders`, own address
+  snapshots, verified-phone record linking, 10/min) and manual orders
+  (`POST organization/orders`, the factory's own customer records) through
+  one pipeline (`PlaceOrder`); multi-item; pickup / delivery capture.
+- Workflow: accept, reject / cancel with mandatory reason, progress
+  statuses, measurements, finalization, **final-price confirmation**
+  (customer, or staff on the customer's behalf) required before washing;
+  customer cancel / decline window; terminal states never reopened.
+- Items add / estimate update / remove with an editability matrix;
+  discounts (`pricing.manage`); payment recording per order.
+- `order_status_histories`: factory id (composite FK), metadata, append-only
+  trigger; order consistency CHECKs; cancelled / rejected orders owe
+  nothing (paid → credit); order-number trigram search index.
+- Staff list with filters, search and pagination (constant query count);
+  staff vs customer detail views (no internal notes for customers).
+- Audit for every mutation; 21 new endpoints (97 in total).
+- 42 new tests; 37/37 mutations caught (+1 documented equivalent).
+- Deferred: item photo upload (not in the Phase 7 instructions; `media`
+  already supports order items), refunds (Phase 10).
 
 ## PHASE 8 — Customer Mobile Application (Flutter)
 

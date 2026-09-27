@@ -34,16 +34,16 @@ class CustomerSurfaceSecurityTest extends TestCase
         return $endpoints;
     }
 
-    private function url(string $uri, int $addressId, int $orderId = 1): string
+    private function url(string $uri, int $addressId, int $orderId = 1, int $factoryId = 1): string
     {
-        return '/'.str_replace(['{address}', '{order}'], [(string) $addressId, (string) $orderId], $uri);
+        return '/'.str_replace(['{address}', '{order}', '{factory}'], [(string) $addressId, (string) $orderId, (string) $factoryId], $uri);
     }
 
     /** @return array<string, string> */
     private function snapshot(): array
     {
         $state = [];
-        foreach (['users', 'customer_profiles', 'customer_addresses', 'media', 'audit_logs', 'factory_customers'] as $table) {
+        foreach (['users', 'customer_profiles', 'customer_addresses', 'media', 'audit_logs', 'factory_customers', 'orders', 'order_items', 'order_status_histories'] as $table) {
             $state[$table] = md5(json_encode(DB::table($table)->orderBy('id')->get()));
         }
 
@@ -52,7 +52,7 @@ class CustomerSurfaceSecurityTest extends TestCase
 
     public function test_the_customer_surface_is_what_was_designed(): void
     {
-        $this->assertCount(12, $this->customerEndpoints());
+        $this->assertCount(16, $this->customerEndpoints());
 
         foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
             if (str_starts_with($route->uri(), 'api/v1/customer/')) {

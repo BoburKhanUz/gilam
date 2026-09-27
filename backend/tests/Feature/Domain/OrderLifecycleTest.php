@@ -6,6 +6,7 @@ use App\Domain\DomainRuleViolation;
 use App\Domain\Orders\AddOrderItem;
 use App\Domain\Orders\ChangeOrderStatus;
 use App\Domain\Orders\FinalizeOrderPricing;
+use App\Domain\Orders\OrderWorkflow;
 use App\Domain\Orders\RecordMeasurement;
 use App\Enums\OrderStatus;
 use App\Models\Order;
@@ -21,7 +22,14 @@ class OrderLifecycleTest extends TestCase
     private function move(Order $order, OrderStatus ...$statuses): void
     {
         foreach ($statuses as $status) {
-            (new ChangeOrderStatus)->handle($order, $status, $order->factory->owner);
+            // Phase 7 (ORDER_MANAGEMENT.md O1): washing needs the confirmed final price.
+            if ($status === OrderStatus::WASHING && $order->fresh()->isFinallyPriced()) {
+                app(OrderWorkflow::class)->confirmFinalPrice($order->fresh(), $order->factory->owner);
+            }
+
+            // Phase 7: cancelling / rejecting needs a reason.
+            $reason = in_array($status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true) ? 'Test reason' : null;
+            (new ChangeOrderStatus)->handle($order, $status, $order->factory->owner, $reason);
         }
     }
 
@@ -37,14 +45,16 @@ class OrderLifecycleTest extends TestCase
         $this->move($order, OrderStatus::WASHING, OrderStatus::DRYING, OrderStatus::READY, OrderStatus::DELIVERING, OrderStatus::COMPLETED);
 
         $history = $order->statusHistory()->get();
+        // The final-price confirmation (Phase 7) is recorded as a measuring → measuring event.
         $this->assertSame(
-            [null, 'pending', 'accepted', 'pickup', 'received', 'measuring', 'washing', 'drying', 'ready', 'delivering'],
+            [null, 'pending', 'accepted', 'pickup', 'received', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering'],
             $history->map(fn ($h) => $h->from_status?->value)->all(),
         );
         $this->assertSame(
-            ['pending', 'accepted', 'pickup', 'received', 'measuring', 'washing', 'drying', 'ready', 'delivering', 'completed'],
+            ['pending', 'accepted', 'pickup', 'received', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering', 'completed'],
             $history->map(fn ($h) => $h->to_status->value)->all(),
         );
+        $this->assertSame('final_price_confirmed', $history[5]->metadata['event']);
         $this->assertTrue($history->skip(1)->every(fn ($h) => $h->changed_by === $factory->owner_id && $h->created_at !== null));
         $this->assertSame(OrderStatus::COMPLETED, $order->fresh()->status);
         $this->assertNotNull($order->fresh()->completed_at);
@@ -52,7 +62,8 @@ class OrderLifecycleTest extends TestCase
 
     public function test_drop_off_and_collection_skip_pickup_and_delivery(): void
     {
-        ['factory' => $factory, 'delivery' => $fixed] = $this->factoryWithCatalog();
+        // A fixed-price extra (Phase 7: a delivery charge needs pickup or delivery).
+        ['factory' => $factory, 'disinfection' => $fixed] = $this->factoryWithCatalog();
         $order = $this->newOrder($factory);
         (new AddOrderItem)->handle($order, $fixed);
 

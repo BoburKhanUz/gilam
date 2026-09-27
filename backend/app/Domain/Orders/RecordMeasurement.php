@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Orders;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\DomainRuleViolation;
 use App\Domain\Pricing\Measurement;
 use App\Enums\OrderStatus;
@@ -39,6 +41,11 @@ final class RecordMeasurement
             'measured_by' => $measuredBy->id,
             'measured_at' => now(),
         ])->save();
+
+        app(AuditLogger::class)->record($measuredBy, AuditAction::ORDER_MEASUREMENT_RECORDED, $order, [
+            'order_item_id' => $item->id, 'length' => $length, 'width' => $width, 'quantity' => $quantity,
+            'estimated_quantity' => $item->estimated_quantity, 'final_amount' => $item->final_amount,
+        ], factoryId: $order->factory_id);
 
         return $item;
     }

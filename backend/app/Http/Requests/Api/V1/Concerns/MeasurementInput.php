@@ -18,6 +18,8 @@ trait MeasurementInput
 
     protected function prepareForValidation(): void
     {
+        $this->merge(self::decimalsAsText($this->only(['length', 'width', 'quantity'])));
+
         $items = $this->input('items');
 
         if (! is_array($items)) {
@@ -25,22 +27,25 @@ trait MeasurementInput
         }
 
         foreach ($items as $i => $item) {
-            if (! is_array($item)) {
-                continue;
-            }
-
-            foreach (['length', 'width', 'quantity'] as $field) {
-                $value = $item[$field] ?? null;
-
-                if (is_int($value)) {
-                    $items[$i][$field] = (string) $value;
-                } elseif (is_float($value)) {
-                    $items[$i][$field] = json_encode($value); // shortest exact text, e.g. 3.5 → "3.5"
-                }
+            if (is_array($item)) {
+                $items[$i] = [...$item, ...self::decimalsAsText(array_intersect_key($item, array_flip(['length', 'width', 'quantity'])))];
             }
         }
 
         $this->merge(['items' => $items]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function decimalsAsText(array $values): array
+    {
+        return array_map(fn ($value) => match (true) {
+            is_int($value) => (string) $value,
+            is_float($value) => json_encode($value), // shortest exact text, e.g. 3.5 → "3.5"
+            default => $value,
+        }, $values);
     }
 
     /** @return array<string, list<mixed>> */

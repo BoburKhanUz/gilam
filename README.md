@@ -20,8 +20,10 @@ Management (customer app profile, avatar, address book and order history;
 factory-side customer statistics, blocking and indexed search), and the
 Pricing & Calculation Engine (one canonical integer-UZS engine: estimates,
 final calculations, minimum order, discounts, overpayment credit,
-immutable price snapshots; public estimate and staff previews).
-Phase 7 (Order Management) is next. See `docs/development/PROJECT_STATE.md` and
+immutable price snapshots; public estimate and staff previews), and Order
+Management (customer and manual orders, the full status workflow with
+final-price confirmation, measurements, payments, immutable history).
+Phase 8 (Customer Mobile Application) is next. See `docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout

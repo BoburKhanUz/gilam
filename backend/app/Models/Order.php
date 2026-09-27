@@ -65,6 +65,7 @@ class Order extends Model
             'pickup_address' => 'array',
             'delivery_address' => 'array',
             'final_priced_at' => 'datetime',
+            'final_confirmed_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
@@ -90,10 +91,23 @@ class Order extends Model
         return $this->final_total !== null;
     }
 
-    /** The amount the customer owes: the final total once priced, the estimate before. */
+    /**
+     * The amount the customer owes: the final total once priced, the estimate
+     * before — and nothing once cancelled or rejected (PRICING_ENGINE.md §8,
+     * ORDER_MANAGEMENT.md O4). Mirrors the generated remaining/credit columns.
+     */
     public function payableTotal(): int
     {
+        if (in_array($this->status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true)) {
+            return 0;
+        }
+
         return $this->final_total ?? $this->estimated_total;
+    }
+
+    public function isFinalConfirmed(): bool
+    {
+        return $this->final_confirmed_at !== null;
     }
 
     /** Orders placed by this platform customer (through any factory's customer record). */

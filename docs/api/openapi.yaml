@@ -24,6 +24,8 @@ tags:
     description: CUSTOMER (mobile app) endpoints — only the signed-in customer's own profile, addresses and orders.
   - name: Pricing
     description: Estimates, previews and order calculations — the server computes every amount (docs/architecture/PRICING_ENGINE.md).
+  - name: Orders
+    description: Order creation, workflow, measurements, final-price confirmation and payments (docs/architecture/ORDER_MANAGEMENT.md).
   - name: Directory
     description: Public factory directory (no login).
 
@@ -2423,7 +2425,7 @@ paths:
       tags:
       - Customer
       summary: Own order history across factories, newest first
-      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Read-only. Orders placed through any factory record linked to the account; never the factory''s internal note. Order creation and workflow: Phase 8.'
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Read-only. Orders placed through any factory record linked to the account; never the factory''s internal note. Placing and managing orders: placeOwnOrder, getOwnOrder, cancelOwnOrder, confirmOwnFinalPrice.'
       parameters:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
@@ -2795,6 +2797,992 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /organization/orders:
+    get:
+      operationId: listOrders
+      tags:
+      - Orders
+      summary: List the factory's orders
+      description: 'Permission: `orders.view`. Newest first (id tie-break). All filters combine (AND); `search` matches order number, customer name or phone digits.'
+      parameters:
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      - name: status
+        in: query
+        required: false
+        description: One status or a comma-separated list
+        schema:
+          type: string
+          example: pending,accepted
+      - name: factory_customer_id
+        in: query
+        required: false
+        description: The factory's customer record
+        schema:
+          type: integer
+      - name: order_number
+        in: query
+        required: false
+        description: Exact order number (case-insensitive)
+        schema:
+          type: string
+          example: GW-2026-000123
+      - name: from
+        in: query
+        required: false
+        description: Created on/after this business-timezone date
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        description: Created on/before this business-timezone date
+        schema:
+          type: string
+          format: date
+      - name: payment_state
+        in: query
+        required: false
+        description: Derived payment state
+        schema:
+          type: string
+          enum:
+          - unpaid
+          - partially_paid
+          - paid
+          - overpaid
+      - name: balance
+        in: query
+        required: false
+        description: Only orders with money still owed
+        schema:
+          type: string
+          enum:
+          - outstanding
+      - name: service_id
+        in: query
+        required: false
+        description: Orders containing this service
+        schema:
+          type: integer
+      - name: source
+        in: query
+        required: false
+        description: Where the order came from
+        schema:
+          type: string
+          enum:
+          - app
+          - manual
+      responses:
+        '200':
+          description: Page of orders
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/OrderListItem'
+                    meta:
+                      type: object
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      operationId: createOrder
+      tags:
+      - Orders
+      summary: Create a manual order (walk-in or registered customer)
+      description: 'Permission: `orders.create`. For one of the factory''s own, non-blocked customer records (`factory_customer_id`, tenant-checked). Items at current prices; ≥ 1 cleaning (main) item; delivery-kind lines need pickup or delivery; addresses required for requested legs and snapshotted. One transaction; `order.created` audited; first history row written. Prices, amounts, totals, statuses, order numbers and factory/customer/user ids are server-controlled: sending them → 422.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+            example:
+              factory_customer_id: 41
+              items:
+              - service_id: 7
+                length: '3.50'
+                width: '2.10'
+              - service_id: 9
+              delivery_required: true
+              delivery_address:
+                address_line: Chilonzor 9, 14
+                contact_phone: '+998901112233'
+              internal_note: Called at 10:00
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}:
+    get:
+      operationId: getOrder
+      tags:
+      - Orders
+      summary: Order detail (staff view)
+      description: 'Permission: `orders.view`. Includes internal note, customer record, actors, full history and allowed next statuses.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateOrder
+      tags:
+      - Orders
+      summary: Update fulfilment, addresses, customer (manual orders) or internal note
+      description: 'Permission: `orders.update`. Editability matrix (ORDER_MANAGEMENT.md §5): fulfilment flags and customer only while pending/accepted; the delivery address until delivering; the internal note always; app orders keep their customer. Changes audited as `order.updated`. Prices, amounts, totals, statuses, order numbers and factory/customer/user ids are server-controlled: sending them → 422.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/discount:
+    put:
+      operationId: setOrderDiscount
+      tags:
+      - Orders
+      summary: Set or clear the order discount
+      description: 'Permission: `orders.update` and `pricing.manage`. Only before final pricing. A fixed discount above cleaning + extras → 422. `discount_type: null` clears it. Audited.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscountRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/items:
+    post:
+      operationId: addOrderItem
+      tags:
+      - Orders
+      summary: Add an item at the service's current price
+      description: 'Permission: `orders.update`. Only before final pricing on an open order; the service must be this factory''s, active and priced; a delivery-kind line needs pickup or delivery. Price snapshotted; totals recalculated; audited. Prices, amounts, totals, statuses, order numbers and factory/customer/user ids are server-controlled: sending them → 422.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOrderItemRequest'
+      responses:
+        '201':
+          description: Order with the new item
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/items/{item}:
+    patch:
+      operationId: updateOrderItemEstimate
+      tags:
+      - Orders
+      summary: Change an item's estimated measurement
+      description: 'Permission: `orders.update`. Only while pending or accepted (afterwards only final measurements). The price snapshot is kept; totals recalculated; audited. Prices, amounts, totals, statuses, order numbers and factory/customer/user ids are server-controlled: sending them → 422.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      - name: item
+        in: path
+        required: true
+        description: Order item id (must belong to {order}, else 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeasurementRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      operationId: removeOrderItem
+      tags:
+      - Orders
+      summary: Remove an item (and its extras)
+      description: 'Permission: `orders.update`. Only before final pricing on an open order; the last cleaning item cannot be removed (cancel the order instead). Audited.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      - name: item
+        in: path
+        required: true
+        description: Order item id (must belong to {order}, else 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/items/{item}/measurement:
+    post:
+      operationId: recordOrderItemMeasurement
+      tags:
+      - Orders
+      summary: Record the final measurement of an item
+      description: 'Permission: `orders.measure`. Only while measuring and before final pricing. Audited. Prices, amounts, totals, statuses, order numbers and factory/customer/user ids are server-controlled: sending them → 422.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      - name: item
+        in: path
+        required: true
+        description: Order item id (must belong to {order}, else 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeasurementRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/finalize:
+    post:
+      operationId: finalizeOrderPricing
+      tags:
+      - Orders
+      summary: Fix the final price from the measurements
+      description: 'Permission: `orders.measure`. Every measurable item must be measured. The final figures are then frozen by the database; the customer (or staff on their behalf) must confirm before washing.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/confirm-final:
+    post:
+      operationId: confirmOrderFinalPrice
+      tags:
+      - Orders
+      summary: Record the customer's confirmation of the final price
+      description: 'Permission: `orders.status_update`. On the customer''s behalf (phone / walk-in): measuring, finally priced, not yet confirmed. Written to the history (`final_price_confirmed`, `on_behalf_of_customer: true`) and audited.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/accept:
+    post:
+      operationId: acceptOrder
+      tags:
+      - Orders
+      summary: Accept a pending order
+      description: 'Permission: `orders.status_update`. Pending → accepted.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/reject:
+    post:
+      operationId: rejectOrder
+      tags:
+      - Orders
+      summary: Reject a pending order
+      description: 'Permission: `orders.status_update`. Pending → rejected (terminal). Reason required (3–500 chars); visible to the customer.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/cancel:
+    post:
+      operationId: cancelOrder
+      tags:
+      - Orders
+      summary: Cancel an order
+      description: 'Permission: `orders.status_update`. Allowed from pending, accepted, pickup, received and measuring (terminal). Reason required. The order then owes nothing; anything paid becomes credit (refund: Phase 10).'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/status:
+    post:
+      operationId: advanceOrderStatus
+      tags:
+      - Orders
+      summary: Move an order forward in the workflow
+      description: 'Permission: `orders.status_update`. Progress statuses only (pickup … completed); accept / reject / cancel have their own endpoints. Conditions: pickup only with pickup; washing needs final price + confirmation; delivering only with delivery; completion without delivery from ready. Invalid jumps → 422.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdvanceStatusRequest'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/payments:
+    get:
+      operationId: listOrderPayments
+      tags:
+      - Orders
+      summary: Payments of an order
+      description: 'Permission: `payments.view`. '
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Payments
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - payments
+                      properties:
+                        payments:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: recordOrderPayment
+      tags:
+      - Orders
+      summary: Record a payment
+      description: 'Permission: `payments.create`. Whole UZS, at most the remaining amount; not on cancelled / rejected orders. Audited as `payment.recorded`.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequest'
+      responses:
+        '201':
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - payment
+                      - order
+                      properties:
+                        payment:
+                          $ref: '#/components/schemas/Payment'
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /customer/factories/{factory}/orders:
+    post:
+      operationId: placeOwnOrder
+      tags:
+      - Customer
+      summary: Place an order with a factory
+      description: 'CUSTOMER only. The factory must be active and accepting orders; the customer''s record there is found or created (verified-phone rule) and must not be blocked. Pickup / delivery use the customer''s own saved address ids (snapshotted). Minimum order applies. Prices, amounts, totals, statuses, order numbers and factory/customer/user ids are server-controlled: sending them → 422.'
+      parameters:
+      - name: factory
+        in: path
+        required: true
+        description: Factory id (active factories only; others → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOwnOrderRequest'
+            example:
+              items:
+              - service_id: 7
+                length: '3.50'
+                width: '2.10'
+              - service_id: 9
+              pickup_required: true
+              pickup_address_id: 3
+              customer_note: Please call first
+      responses:
+        '201':
+          description: Order placed
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      x-rate-limit: 10/minute per user
+  /customer/orders/{order}:
+    get:
+      operationId: getOwnOrder
+      tags:
+      - Customer
+      summary: One of my orders
+      description: CUSTOMER only; other customers' and walk-in orders → 404. No internal note, customer record, actors or operational history notes (only the reason of a cancellation / rejection).
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order (customer view)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /customer/orders/{order}/cancel:
+    post:
+      operationId: cancelOwnOrder
+      tags:
+      - Customer
+      summary: Cancel my order or decline the final price
+      description: CUSTOMER only. Allowed while pending or accepted, or while measuring once finally priced and not yet confirmed (declining the final price). Reason required. Afterwards contact the factory.
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Order (customer view)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /customer/orders/{order}/confirm-final:
+    post:
+      operationId: confirmOwnFinalPrice
+      tags:
+      - Customer
+      summary: Confirm the final price
+      description: CUSTOMER only. Measuring, finally priced, not yet confirmed. Unlocks washing.
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Order (customer view)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
 components:
   securitySchemes:
@@ -4635,3 +5623,874 @@ components:
               quantity:
                 type: string
                 description: area or pieces
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        service_id:
+          type: integer
+        service_name:
+          type: string
+          description: Snapshot
+        kind:
+          type: string
+          enum:
+          - main
+          - additional
+          - delivery
+        pricing_unit:
+          type: string
+          enum:
+          - sqm
+          - piece
+          - fixed
+        parent_item_id:
+          type:
+          - integer
+          - 'null'
+        unit_price:
+          type: integer
+          description: Price snapshot
+        estimate:
+          oneOf:
+          - type: object
+            properties:
+              length:
+                type:
+                - string
+                - 'null'
+              width:
+                type:
+                - string
+                - 'null'
+              quantity:
+                type: string
+              amount:
+                type: integer
+                description: Whole UZS
+          - type: 'null'
+        final:
+          oneOf:
+          - type: object
+            properties:
+              length:
+                type:
+                - string
+                - 'null'
+              width:
+                type:
+                - string
+                - 'null'
+              quantity:
+                type: string
+              amount:
+                type: integer
+                description: Whole UZS
+          - type: 'null'
+        measured_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        measured_by:
+          type:
+          - integer
+          - 'null'
+          description: Staff view only
+        notes:
+          type:
+          - string
+          - 'null'
+          description: Staff view only
+    OrderHistoryEntry:
+      type: object
+      properties:
+        from_status:
+          type:
+          - string
+          - 'null'
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+          - null
+        to_status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+        event:
+          type: string
+          description: status_changed, created, final_price_confirmed, final_price_declined
+        note:
+          type:
+          - string
+          - 'null'
+          description: Customers see only the reason of a cancellation / rejection
+        actor_role:
+          type:
+          - string
+          - 'null'
+        changed_by:
+          type:
+          - integer
+          - 'null'
+          description: Staff view only
+        created_at:
+          type: string
+          format: date-time
+    OrderDetail:
+      type: object
+      description: 'Staff and customer views; the customer view omits `customer`, `internal_note`, `created_by` and actors. Money: whole UZS.'
+      properties:
+        id:
+          type: integer
+        order_number:
+          type: string
+          example: GW-2026-000123
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+        source:
+          type: string
+          enum:
+          - app
+          - manual
+        factory:
+          type: object
+          properties:
+            id:
+              type: integer
+            display_name:
+              type: string
+        customer:
+          type: object
+          description: Staff view only
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            phone:
+              type:
+              - string
+              - 'null'
+            type:
+              type: string
+              enum:
+              - registered
+              - walk_in
+            status:
+              type: string
+              enum:
+              - active
+              - blocked
+        pickup_required:
+          type: boolean
+        delivery_required:
+          type: boolean
+        pickup_address:
+          oneOf:
+          - type: object
+            description: Snapshot taken when set
+            properties:
+              title:
+                type:
+                - string
+                - 'null'
+              address_line:
+                type: string
+              apartment:
+                type:
+                - string
+                - 'null'
+              entrance:
+                type:
+                - string
+                - 'null'
+              floor:
+                type:
+                - string
+                - 'null'
+              latitude:
+                type:
+                - string
+                - 'null'
+              longitude:
+                type:
+                - string
+                - 'null'
+              notes:
+                type:
+                - string
+                - 'null'
+              contact_phone:
+                type:
+                - string
+                - 'null'
+          - type: 'null'
+        delivery_address:
+          oneOf:
+          - type: object
+            description: Snapshot taken when set
+            properties:
+              title:
+                type:
+                - string
+                - 'null'
+              address_line:
+                type: string
+              apartment:
+                type:
+                - string
+                - 'null'
+              entrance:
+                type:
+                - string
+                - 'null'
+              floor:
+                type:
+                - string
+                - 'null'
+              latitude:
+                type:
+                - string
+                - 'null'
+              longitude:
+                type:
+                - string
+                - 'null'
+              notes:
+                type:
+                - string
+                - 'null'
+              contact_phone:
+                type:
+                - string
+                - 'null'
+          - type: 'null'
+        customer_note:
+          type:
+          - string
+          - 'null'
+        internal_note:
+          type:
+          - string
+          - 'null'
+          description: Staff view only
+        discount:
+          oneOf:
+          - type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - fixed
+                - percent
+              value:
+                type: integer
+          - type: 'null'
+        minimum_order_amount:
+          type: integer
+          description: Snapshot at creation
+        estimated:
+          oneOf:
+          - type: object
+            properties:
+              subtotal:
+                type: integer
+                description: Whole UZS
+              additional_total:
+                type: integer
+                description: Whole UZS
+              delivery_total:
+                type: integer
+                description: Whole UZS
+              discount:
+                type: integer
+                description: Whole UZS
+              minimum_order_adjustment:
+                type: integer
+                description: Whole UZS
+              total:
+                type: integer
+                description: Whole UZS
+          - type: 'null'
+        final:
+          oneOf:
+          - type: object
+            properties:
+              subtotal:
+                type: integer
+                description: Whole UZS
+              additional_total:
+                type: integer
+                description: Whole UZS
+              delivery_total:
+                type: integer
+                description: Whole UZS
+              discount:
+                type: integer
+                description: Whole UZS
+              minimum_order_adjustment:
+                type: integer
+                description: Whole UZS
+              total:
+                type: integer
+                description: Whole UZS
+          - type: 'null'
+        difference:
+          type:
+          - integer
+          - 'null'
+          description: final − estimated, signed
+        final_priced_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        final_confirmed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        awaiting_final_confirmation:
+          type: boolean
+        payment:
+          type: object
+          properties:
+            payable_total:
+              type: integer
+              description: 0 once cancelled / rejected
+            paid_amount:
+              type: integer
+              description: Whole UZS
+            remaining_amount:
+              type: integer
+              description: Whole UZS
+            credit_amount:
+              type: integer
+              description: Owed back to the customer
+            state:
+              type: string
+              enum:
+              - unpaid
+              - partially_paid
+              - paid
+              - overpaid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderHistoryEntry'
+        allowed_transitions:
+          type: array
+          items:
+            type: string
+            enum:
+            - pending
+            - accepted
+            - rejected
+            - pickup
+            - received
+            - measuring
+            - washing
+            - drying
+            - ready
+            - delivering
+            - completed
+            - cancelled
+        created_by:
+          type:
+          - integer
+          - 'null'
+          description: Staff view only
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelled_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancellation_reason:
+          type:
+          - string
+          - 'null'
+    OrderListItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        order_number:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+        source:
+          type: string
+          enum:
+          - app
+          - manual
+        customer:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            phone:
+              type:
+              - string
+              - 'null'
+        pickup_required:
+          type: boolean
+        delivery_required:
+          type: boolean
+        estimated_total:
+          type: integer
+          description: Whole UZS
+        final_total:
+          type:
+          - integer
+          - 'null'
+        paid_amount:
+          type: integer
+          description: Whole UZS
+        remaining_amount:
+          type: integer
+          description: Whole UZS
+        credit_amount:
+          type: integer
+          description: Whole UZS
+        payment_state:
+          type: string
+          enum:
+          - unpaid
+          - partially_paid
+          - paid
+          - overpaid
+        items_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    PlaceOrderRequest:
+      type: object
+      required:
+      - factory_customer_id
+      - items
+      properties:
+        factory_customer_id:
+          type: integer
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required:
+            - service_id
+            properties:
+              service_id:
+                type: integer
+              length:
+                type: string
+                description: metres, ≤ 2 decimals (with width)
+              width:
+                type: string
+                description: metres, ≤ 2 decimals
+              quantity:
+                type: string
+                description: 'sqm: area ≤ 4 decimals; piece: whole; fixed: omit'
+        pickup_required:
+          type: boolean
+        delivery_required:
+          type: boolean
+        pickup_address:
+          type:
+          - object
+          - 'null'
+          required:
+          - address_line
+          properties:
+            address_line:
+              type: string
+              minLength: 3
+              maxLength: 255
+            apartment:
+              type:
+              - string
+              - 'null'
+            entrance:
+              type:
+              - string
+              - 'null'
+            floor:
+              type:
+              - string
+              - 'null'
+            latitude:
+              type:
+              - number
+              - 'null'
+            longitude:
+              type:
+              - number
+              - 'null'
+            notes:
+              type:
+              - string
+              - 'null'
+            contact_phone:
+              type:
+              - string
+              - 'null'
+              description: Normalized to E.164
+        delivery_address:
+          type:
+          - object
+          - 'null'
+          required:
+          - address_line
+          properties:
+            address_line:
+              type: string
+              minLength: 3
+              maxLength: 255
+            apartment:
+              type:
+              - string
+              - 'null'
+            entrance:
+              type:
+              - string
+              - 'null'
+            floor:
+              type:
+              - string
+              - 'null'
+            latitude:
+              type:
+              - number
+              - 'null'
+            longitude:
+              type:
+              - number
+              - 'null'
+            notes:
+              type:
+              - string
+              - 'null'
+            contact_phone:
+              type:
+              - string
+              - 'null'
+              description: Normalized to E.164
+        customer_note:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        internal_note:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+    PlaceOwnOrderRequest:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required:
+            - service_id
+            properties:
+              service_id:
+                type: integer
+              length:
+                type: string
+                description: metres, ≤ 2 decimals (with width)
+              width:
+                type: string
+                description: metres, ≤ 2 decimals
+              quantity:
+                type: string
+                description: 'sqm: area ≤ 4 decimals; piece: whole; fixed: omit'
+        pickup_required:
+          type: boolean
+        delivery_required:
+          type: boolean
+        pickup_address_id:
+          type:
+          - integer
+          - 'null'
+          description: 'Required with pickup: one of my saved addresses'
+        delivery_address_id:
+          type:
+          - integer
+          - 'null'
+          description: Required with delivery
+        customer_note:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+    UpdateOrderRequest:
+      type: object
+      properties:
+        pickup_required:
+          type: boolean
+        delivery_required:
+          type: boolean
+        pickup_address:
+          type:
+          - object
+          - 'null'
+          required:
+          - address_line
+          properties:
+            address_line:
+              type: string
+              minLength: 3
+              maxLength: 255
+            apartment:
+              type:
+              - string
+              - 'null'
+            entrance:
+              type:
+              - string
+              - 'null'
+            floor:
+              type:
+              - string
+              - 'null'
+            latitude:
+              type:
+              - number
+              - 'null'
+            longitude:
+              type:
+              - number
+              - 'null'
+            notes:
+              type:
+              - string
+              - 'null'
+            contact_phone:
+              type:
+              - string
+              - 'null'
+              description: Normalized to E.164
+        delivery_address:
+          type:
+          - object
+          - 'null'
+          required:
+          - address_line
+          properties:
+            address_line:
+              type: string
+              minLength: 3
+              maxLength: 255
+            apartment:
+              type:
+              - string
+              - 'null'
+            entrance:
+              type:
+              - string
+              - 'null'
+            floor:
+              type:
+              - string
+              - 'null'
+            latitude:
+              type:
+              - number
+              - 'null'
+            longitude:
+              type:
+              - number
+              - 'null'
+            notes:
+              type:
+              - string
+              - 'null'
+            contact_phone:
+              type:
+              - string
+              - 'null'
+              description: Normalized to E.164
+        factory_customer_id:
+          type: integer
+          description: Manual orders only
+        internal_note:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+    AddOrderItemRequest:
+      type: object
+      required:
+      - service_id
+      properties:
+        service_id:
+          type: integer
+        length:
+          type: string
+          description: metres, ≤ 2 decimals (with width)
+        width:
+          type: string
+          description: metres, ≤ 2 decimals
+        quantity:
+          type: string
+          description: 'sqm: area ≤ 4 decimals; piece: whole; fixed: omit'
+        parent_item_id:
+          type:
+          - integer
+          - 'null'
+          description: Attach an extra to a cleaning item of this order
+    MeasurementRequest:
+      type: object
+      properties:
+        length:
+          type: string
+          description: metres, ≤ 2 decimals
+        width:
+          type: string
+          description: metres, ≤ 2 decimals
+        quantity:
+          type: string
+          description: area or pieces
+    DiscountRequest:
+      type: object
+      required:
+      - discount_type
+      properties:
+        discount_type:
+          type:
+          - string
+          - 'null'
+          enum:
+          - fixed
+          - percent
+          - null
+        discount_value:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: 'fixed: whole UZS ≤ cleaning + extras; percent: basis points 0–10000'
+    AdvanceStatusRequest:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+        note:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: Internal (staff only)
+    RecordPaymentRequest:
+      type: object
+      required:
+      - amount
+      - method
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          description: Whole UZS ≤ remaining amount
+        method:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+        reference:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 500

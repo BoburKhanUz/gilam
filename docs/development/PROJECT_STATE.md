@@ -10,8 +10,76 @@ Living document. Update after every completed phase / major milestone.
 - Phase 3 — Database & Domain Model: **COMPLETED** (approved)
 - Phase 4 — Factory Management: **COMPLETED** (approved)
 - Phase 5 — Customer Management & Customer Order Readiness: **COMPLETED** (approved)
-- Phase 6 — Pricing & Calculation Engine: **COMPLETED** (awaiting approval)
-- Phase 7 — Order Management: **NEXT** (not started)
+- Phase 6 — Pricing & Calculation Engine: **COMPLETED** (approved)
+- Phase 7 — Order Management: **COMPLETED** (awaiting approval)
+- Phase 8 — Customer Mobile Application: **NEXT** (not started)
+
+## Phase 7 Checkpoint
+
+```
+PHASE: 7
+STATUS: COMPLETED
+
+BASELINE (before any change): 417 tests / 7,187 assertions / 76 routes /
+24 migrations; clean tree at 8b2cd6a; 7/7 services healthy.
+
+GATE:
+[x] Audit + reconciliation documented: ORDER_MANAGEMENT.md (O1–O11)
+[x] Customer and manual order creation through one pipeline (PlaceOrder)
+[x] Items add / update / remove with editability matrix; measurements;
+    finalization; final-price confirmation before washing
+[x] Accept / reject / cancel with mandatory reasons; progress statuses;
+    invalid transitions 422; terminal states never reopened
+[x] Immutable status history (factory, actor role, metadata; DB trigger)
+[x] Payments per order; cancelled / rejected owe nothing (paid → credit)
+[x] Staff list: filters, search, pagination, constant query count
+[x] Customer view without internal notes / actors; own orders only
+[x] Audit for every mutation; no secrets in audit metadata
+[x] Tenant isolation (route binding, query scopes, domain checks,
+    composite FKs); mass assignment → 422
+[x] PostgreSQL tests green; Phases 1–6 regression green
+[x] Mutation check 37/37 (+1 documented equivalent mutant)
+[x] OpenAPI valid; docs sync test green; Pint; php -l; config/route cache
+[x] Live smoke through nginx; dev DB migrated forward unchanged
+
+MIGRATIONS (4 new, 0 new tables):
+- order_status_histories: factory_id (composite FK), metadata, append-only trigger
+- orders: final_confirmed_at/by, confirmation + status consistency CHECKs
+- orders: generated remaining/credit — cancelled / rejected owe nothing
+- orders: order_number trigram index
+
+ENDPOINTS (21 new; 97 in total): see docs/api/v1/orders.md.
+
+TESTS:
+Passed: 459
+Failed: 0
+Assertions: 9548
+(42 new; mutation 37/37.)
+
+KNOWN ISSUES:
+- Larastan/PHPStan still blocked here (run in CI).
+- Item photo upload deferred (not in the Phase 7 instructions).
+- Refunds (settling credit, e.g. after a cancellation with prepayment):
+  Phase 10.
+
+NEXT PHASE:
+PHASE 8 — CUSTOMER MOBILE APPLICATION
+```
+
+## Decisions required (raised in Phase 7)
+
+- **Final-price confirmation** (O1): required before washing; customer in
+  the app or staff on the customer's behalf (recorded). Confirm.
+- **Customer cancel window**: pending / accepted, or declining the final
+  price while measuring. Later only via the factory. Confirm.
+- **Mandatory reasons** for reject and cancel (≥ 3 chars, customer-visible).
+- **Completion without full payment** (O5): the remainder stays a
+  receivable. Confirm (alternative: block completion until paid).
+- **Cancelled orders** (O4): owe nothing; payments become credit to refund.
+- **Photo upload** deferred; **customers cannot edit items** (staff only).
+- **Order identifiers** (O12): integer ids + sequential order numbers kept
+  (all lookups scoped; foreign ids → 404). Confirm, or switch to opaque ids
+  before the mobile apps ship.
 
 ## Phase 6 Checkpoint
 

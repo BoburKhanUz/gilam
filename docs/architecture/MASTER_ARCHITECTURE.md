@@ -141,6 +141,12 @@ Conventions:
   `OrderCalculation`. Order actions, estimates, previews and calculation
   views all go through it; no controller, request, model or client computes
   money.
+- Phase 7 adds the order workflow on top of it (`app/Domain/Orders`):
+  `PlaceOrder` (customer app + manual orders), `OrderWorkflow` (actor rules
+  over the `ChangeOrderStatus` state machine, final-price confirmation),
+  `UpdateOrderDetails`, `UpdateItemEstimate`, `RemoveOrderItem`; order
+  history is append-only in PostgreSQL. Staff and customer views of an
+  order are separate allow-lists (`OrderDetailResource`).
 
 ## 6. API Conventions
 
@@ -295,8 +301,9 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–6 are complete (see `docs/development/PROJECT_STATE.md`).
+Phases 1–7 are complete (see `docs/development/PROJECT_STATE.md`).
 Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
-[`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6). Next: Phase 7 — Order
-Management, on top of the pricing engine.
+[`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6),
+[`ORDER_MANAGEMENT.md`](ORDER_MANAGEMENT.md) (7). Next: Phase 8 — Customer
+Mobile Application, on the stable Phase 2–7 APIs.

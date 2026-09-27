@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Payments;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\DomainRuleViolation;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
@@ -60,6 +62,11 @@ final class RecordPayment
             ])->save();
 
             $locked->forceFill(['paid_amount' => $locked->paid_amount + $amount])->save();
+
+            app(AuditLogger::class)->record($by, AuditAction::PAYMENT_RECORDED, $payment, [
+                'order_id' => $locked->id, 'amount' => $amount, 'method' => $method->value,
+                'paid_amount' => $locked->paid_amount, 'remaining_amount' => max($locked->payableTotal() - $locked->paid_amount, 0),
+            ], factoryId: $locked->factory_id);
             $order->refresh();
 
             return $payment;

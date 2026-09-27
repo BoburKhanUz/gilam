@@ -214,7 +214,7 @@ shows estimate, final and difference to staff and to the customer.
 | `ACCEPTED` | `CANCELLED` | |
 | `PICKUP` | `RECEIVED`, `CANCELLED` | |
 | `RECEIVED` | `MEASURING`, `CANCELLED` | |
-| `MEASURING` | `WASHING` | only once the order is finally priced (`final_total` set) |
+| `MEASURING` | `WASHING` | only once the order is finally priced (`final_total` set) **and** the final price is confirmed (Phase 7) |
 | `MEASURING` | `CANCELLED` | e.g. the customer declines the final price; items are returned |
 | `WASHING` | `DRYING` | |
 | `DRYING` | `READY` | |
@@ -227,9 +227,36 @@ Every transition (including creation) appends a row to
 `order_status_histories`: previous status, new status, actor
 (`changed_by`, null = system), timestamp, optional note. The history is
 append-only and powers customer-app tracking. `completed_at` /
-`cancelled_at` are stamped on those transitions. Which *actor* may perform
-which transition (customer vs. staff permissions) is enforced by the API in
-Phase 7.
+`cancelled_at` are stamped on those transitions.
+
+**Phase 7 (ORDER_MANAGEMENT.md §4–§6):**
+
+- **Actors.** Customers place app orders, cancel their own order while
+  `PENDING` / `ACCEPTED`, and in `MEASURING` confirm or decline (= cancel)
+  the final price. Everything else is staff: `orders.create` (manual
+  orders), `orders.status_update` (accept, reject, cancel, progress,
+  confirm on the customer's behalf), `orders.measure` (measurements,
+  finalization), `orders.update` (items, fulfilment, notes; discounts also
+  need `pricing.manage`), `payments.create`. Customers never edit items.
+- **Final-price confirmation.** After final pricing the order waits in
+  `MEASURING` until the customer confirms (app) or staff record the
+  customer's confirmation (phone / walk-in). Washing is impossible before
+  that (application and database). Declining = cancelling.
+- **Reasons.** Reject and cancel always need a reason (≥ 3 characters);
+  customers see it. Other history notes are internal.
+- **History** rows carry the factory, the actor's role and event metadata
+  and are immutable (the database refuses UPDATE / DELETE).
+- **Cancellation.** Cancelled and rejected orders owe nothing
+  (`remaining_amount = 0`); anything paid becomes `credit_amount`, to be
+  refunded (Phase 10). No payment is deleted; no new payment can be
+  recorded. Terminal orders are never reopened.
+- **Completion** is reached only through `READY` (or `DELIVERING`), i.e.
+  always finally priced and confirmed; full payment is **not** required —
+  an unpaid remainder stays a receivable.
+- **Editability.** Items can be added / removed until final pricing;
+  estimates change only while `PENDING` / `ACCEPTED`; fulfilment flags and
+  the customer (manual orders only) only while `PENDING` / `ACCEPTED`; the
+  internal note always.
 
 ## 11. Manual (Offline) Orders
 
@@ -296,6 +323,9 @@ remaining_amount = (final_total ?? estimated_total) − paid_amount   (generated
   Example: final 80,000, paid 100,000 → remaining 0, credit 20,000.
 - Overpayment is rejected unless a specific business rule explicitly allows it
   (none defined yet — default is reject).
+- **Phase 7:** staff record payments per order (`payments.create`), at most
+  the remaining amount, never on cancelled / rejected orders. A cancelled
+  order's payable amount is 0, so everything paid on it is credit.
 
 Worked examples (tested per prompt §79.12):
 

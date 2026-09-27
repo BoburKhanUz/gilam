@@ -183,7 +183,7 @@ class OrderPricingTest extends TestCase
     public function test_items_cannot_be_added_after_final_pricing_and_inactive_services_cannot_be_ordered(): void
     {
         ['factory' => $factory, 'wash' => $wash, 'delivery' => $delivery] = $this->factoryWithCatalog();
-        $order = $this->newOrder($factory);
+        $order = $this->newOrder($factory, delivery: true);
         (new AddOrderItem)->handle($order, $delivery);
         $this->toMeasuring($order);
         (new FinalizeOrderPricing)->handle($order, $factory->owner);
