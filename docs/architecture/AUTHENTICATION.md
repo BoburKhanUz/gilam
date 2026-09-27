@@ -75,8 +75,10 @@ stricter rule was chosen as the least-privilege default. Allowing delegation
 later is a one-line change in `Permission::isOwnerOnly()` plus a business
 decision.
 
-Proposed default for Phase 5 (to confirm then): a new employee starts with
-**no** permissions; the owner grants them explicitly.
+**Final (Phase 3, Decision 2):** a new employee starts with **zero**
+permissions; the owner grants each one explicitly. **Final (Decision 1):**
+only the factory owner manages employees; that authority is never a
+grantable permission.
 
 ## 4. Enforcement layers
 
@@ -109,23 +111,29 @@ authenticated user
   resolved for, so it can't be used to authorize someone else.
 - `TenantContext::factoryId()` throws if called outside a tenant context —
   missing middleware fails loudly instead of leaking data.
-- Current binding: `NullFactoryMembershipResolver` — no factories exist yet,
-  so every organization request is correctly denied. Tests bind a fake
-  resolver to exercise the full pipeline.
+- Binding (Phase 3): `EloquentFactoryMembershipResolver`:
+  FACTORY_OWNER → the non-deleted factory with `factories.owner_id = user`;
+  EMPLOYEE → the user's non-deleted, active `employees` row and its
+  `employee_permissions`. A suspended or deleted factory, or an inactive or
+  deleted employee, yields no membership (403).
 
-### How Phase 3 implements the Factory/Tenant domain
+### Tenant domain (implemented in Phase 3)
 
-1. Migrations for `factories` and `factory_memberships`
-   (`user_id`, `factory_id`, `is_owner`, `status`, timestamps; unique
-   `user_id` while an employee may belong to one factory only), plus the
-   employee permission grants table (Phase 5), referencing `permissions.id`.
-2. `EloquentFactoryMembershipResolver` implementing
-   `FactoryMembershipResolver`; swap the binding in `AppServiceProvider`.
-   Nothing else in the authorization pipeline changes.
-3. A `BelongsToFactory` model trait: a global scope filtering by
-   `TenantContext::factoryId()` on reads, and setting `factory_id` from the
-   context on create — the only way tenant-scoped models get a factory id.
-4. Cross-tenant API tests for every organization resource (spec §79.13).
+1. `factories.owner_id` (one non-deleted factory per owner) and `employees`
+   (one current employment per user) + `employee_permissions` (explicit
+   grants, none by default — Decision 2). This replaced the Phase 2 plan of a
+   single `factory_memberships` table: owner rights are structural, not a
+   grant (Decision 1). See `docs/database/DATABASE_DESIGN.md` §0.
+2. `App\Tenancy\BelongsToFactory` on every tenant-owned model: a global
+   scope filters reads by `TenantContext::factoryId()`, creates are stamped
+   with it, writes naming another factory and moving a record between
+   factories throw `CrossTenantWriteException`.
+3. Composite foreign keys make cross-tenant references impossible in the
+   database itself (order ↔ customer, item ↔ service/price, payment ↔ order).
+4. Customer-owned data is authorized by ownership policies
+   (`OrderPolicy`, `CustomerAddressPolicy`).
+5. Cross-tenant tests at query, write, policy and HTTP level
+   (`tests/Feature/Domain/TenantIsolationTest.php`).
 
 Evolving the isolation strategy later (e.g. database-per-tenant for very
 large tenants) means changing the resolver and the scope trait, not

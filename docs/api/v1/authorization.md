@@ -39,8 +39,9 @@ and their effective permissions.
   "data": { "factory_id": 7, "is_owner": false, "permissions": ["orders.view", "orders.measure"] } }
 ```
 
+- Owners: `is_owner: true` and every permission, for their own factory.
+  Employees: exactly the permissions their owner granted — none by default.
 - **Errors:** 401; 403 for SUPER_ADMIN, CUSTOMER, and any owner/employee
   without an active membership (`You do not have an active factory
-  membership.`).
-- **Current state:** the Factory domain arrives in Phase 3. Until then no
-  user has a membership, so this endpoint returns 403 for everyone.
+  membership.`) — e.g. an inactive or deleted employee, or a suspended or
+  deleted factory.

@@ -6,8 +6,122 @@ Living document. Update after every completed phase / major milestone.
 
 - Phase 0 — Repository Audit & Architecture: **COMPLETED**
 - Phase 1 — Infrastructure & Docker: **COMPLETED** (approved)
-- Phase 2 — Backend Foundation: **COMPLETED** (awaiting approval)
-- Phase 3 — Database & Domain Model: **NEXT** (not started)
+- Phase 2 — Backend Foundation: **COMPLETED** (approved)
+- Phase 3 — Database & Domain Model: **COMPLETED** (awaiting approval)
+- Phase 4 — Factory Management: **NEXT** (not started)
+
+## Phase 3 Checkpoint
+
+```
+PHASE: 3
+STATUS: COMPLETED
+
+GATE:
+[x] Final domain model documented      (DATABASE_DESIGN.md, 9 conflicts resolved in §0)
+[x] PostgreSQL test DB configured      (carpet_platform_test + "_test" guard)
+[x] Factory/tenant model works         [x] Owner relationship works
+[x] Employee model works               [x] Customer model works
+[x] Customer addresses work            [x] Services work
+[x] Pricing foundation works           [x] Price snapshots work
+[x] Order foundation works             [x] Order items work
+[x] Measurement model works            [x] Order status history works
+[x] Payments foundation works          [x] Expenses foundation works
+[x] Subscription foundation works      [x] Tenant isolation tests pass
+[x] Financial calculation tests pass   [x] PostgreSQL tests pass
+[x] No development database touched by tests (verified before/after counts)
+[x] Documentation updated              [x] PROJECT_STATE.md updated
+[x] Phase checkpoint created
+
+DECISIONS APPLIED (final):
+- D1 Employee management: owner-only; never a grantable permission.
+- D2 Employee permissions: zero by default; explicit grants only.
+- D3 Tests on PostgreSQL in a dedicated *_test database, guarded.
+
+DOMAIN MODEL:
+- 15 new tables: customer_profiles, customer_addresses, factories,
+  factory_working_hours, employees, employee_permissions, factory_customers,
+  services, service_prices, orders, order_items, order_status_histories,
+  payments, expenses, subscription_plans, subscriptions, media
+  (28 tables in total with identity/framework tables).
+- User = identity; Factory = tenant; Owner = factories.owner_id;
+  Employee = employees row + explicit grants; Customer = customer_profiles
+  (platform) and factory_customers (each factory's own record; also covers
+  phone/walk-in customers of manual orders).
+- Money: whole UZS BIGINT everywhere; lengths numeric(8,2), quantities
+  numeric(12,4); integer-only arithmetic in PHP (no floats, no bcmath).
+- Price snapshot: items store unit price + price row + service name/kind/unit
+  when added; estimate and final use it; price history append-only.
+- Orders: estimated_* and final_* totals side by side; paid_amount;
+  remaining_amount generated; order numbers GW-YYYY-NNNNNN.
+- Lifecycle: OrderStatus state machine (12 states, BUSINESS_RULES §10),
+  every transition in order_status_histories.
+
+INTEGRITY (enforced by PostgreSQL itself):
+- 44 CHECK constraints: total = subtotal + additional + delivery − discount,
+  area = length × width, amount = round(quantity × unit price), non-negative
+  money, unit rules (fixed = 1, piece = whole), enum values.
+- 6 composite tenant foreign keys: an order's customer, an item's service,
+  an item's price (must belong to that service) and a payment's order can
+  never cross factories.
+- Partial unique indexes: one current price per service, one live
+  subscription per factory, one non-deleted factory per owner, one current
+  employment per user, unique customer phone per factory, one default address.
+- Restrict deletes on history; soft deletes only on factories, employees,
+  factory_customers, services, expenses (DATABASE_DESIGN §5).
+
+TENANT ISOLATION:
+- BelongsToFactory scope + create stamping + cross-tenant write refusal +
+  factory_id immutability; EloquentFactoryMembershipResolver; OrderPolicy,
+  CustomerAddressPolicy.
+- Proven at query, write, policy and HTTP level: Owner A / Employee A get
+  404 for Factory B's order; Customer A gets 403 for Customer B's order and
+  address; factory staff never read a customer's address book.
+
+TESTS:
+Passed: 202
+Failed: 0
+(1485 assertions on PostgreSQL 16 in the app container. 85 new in Phase 3:
+tenant isolation 10, membership resolver 8, pricing 11, payments 5,
+lifecycle 12, database integrity 12, soft deletes 6, relationships 5,
+calculator units 10, demo seeder 2, registration profile 1, routing 1,
+test-DB isolation 2. Mutation check: 14/14 deliberately broken Phase 3
+controls caught. Pint passes; php -l on 165 files; config/route cache OK.)
+
+VERIFIED LIVE:
+- Phase 3 migrations applied forward to the existing dev DB (Phase 2 customer
+  got a backfilled profile; users untouched); rollback/re-migrate clean.
+- Demo data via domain actions; through nginx: owner → factory 1 with 33
+  permissions, employee A → orders.view/update/measure, employee B →
+  payments.view/create, customer → 403. Order GW-2026-000001 completed at
+  189,980 UZS, paid 100,000 + 89,980, remaining 0.
+- Phase 1/2 intact: 7/7 healthy, /up 200, infra:check 5/5, auth suite green.
+
+KNOWN ISSUES:
+- Larastan/PHPStan still blocked in this build environment (GitHub archive
+  downloads return 403); run it in CI.
+- No HTTP endpoints for the new domain yet (by design: Phase 4+). Domain
+  actions return DomainRuleViolation, to be mapped to 422 by the API.
+- Refund recording, minimum-order application and promotions are
+  documented and deferred to their phases (DATABASE_DESIGN §14).
+
+NEXT PHASE:
+PHASE 4 — Factory Management
+```
+
+## Decisions to confirm (raised in Phase 3)
+
+- **Price snapshot timing (money):** the price is locked when an item is
+  added to the order, and the final calculation reuses it — the customer
+  pays the quoted rate even if the factory changes prices before measuring.
+  Items the factory adds later use the price at that moment.
+- **Discount base (money):** discounts apply to subtotal + additional
+  services, never to delivery; percentages are stored in basis points.
+- **Remaining amount below zero:** if the final measurement comes out below
+  a prepayment, the order shows a negative remaining amount (refund owed)
+  rather than blocking final pricing.
+- **Suspended factory:** owner and employees lose organization access
+  entirely (403) until reactivated; subscription-expiry read-only mode is a
+  separate rule for Phase 11.
 
 ## Phase 2 Checkpoint
 
@@ -170,14 +284,9 @@ NEXT PHASE:
 PHASE 3 — Database & Domain Model
 ```
 
-## Decisions to confirm (raised in Phase 2)
+## Decisions raised in Phase 2 — resolved
 
-- Spec §33 vs §79.14: employees can never manage employees
-  (`employees.create/update/delete` are owner-only). Chosen as the
-  least-privilege reading of the spec; confirm or request delegation.
-- Phase 5 default: a newly created employee has no permissions until the
-  owner grants them.
-- Phase 3: PostgreSQL test database (recommended).
+All three were confirmed as final at the start of Phase 3 (Decisions 1–3).
 
 ## Phase 1 Checkpoint
 
@@ -311,18 +420,28 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 
 ## Pending Tasks
 
-- Phase 2 — Backend Foundation (see IMPLEMENTATION_PLAN.md, including the
-  items carried over from Phase 1).
-- Owner decision: long-term development object-storage image (see Known
-  Issues).
+- Phase 4 — Factory Management (see IMPLEMENTATION_PLAN.md, including the
+  items carried into Phase 4+).
+- Confirm the four Phase 3 decisions listed above.
+- Development object storage stays on the frozen Bitnami MinIO image
+  (owner decision, Phase 1 approval) until technically necessary.
 
 ## Important Decisions Log
 
 - 2026-09-27: D1–D7 approved as official (MASTER_ARCHITECTURE.md §8).
-- 2026-09-27: `customer_profiles` is factory-scoped, not global — deliberate
-  deviation from the prompt's table list (DATABASE_DESIGN.md §11).
-- 2026-09-27: Cash-basis profit definition proposed (BUSINESS_RULES.md §15);
-  confirm before Phase 10.
+- 2026-09-27 (superseded in Phase 3): `customer_profiles` was factory-scoped;
+  now split into platform `customer_profiles` + per-factory
+  `factory_customers` (DATABASE_DESIGN.md §0, C1).
+- 2026-09-27 (Phase 3): financial terminology fixed — gross/net revenue on a
+  cash basis, "operating result / profit indicator", never plain "profit"
+  (BUSINESS_RULES.md §15).
+- 2026-09-27 (Phase 3): Decisions 1–3 final (owner-only employee management;
+  zero default employee permissions; PostgreSQL test database).
+- 2026-09-27 (Phase 3): tenant integrity enforced in the database (composite
+  foreign keys, CHECK constraints) as well as in the ORM (BelongsToFactory).
+- 2026-09-27 (Phase 3): "factory" is the domain word for the tenant, so on
+  tenant-owned models `factory()` is the relation; their model factories are
+  used as `XFactory::new()`.
 - 2026-09-27: PHP runtime is 8.4 (spec: 8.3+) — Laravel 12's Symfony 8
   dependencies require PHP >= 8.4.1; Composer resolution pinned to the
   container's PHP via `config.platform.php`.
@@ -334,12 +453,14 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 
 ## Database State
 
-PostgreSQL 16 in Docker. Only Laravel's stock skeleton migrations exist
-(users/password_reset_tokens/sessions, cache, jobs/job_batches/failed_jobs),
-applied to local development databases. No domain schema yet (Phase 3).
+PostgreSQL 16. Development database `carpet_platform` (migrated forward,
+optional demo data); test database `carpet_platform_test` (tests only).
+14 migrations: identity (Phase 2) + 9 domain migrations (Phase 3) — see
+`docs/database/DATABASE_DESIGN.md`. Migrations are append-only.
 
 ## API State
 
-No application API routes yet. Laravel's `GET /up` health route (with
-PostgreSQL/Redis checks) is the only operational endpoint. `/api/v1` and
-response conventions arrive in Phase 2.
+7 endpoints (Phase 2): auth register/login/logout/me/change-password,
+admin/permissions, organization/context (now resolving real factory
+memberships). Domain endpoints start in Phase 4. Contract:
+`docs/api/openapi.yaml`.

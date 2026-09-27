@@ -17,17 +17,19 @@ Invariants:
 - No endpoint accepts `role`, `factory_id`, or `owner_id` from client input to
   determine identity/relationship. These are always derived server-side from
   the authenticated principal.
-- An Employee can never create, update or delete Employees, regardless of
-  any permission flag: `employees.create/update/delete` are owner-only and
-  never take effect for an employee (implemented in Phase 2 —
-  `Permission::isOwnerOnly()`). This follows master spec §33; the looser
-  wording of §79.14 was not adopted (least privilege). Changing it requires
-  an explicit owner decision.
+- **Final decision (Phase 3, Decision 1):** only the FACTORY_OWNER creates,
+  updates, deactivates and deletes employees. Employees can never manage
+  employees, whatever permissions they hold: `employees.create/update/delete`
+  are owner-only and never take effect for an employee
+  (`Permission::isOwnerOnly()`). Hierarchy: SUPER_ADMIN creates the Factory
+  Owner; the Factory Owner creates Employees; customers self-register.
 - A Factory Owner implicitly has every permission, but only inside their own
   factory — implemented as "owner is allowed every permission in their own
   tenant context," not as duplicated grants or duplicated account records.
-- Employees have exactly the permissions granted to them; proposed default
-  for Phase 5: a new employee starts with none.
+- **Final decision (Phase 3, Decision 2):** a new employee has **zero**
+  permissions; the owner grants each one explicitly (e.g. employee A:
+  orders.view/update/measure; employee B: payments.view/create). Nothing is
+  granted automatically.
 - Accounts can be suspended; a suspended account cannot log in and its
   existing tokens stop working immediately. Data is never deleted by
   suspension.
@@ -56,29 +58,32 @@ Invariants:
 
 ## 4. Carpet Measurement
 
-- A carpet item stores four measurement pairs: `estimated_length`,
-  `estimated_width`, `estimated_area`, and (once measured by the factory)
-  `actual_length`, `actual_width`, `actual_area`.
-- Area = length × width, computed at fixed precision (`numeric(10,3)`,
-  i.e. three decimal places for m²) and **not** rounded prematurely.
-- Example: `3.15 × 4.10 = 12.915` m² is stored exactly as `12.915`, not rounded
-  to `12.9` or `13`.
+- An order item stores the customer's **estimate** (`estimated_length`,
+  `estimated_width`, `estimated_quantity`) and the factory's **final**
+  measurement (`final_length`, `final_width`, `final_quantity`, plus who
+  measured and when). The estimate is never overwritten.
+- Lengths are metres with centimetre precision (`numeric(8,2)`); quantity
+  (area) is `numeric(12,4)` = length × width **exactly**, never rounded.
+  For per-piece items quantity is the count; for fixed-price items it is 1.
+- Example: `3.15 × 4.10 = 12.915` m² is stored exactly (`12.9150`), not
+  rounded to `12.9` or `13`. A final m² measurement must include both
+  dimensions (database check).
 - Only the final money amount (area × price) is rounded, and only once, at the
   point money is computed — never the intermediate area.
 
 ## 5. Price Snapshot Rule (mandatory)
 
-- When an order item is priced — at order creation (estimate) and again when
-  the factory finalizes the actual measurement — the price per unit in effect
-  **at that moment** is copied onto the order item as a snapshot
-  (`price_snapshot` / `price_history_id` reference).
-- Later changes to a factory's price list must never retroactively change the
-  computed total of an existing order.
-- Example: an order priced on Sept 1 at 12,000 UZS/m² keeps using 12,000 UZS/m²
-  even if the factory raises the price to 15,000 UZS/m² on Sept 10.
-- Financial reports for past periods are always computed from the
-  snapshots stored on historical orders, never by re-applying the current
-  price list.
+- Prices are an append-only history (`service_prices`); the current price is
+  the single open row. Changing a price closes it and opens a new one.
+- When an item is added to an order it stores a snapshot: unit price, the
+  price row id, service name, kind and pricing unit.
+- **The snapshot is taken when the item is added and is used for both the
+  estimate and the final calculation** — the customer is charged the price
+  they were quoted, even if the factory changes prices before measuring.
+  Items the factory adds later snapshot the price current at that moment.
+- Example: an order priced on Sept 1 at 12,000 UZS/m² keeps 12,000 UZS/m²
+  after the factory changes to 15,000 UZS/m² on Sept 10 (tested).
+- Reports for past periods use stored amounts, never current prices.
 
 ## 6. Estimation Engine (pre-order, customer-facing)
 
@@ -136,10 +141,11 @@ overwritten by the final calculation.
 
 ## 8. Discounts
 
-- Supported types: fixed amount, percentage, promotional (via a Promotion
-  record).
-- A discount can never cause `final_total` to go negative; the backend clamps
-  or rejects a discount that would exceed `base_amount + services + delivery`.
+- Supported now: a **fixed** amount (UZS) or a **percentage** (stored in
+  basis points, 1000 = 10.00 %), applied to subtotal + additional services.
+  **Delivery is not discounted.** Promotions arrive in their own phase.
+- A fixed discount is capped at subtotal + additional services; the total
+  can never go negative (database check).
 - The discount actually applied is snapshotted on the order — a later change
   to a promotion's rules must not alter a completed order's stored discount.
 
@@ -154,34 +160,43 @@ overwritten by the final calculation.
 - Order-level totals are the sum of item-level subtotals plus order-level
   delivery fee, minus order-level discount.
 
-## 10. Order Status Workflow
+## 10. Order Status Workflow (final, Phase 3)
 
-Canonical states:
+`App\Enums\OrderStatus`. Allowed transitions — anything else is rejected:
 
-```
-NEW → ACCEPTED → PICKUP_SCHEDULED → PICKED_UP → RECEIVED → MEASURING →
-PRICE_CONFIRMED → WASHING → DRYING → READY → DELIVERY → COMPLETED
-```
+| From | To | Condition |
+|---|---|---|
+| — | `PENDING` | order created (app or manual) |
+| `PENDING` | `ACCEPTED`, `REJECTED`, `CANCELLED` | factory accepts/rejects; customer or factory cancels |
+| `ACCEPTED` | `PICKUP` | only if `pickup_required` |
+| `ACCEPTED` | `RECEIVED` | only if **not** `pickup_required` (customer drops off) |
+| `ACCEPTED` | `CANCELLED` | |
+| `PICKUP` | `RECEIVED`, `CANCELLED` | |
+| `RECEIVED` | `MEASURING`, `CANCELLED` | |
+| `MEASURING` | `WASHING` | only once the order is finally priced (`final_total` set) |
+| `MEASURING` | `CANCELLED` | e.g. the customer declines the final price; items are returned |
+| `WASHING` | `DRYING` | |
+| `DRYING` | `READY` | |
+| `READY` | `DELIVERING` | only if `delivery_required` |
+| `READY` | `COMPLETED` | only if **not** `delivery_required` (customer collects) |
+| `DELIVERING` | `COMPLETED` | |
+| `COMPLETED`, `CANCELLED`, `REJECTED` | — | terminal |
 
-Terminal side-states reachable from most non-completed states: `CANCELLED`,
-`REJECTED`.
-
-Rules:
-
-- Status transitions are validated against an explicit allow-list per current
-  state (implemented as an enum + transition map, e.g.
-  `app/Enums/OrderStatus.php` + a `OrderStatusTransition` service) —
-  arbitrary jumps (e.g. `NEW` → `COMPLETED`) are rejected.
-- Every transition is recorded in `order_status_histories`: actor, previous
-  status, new status, timestamp, optional note. This history is
-  append-only.
+Every transition (including creation) appends a row to
+`order_status_histories`: previous status, new status, actor
+(`changed_by`, null = system), timestamp, optional note. The history is
+append-only and powers customer-app tracking. `completed_at` /
+`cancelled_at` are stamped on those transitions. Which *actor* may perform
+which transition (customer vs. staff permissions) is enforced by the API in
+Phase 7.
 
 ## 11. Manual (Offline) Orders
 
 - Factory employees can create an order on behalf of a customer who called in
   or walked in, without that customer ever using the Customer App.
-- A manual order creates/attaches a `customer_profiles` record (by phone) if
-  one doesn't already exist for that factory.
+- A manual order uses the factory's own customer record
+  (`factory_customers`, found or created by phone); it needs no app account.
+  App orders use the same table, linked to the customer's user.
 - Manual orders use the exact same order/order_item/payment/status pipeline as
   app-originated orders — they are not a parallel/simplified data model, and
   they count fully in the factory's financial and operational reporting.
@@ -197,15 +212,22 @@ Rules:
 
 ## 13. Payments
 
-States: `UNPAID`, `PARTIALLY_PAID`, `PAID`, `REFUNDED`.
+Order payment state is derived, not stored: `unpaid` (paid 0),
+`partially_paid`, `paid` (remaining ≤ 0).
 
 ```
-remaining_amount = final_total - total_paid
+paid_amount      = Σ completed payments − Σ completed refunds
+remaining_amount = (final_total ?? estimated_total) − paid_amount   (generated column)
 ```
 
-- Every payment creates an immutable `payment_transactions` record; historical
-  payment records are never edited in place (corrections are new records —
-  e.g. a refund — not mutations of history).
+- Multiple payments per order (e.g. 100,000 now, 89,980 on delivery).
+- Each payment row records amount, method (cash, card, bank transfer,
+  online), status, reference, `paid_at`, who recorded it, and notes.
+  Payment rows are never deleted or edited in amount; corrections are new
+  rows (refunds) or status changes.
+- A negative remaining amount means money is owed back to the customer
+  (e.g. the final measurement came out below a prepayment); it is settled
+  with a refund.
 - Overpayment is rejected unless a specific business rule explicitly allows it
   (none defined yet — default is reject).
 
@@ -216,32 +238,33 @@ Worked examples (tested per prompt §79.12):
 
 ## 14. Expenses
 
-- Categories: electricity, water, gas, chemicals, salaries, transport, rent,
-  repair, advertising, equipment, other.
+- Categories (fixed list, `App\Enums\ExpenseCategory`): electricity, water,
+  gas, rent, salary, detergent, transport, equipment repair, advertising,
+  other.
+- Expenses are never customer payments and are stored separately.
 - Each expense: category, amount, date, description, optional attachment,
   creator (audited).
 
-## 15. Financial Reporting & Profit Definition
+## 15. Financial Reporting & Terminology (final, Phase 3)
 
-To avoid conflating distinct metrics, the platform reports these as separate,
-clearly labeled figures — never merged into one ambiguous number:
+The data model supports a **cash-basis operating view**, not formal
+(accrual) accounting. The platform therefore never labels a figure
+"profit" without qualification. Definitions, for a period:
 
-- **Order value** — sum of `final_total` (or `estimated_total` if not yet
-  finalized) across orders in the period.
-- **Collected payments** — sum of `payment_transactions` in the period.
-- **Outstanding receivables** — sum of `remaining_amount` across unpaid/
-  partially-paid orders.
-- **Expenses** — sum of expense records in the period.
-- **Profit** — strictly `Revenue − Expenses`, where "Revenue" for this
-  computation is defined as collected payments in the period (cash-basis),
-  not order value, to avoid counting unpaid receivables as profit. This
-  definition is a proposed default (§73 ambiguity) — confirm before Phase 10,
-  or supply an accrual-basis alternative if preferred.
-- Reporting periods: today, yesterday, this week, this month, previous month,
-  quarter, year, custom range — all computed server-side, never derived from
-  values already rendered in the UI.
-- Online orders and manual orders are combined in every report; there is no
-  separate "manual order" financial universe.
+| Metric | Definition |
+|---|---|
+| **Order value (billed)** | Σ `final_total` of orders completed in the period (operational, not cash) |
+| **Gross revenue** | Σ completed payments of type `payment` with `paid_at` in the period |
+| **Refunds** | Σ completed payments of type `refund` with `paid_at` in the period |
+| **Net revenue** | Gross revenue − Refunds |
+| **Expenses** | Σ non-deleted expenses with `spent_on` in the period |
+| **Operating result** | Net revenue − Expenses — shown as an *operating result / profit indicator*, not accounting profit |
+| **Outstanding receivables** | Σ positive `remaining_amount` of non-cancelled orders (point in time) |
+
+Revenue (customer payments) and expenses are separate tables and are never
+mixed. Online and manual orders count identically. All figures are computed
+by the backend from stored records; reporting periods (today … custom range)
+arrive in Phase 10.
 
 ## 16. Subscriptions (Platform Revenue Model)
 

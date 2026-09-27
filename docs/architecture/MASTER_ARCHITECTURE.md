@@ -66,10 +66,13 @@ Rules:
 - Tenant context is derived **only** from the authenticated user's server-side
   relationship (their `employees.factory_id` / owned factory), never from a
   client-supplied `factory_id` in the request body, query string, or headers.
-- A global Eloquent scope (`BelongsToFactory` trait + query scope) is applied to
-  every tenant-scoped model, auto-filtering by the resolved factory context from
-  middleware (`ResolveFactoryContext`), so a missing `where` clause cannot leak
-  cross-tenant data.
+- A global Eloquent scope (`App\Tenancy\BelongsToFactory`, implemented in
+  Phase 3) is applied to every tenant-scoped model, auto-filtering by the
+  factory context resolved by the `tenant` middleware (`ResolveFactoryContext`),
+  so a missing `where` clause cannot leak cross-tenant data; creates are
+  stamped with the tenant and cross-tenant writes throw.
+- Composite foreign keys (`(factory_id, x_id)` → `(factory_id, id)`) make
+  cross-tenant references impossible in the database itself.
 - `SUPER_ADMIN` requests bypass the scope explicitly and only through admin-specific
   controllers/policies — never as a fallback for a missing tenant context.
 - Every organization-facing endpoint has an accompanying automated test asserting
@@ -273,6 +276,7 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1 and 2 are complete (see `docs/development/PROJECT_STATE.md`).
-Next: Phase 3 — Database & Domain Model, starting with the Factory/tenant
-domain described in `AUTHENTICATION.md` §5.
+Phases 1–3 are complete (see `docs/development/PROJECT_STATE.md`).
+Next: Phase 4 — Factory Management (Super Admin creates factories and
+owners; owners manage their factory profile, working hours and settings)
+on top of the Phase 3 domain model (`docs/database/DATABASE_DESIGN.md`).

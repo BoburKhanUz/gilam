@@ -31,6 +31,7 @@ final class RegisterCustomer
                 'status' => UserStatus::ACTIVE,
             ]);
             $user->save();
+            $user->customerProfile()->create();
 
             return [$user, $user->issueAccessToken($deviceName)];
         });

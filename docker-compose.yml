@@ -43,6 +43,9 @@ x-app-image: &app-image
     SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
     SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
     PAYMENT_DRIVER: ${PAYMENT_DRIVER:-manual}
+    ORDER_NUMBER_PREFIX: ${ORDER_NUMBER_PREFIX:-GW}
+    # Development only (DemoDataSeeder); leave empty elsewhere.
+    DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
     MAIL_MAILER: ${MAIL_MAILER:-log}
   depends_on:
     postgres:
@@ -100,6 +103,9 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Creates carpet_platform_test on first initialisation (existing
+      # volumes: see README "Test database").
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
     networks:
       - carpet_network
     healthcheck:

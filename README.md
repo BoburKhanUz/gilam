@@ -7,11 +7,12 @@ logic, pricing, and financial calculations.
 
 ## Status
 
-Phases 0–2 are complete: architecture, Docker infrastructure, and the API
-foundation (Sanctum authentication, roles, permissions, tenant-context
-foundation, response/error conventions, rate limiting, security logging).
-Phase 3 (Database & Domain Model) is next — no business domain (factories,
-orders, pricing, ...) exists yet. See `docs/development/PROJECT_STATE.md` and
+Phases 0–3 are complete: architecture, Docker infrastructure, the API
+foundation (authentication, roles, permissions, API conventions) and the
+domain database (factories, employees, customers, services and price
+history, orders with items/measurements/status history, payments, expenses,
+subscriptions) with tenant isolation enforced in the database and the ORM.
+Phase 4 (Factory Management API) is next. See `docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout
@@ -115,13 +116,30 @@ Prerequisites: Docker Engine + Docker Compose v2.
    - MinIO console: `http://localhost:9001` (login with
      `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` from `.env`).
 
-6. **Run backend tests:**
+6. **Run backend tests** (PostgreSQL, like production):
    ```bash
    docker compose exec app php artisan test
    ```
-   Tests always use an in-memory SQLite database and array cache/sync queue,
-   even inside the container (`phpunit.xml` forces this), so they never
-   touch your development data.
+   Tests run against a separate **`carpet_platform_test`** database, created
+   automatically when the postgres volume is first initialised
+   (`docker/postgres/initdb/`). With a volume from before Phase 3, create it
+   once:
+   ```bash
+   docker compose exec postgres createdb -U carpet_platform carpet_platform_test
+   ```
+   The suite refuses to start unless the database name ends in `_test`, so
+   it can never touch your development database.
+
+7. **Optional — demo data** (local only): set `DEMO_USER_PASSWORD` in `.env`,
+   then
+   ```bash
+   docker compose up -d   # picks up the variable
+   docker compose exec app php artisan db:seed --class=DemoDataSeeder
+   ```
+   Creates a demo factory (owner, three employees with different
+   permissions), a customer, services with prices, two orders and expenses.
+   All demo accounts use your `DEMO_USER_PASSWORD`; logins are listed in
+   `backend/database/seeders/DemoDataSeeder.php`.
 
 ### Common commands
 

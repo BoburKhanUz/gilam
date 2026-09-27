@@ -2,6 +2,16 @@
 
 return [
 
+    // Development-only demo accounts (Database\Seeders\DemoDataSeeder).
+    'demo' => [
+        'user_password' => env('DEMO_USER_PASSWORD'),
+    ],
+
+    'orders' => [
+        // Customer-facing order numbers: {prefix}-{year}-{sequence}, e.g. GW-2026-000001.
+        'number_prefix' => env('ORDER_NUMBER_PREFIX', 'GW'),
+    ],
+
     'auth' => [
         // API tokens expire this many minutes after issue (stored on the token,
         // returned to the client as expires_at). Default: 30 days.

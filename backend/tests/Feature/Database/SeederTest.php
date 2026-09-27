@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Database;
 
+use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\Order;
 use App\Models\User;
+use App\Tenancy\FactoryMembershipResolver;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoDataSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SuperAdminSeeder;
@@ -105,5 +109,42 @@ class SeederTest extends TestCase
 
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('permissions', count(Permission::cases()));
+    }
+
+    public function test_demo_seeder_builds_a_consistent_demo_factory(): void
+    {
+        config(['platform.demo.user_password' => 'demo-pass-123']);
+
+        $this->seed(DemoDataSeeder::class);
+        $this->seed(DemoDataSeeder::class); // idempotent
+
+        $completed = Order::where('status', OrderStatus::COMPLETED)->sole();
+        $this->assertSame(189_980, $completed->final_total);
+        $this->assertSame(0, $completed->remaining_amount);
+        $this->assertCount(2, $completed->payments);
+        $this->assertSame(2, Order::count());
+
+        $resolver = $this->app->make(FactoryMembershipResolver::class);
+        $employeeA = User::where('email', 'employee.a@demo.local')->sole();
+        $this->assertEqualsCanonicalizing(['orders.view', 'orders.update', 'orders.measure'],
+            array_map(fn ($p) => $p->value, $resolver->resolve($employeeA)->effectivePermissions()));
+        $this->assertTrue(Hash::check('demo-pass-123', $employeeA->password));
+    }
+
+    public function test_demo_seeder_requires_a_password_and_refuses_production(): void
+    {
+        config(['platform.demo.user_password' => null]);
+        try {
+            $this->seed(DemoDataSeeder::class);
+            $this->fail('Seeded demo data without a password.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('DEMO_USER_PASSWORD', $e->getMessage());
+        }
+
+        // Called directly: `db:seed` itself would stop for confirmation in production.
+        config(['platform.demo.user_password' => 'demo-pass-123']);
+        $this->app['env'] = 'production';
+        $this->expectExceptionMessage('only runs in local/testing');
+        (new DemoDataSeeder)->run();
     }
 }

@@ -51,6 +51,13 @@ class RegistrationTest extends TestCase
         $this->assertSame(UserRole::CUSTOMER, User::sole()->role);
     }
 
+    public function test_registration_creates_the_customer_profile(): void
+    {
+        $this->postJson('/api/v1/auth/register', $this->payload())->assertCreated();
+
+        $this->assertSame('uz', User::sole()->customerProfile->preferred_locale);
+    }
+
     public function test_phone_and_email_are_normalized(): void
     {
         $data = $this->assertApiSuccess($this->postJson('/api/v1/auth/register', $this->payload([

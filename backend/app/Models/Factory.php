@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\FactoryStatus;
+use App\Enums\SubscriptionStatus;
+use Database\Factories\FactoryFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * The tenant (a carpet-washing business). owner_id, status and the audit
+ * columns are set explicitly by platform code, never mass-assigned.
+ *
+ * @property FactoryStatus $status
+ */
+class Factory extends Model
+{
+    /** @use HasFactory<FactoryFactory> */
+    use HasFactory, SoftDeletes;
+
+    /** @var list<string> */
+    protected $fillable = [
+        'legal_name', 'display_name', 'phone', 'email', 'description',
+        'address_line', 'latitude', 'longitude',
+        'accepts_pickup', 'accepts_delivery', 'minimum_order_amount',
+    ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'active', 'accepts_pickup' => false, 'accepts_delivery' => false, 'minimum_order_amount' => 0];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => FactoryStatus::class,
+            'latitude' => 'decimal:6',
+            'longitude' => 'decimal:6',
+            'accepts_pickup' => 'boolean',
+            'accepts_delivery' => 'boolean',
+            'minimum_order_amount' => 'integer',
+        ];
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === FactoryStatus::ACTIVE;
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** @return HasMany<Employee, $this> */
+    public function employees(): HasMany
+    {
+        return $this->hasMany(Employee::class);
+    }
+
+    /** @return HasMany<Service, $this> */
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
+    }
+
+    /** @return HasMany<FactoryCustomer, $this> */
+    public function customers(): HasMany
+    {
+        return $this->hasMany(FactoryCustomer::class);
+    }
+
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /** @return HasMany<Expense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    /** @return HasMany<FactoryWorkingHour, $this> */
+    public function workingHours(): HasMany
+    {
+        return $this->hasMany(FactoryWorkingHour::class)->orderBy('day_of_week');
+    }
+
+    /** @return HasMany<Subscription, $this> */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    /** The live subscription (at most one — enforced by a unique index). @return HasOne<Subscription, $this> */
+    public function currentSubscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)->whereIn('status', SubscriptionStatus::live());
+    }
+
+    /** @return MorphMany<Media, $this> */
+    public function media(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'model');
+    }
+}

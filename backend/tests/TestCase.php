@@ -12,6 +12,30 @@ use Tests\Support\FakeFactoryMembershipResolver;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * Refuses to run any test (before RefreshDatabase migrates anything)
+     * unless the configured database is a dedicated *_test database.
+     */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+
+        $connection = $app['config']->get('database.default');
+        self::assertSafeTestDatabase($connection, (string) $app['config']->get("database.connections.{$connection}.database"));
+
+        return $app;
+    }
+
+    public static function assertSafeTestDatabase(string $connection, string $database): void
+    {
+        if ($connection !== 'pgsql' || ! str_ends_with($database, '_test')) {
+            throw new \RuntimeException(
+                "Refusing to run tests against database [{$database}] on connection [{$connection}]: "
+                .'the test suite only runs on a PostgreSQL database whose name ends in "_test".'
+            );
+        }
+    }
+
     /** Asserts the standard success envelope and returns `data`. */
     protected function assertApiSuccess(TestResponse $response, int $status = 200): array
     {

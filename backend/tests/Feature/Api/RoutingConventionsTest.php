@@ -36,6 +36,15 @@ class RoutingConventionsTest extends TestCase
         $this->assertSame(['api/v1/auth/register'], array_values(array_map(fn (Route $r) => $r->uri(), $registration)));
     }
 
+    public function test_every_organization_route_resolves_the_tenant_server_side(): void
+    {
+        foreach ($this->apiRoutes() as $route) {
+            if (str_starts_with($route->uri(), 'api/v1/organization/')) {
+                $this->assertContains('tenant', $route->gatherMiddleware(), "Organization route without tenant: {$route->uri()}");
+            }
+        }
+    }
+
     public function test_every_non_public_route_requires_authentication(): void
     {
         $public = ['api/v1/auth/register', 'api/v1/auth/login'];

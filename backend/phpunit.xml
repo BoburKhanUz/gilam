@@ -18,18 +18,22 @@
         </include>
     </source>
     <php>
-        <!-- docker-compose sets real DB/Redis/S3 env vars in the containers.
-             Laravel reads $_SERVER before $_ENV/getenv(), and <env force>
-             only sets the latter two, so the isolation-critical values are
-             pinned in $_SERVER as well; otherwise tests would run against
-             (and could wipe) the development services.
-             Guarded by tests/Feature/Infrastructure/TestEnvironmentIsolationTest. -->
+        <!-- Tests run on PostgreSQL (same engine as production) in the
+             dedicated carpet_platform_test database; host, port and
+             credentials come from the environment (docker-compose / .env).
+             docker-compose also sets the real development values, and
+             Laravel reads $_SERVER before $_ENV/getenv() while <env force>
+             only sets the latter two, so isolation-critical values are pinned
+             in $_SERVER as well. tests/TestCase.php refuses to run unless the
+             database name ends in "_test"; TestEnvironmentIsolationTest
+             asserts the rest. -->
         <server name="APP_ENV" value="testing"/>
         <server name="CACHE_STORE" value="array"/>
-        <server name="DB_CONNECTION" value="sqlite"/>
-        <server name="DB_DATABASE" value=":memory:"/>
+        <server name="DB_CONNECTION" value="pgsql"/>
+        <server name="DB_DATABASE" value="carpet_platform_test"/>
         <server name="DB_URL" value=""/>
         <server name="FILESYSTEM_DISK" value="local"/>
+        <server name="LOG_CHANNEL" value="null"/>
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
@@ -38,10 +42,11 @@
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
-        <env name="DB_CONNECTION" value="sqlite" force="true"/>
-        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <env name="DB_DATABASE" value="carpet_platform_test" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="FILESYSTEM_DISK" value="local" force="true"/>
+        <env name="LOG_CHANNEL" value="null" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>

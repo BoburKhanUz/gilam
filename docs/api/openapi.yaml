@@ -182,8 +182,8 @@ paths:
         FACTORY_OWNER / EMPLOYEE only. The factory is resolved server-side from
         the user's membership; any factory id sent by the client is ignored.
         Permissions are UI hints — every endpoint enforces them itself.
-        Until the Factory domain exists (Phase 3) no user has a membership,
-        so this returns 403 for everyone.
+        Owners get every permission for their own factory; employees get
+        exactly the permissions their owner granted (none by default).
       responses:
         '200':
           description: Tenant context

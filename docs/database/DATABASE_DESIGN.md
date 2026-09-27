@@ -1,254 +1,388 @@
-# Carpet Platform — Database Design
+# Carpet Platform — Database Design (Final Domain Model)
 
-Status: §1 (identity & access) is implemented as of Phase 2; everything else
-is the Phase 0 proposal for Phase 3+. Migration policy from Phase 2 onward:
-migrations are append-only — never edit one that has been committed.
+Status: **final domain model, Phase 3.** Identity tables were implemented in
+Phase 2; everything in §3–§9 is implemented by Phase 3 migrations. Items in
+§14 are deliberately deferred to the phase that needs them (forward
+migrations only).
 
-Target: PostgreSQL. This is the proposed normalized schema for Phase 3
-implementation — subject to refinement as each phase is implemented, but the
-relationships and tenant-scoping rules below are load-bearing and should not
-change casually once migrations exist (per the prompt's migration-safety
-rules, §79.11).
+Migration policy: migrations are **append-only**. A committed migration is
+never edited or deleted; schema changes are new forward migrations.
 
-Conventions: every table has `id` (bigint PK), `created_at`, `updated_at`
-(and `deleted_at` where soft deletes are appropriate). Every tenant-scoped
-table has an indexed `factory_id`. Money columns are `bigint` (whole UZS, no
-floats — see D2 in `MASTER_ARCHITECTURE.md`). Area/measurement columns are
-`numeric(10,3)`.
+---
 
-## 1. Identity & Access — IMPLEMENTED (Phase 2)
+## 0. Conflicts with earlier documents and how they were resolved
 
-Rationale and rules: `docs/architecture/AUTHENTICATION.md`.
+The Phase 0 draft and the Phase 3 requirements disagree in these places.
+Resolution rule: the Phase 3 requirements win; nothing was dropped silently.
 
-**roles** (catalog; rows ship with the migration, labels synced by `RoleSeeder`)
-`key varchar(32) PK (super_admin|factory_owner|employee|customer), label, timestamps`
+| # | Earlier draft (Phase 0 / Phase 2 docs) | Final decision | Why |
+|---|---|---|---|
+| C1 | `customer_profiles` was **factory-scoped** (a factory's record of a person) | Split into two concepts: **`customer_profiles`** (platform customer, 1:1 with a CUSTOMER user) and **`factory_customers`** (a factory's CRM record; may have no user — phone/walk-in customers of manual orders) | Phase 3: "Customer is a platform user"; master spec §22 manual orders need customers without app accounts; factories may only see their own customers |
+| C2 | `factory_locations` table | Address + latitude/longitude **on `factories`** | Phase 3: no Company→Branch complexity; the factory is the tenant. Branches later = new table |
+| C3 | `employees` + `role_permissions`; Phase 2 plan named it `factory_memberships` with `is_owner` | **Owner = `factories.owner_id`** (unique); **employees = `employees`** table + `employee_permissions` | Phase 3 separates Factory Owner and Employee; owner rights are structural, not a permission (Decision 1) |
+| C4 | `carpet_types` table + `services` | **`services` only.** A carpet type ("Wool carpet washing, per m²") is a service of kind `main` | Smallest complete model; a carpet type had exactly a service's attributes (name, description, image, active, price) |
+| C5 | `price_histories` **and** `service_prices` | One append-only **`service_prices`** table (history = all rows, current = open row) | Two tables stored the same thing |
+| C6 | `order_item_measurements`, `order_additional_services`, `carpet_images` tables | Estimated and final measurement columns **on `order_items`**; add-on services are order items of kind `additional` (optionally linked to the carpet via `parent_item_id`); photos in `media` | Phase 3 item model lists these as item attributes; fewer joins, same traceability |
+| C7 | `payment_transactions` ledger beside `payments` | **`payments`** is the ledger (one immutable row per payment/refund, status changes only) | One ledger is enough without a gateway; provider fields are added in Phase 13 |
+| C8 | `expense_categories` table | `expenses.category` **enum** (electricity, water, gas, rent, salary, detergent, transport, equipment_repair, advertising, other) | Fixed list per spec; no per-factory categories required |
+| C9 | Order statuses `NEW, …, PICKUP_SCHEDULED, PICKED_UP, PRICE_CONFIRMED, DELIVERY` | `PENDING, ACCEPTED, PICKUP, RECEIVED, MEASURING, WASHING, DRYING, READY, DELIVERING, COMPLETED` + terminal `CANCELLED`, `REJECTED` | Phase 3 lifecycle. `REJECTED` kept (master spec: factory accepts/rejects). "Price confirmed" is recorded as `final_priced_at` instead of a status |
 
-**users** — identity only, no factory/profile data
-`id, name, phone varchar(16) nullable unique (E.164), email nullable unique
-(lower-cased), password (bcrypt), role varchar(32) indexed FK → roles.key
-(on update cascade, on delete restrict), status varchar(16) indexed
-(active|suspended), email_verified_at, phone_verified_at, last_login_at,
-remember_token, timestamps`
+---
 
-**permissions** (catalog synced from `App\Enums\Permission` by `PermissionSeeder`)
-`id, key varchar(64) unique ("orders.view"), group varchar(32) indexed,
-label, owner_only bool, timestamps`
+## 1. Entity list
 
-**personal_access_tokens** (Laravel Sanctum)
-`id, tokenable (morph → users), name (device), token (sha256, unique),
-abilities, last_used_at, expires_at, timestamps`
+| Area | Table | Tenant-owned (`factory_id`) |
+|---|---|---|
+| Identity (Phase 2) | `roles`, `users`, `permissions`, `personal_access_tokens`, `password_reset_tokens` | – |
+| Customer | `customer_profiles`, `customer_addresses` | – (owned by the customer) |
+| Tenant | `factories`, `factory_working_hours`, `employees`, `employee_permissions` | ✓ (except `employee_permissions`, via employee) |
+| CRM | `factory_customers` | ✓ |
+| Catalog & pricing | `services`, `service_prices` | ✓ |
+| Orders | `orders`, `order_items`, `order_status_histories` | ✓ (histories via order) |
+| Money | `payments`, `expenses` | ✓ |
+| SaaS | `subscription_plans`, `subscriptions` | plans: platform; subscriptions ✓ |
+| Files | `media` | via owning record |
 
-**password_reset_tokens** (Laravel; used when password reset ships)
-`email PK, token, created_at`
+Concept mapping (Phase 3 domain principle):
 
-Removed from the Phase 0 proposal: `role_permissions` — owners implicitly
-hold every permission and super admins are platform-wide, so role default
-sets would be dead data. A per-role default template can be added in Phase 5
-if the owner-facing employee editor needs one.
+- **User** — authentication/identity only (`users`).
+- **Factory** — the tenant (`factories`).
+- **Factory Owner** — a user with `role = factory_owner` referenced by `factories.owner_id`.
+- **Employee** — a user with `role = employee` plus an `employees` row in one factory, with explicit `employee_permissions`.
+- **Customer** — a user with `role = customer` plus a `customer_profiles` row; a factory sees them only through its own `factory_customers` record.
 
-### Planned (Phase 3 / 5)
+## 2. Relationship diagram
 
-**factory_memberships** (replaces the proposed `employees` table as the
-user ↔ factory link; employee profile fields such as position live here or
-in an `employee_profiles` table decided in Phase 3)
-`id, user_id FK users, factory_id FK factories indexed, is_owner bool,
-status (active|inactive), created_by FK users, timestamps`
+```
+users ─┬─1:1── customer_profiles ──1:N── customer_addresses
+       │
+       ├─1:1 (owner_id, unique)──────────────┐
+       │                                     ▼
+       ├─1:N (user_id)── employees ──N:1── factories ──1:N── factory_working_hours
+       │                    │                 │
+       │     employee_permissions ─N:1─ permissions
+       │                                      ├──1:N── services ──1:N── service_prices
+       │                                      ├──1:N── factory_customers ──(user_id?)── users
+       │                                      ├──1:N── orders ──1:N── order_items ──N:1── services / service_prices
+       │                                      │          ├──1:N── order_status_histories
+       │                                      │          └──1:N── payments
+       │                                      ├──1:N── expenses
+       │                                      └──1:N── subscriptions ──N:1── subscription_plans
+       │
+orders.factory_customer_id ──► factory_customers (same factory, composite FK)
+orders.pickup/delivery_address_id ──► customer_addresses (reference only; the order keeps a snapshot)
+media (model_type, model_id) ──► factories (logo), order_items (photos), expenses (receipts), customer_profiles (avatar)
+```
 
-**membership_permissions** (Phase 5; per-employee grants)
-`membership_id FK, permission_id FK permissions, PK(membership_id, permission_id)`
+## 3. Money, measurements and time
 
-## 2. Factories (Tenants)
+- **Money:** `bigint`, whole UZS (decision D2). Never float/decimal. All
+  money columns carry `CHECK (… >= 0)` (or `> 0` where zero is meaningless).
+- **Lengths:** `numeric(8,2)` metres (centimetre precision).
+- **Quantities:** `numeric(12,4)` — area in m² (`length × width`, stored
+  exactly: 3.15 × 4.10 = 12.9150), piece count, or 1 for fixed-price items.
+- **Coordinates:** `numeric(9,6)` (≈ 0.1 m), with range checks.
+- **Timestamps:** Laravel `timestamp(0)` columns, always stored in UTC
+  (application timezone UTC).
+- **Enumerations:** stored as `varchar` + database `CHECK` (Laravel `enum()`
+  on PostgreSQL), mirrored by PHP enums in `app/Enums`.
 
-**factories**
-`id, owner_id (FK users, unique — one owner per factory in MVP), name, slug,
-logo_media_id, phone, email, description, status
-(active|suspended|pending), subscription_id (FK subscriptions, nullable),
-created_at, updated_at`
+## 4. Tables
 
-**factory_settings**
-`id, factory_id (FK, unique), pickup_enabled, delivery_enabled,
-payment_methods (json), currency (default 'UZS'), timestamps`
+Notation: **PK**, **FK → table (on delete)**, **U** unique, **IX** index,
+**CK** check constraint. Every table has `created_at`/`updated_at` unless
+stated otherwise.
+
+### 4.1 Customer side
+
+**customer_profiles** — the platform customer (created at registration)
+- `id` PK; `user_id` FK → users (restrict), **U**
+- `preferred_locale` varchar(5) default `uz` (uz/ru/en; notifications, UI)
+- Avatar: `media` collection `avatar`. Name/phone/email stay on `users`.
+
+**customer_addresses** — hard-deletable; orders keep their own snapshot
+- `id` PK; `customer_profile_id` FK → customer_profiles (**cascade**) IX
+- `title` varchar(60), `address_line` varchar(255)
+- `apartment`, `entrance`, `floor` varchar(20) nullable
+- `latitude`, `longitude` numeric(9,6) **not null** (pinned on the map), CK ranges
+- `delivery_notes` varchar(500) nullable; `is_default` bool
+- **U** partial: one default per customer (`WHERE is_default`)
+
+### 4.2 Tenant
+
+**factories** — soft-deleted
+- `id` PK; `owner_id` FK → users (restrict), **U** (one factory per owner in the initial architecture)
+- `legal_name` varchar(255), `display_name` varchar(120)
+- `phone` varchar(16) E.164; `email` nullable; `description` text nullable
+- `address_line` varchar(255) nullable; `latitude`/`longitude` numeric(9,6) nullable — CK both set or both null, ranges
+- `status` enum `active|suspended` IX
+- `accepts_pickup`, `accepts_delivery` bool; `minimum_order_amount` bigint ≥ 0 (applied by the pricing engine, Phase 6)
+- `created_by`, `deleted_by` FK → users (restrict) nullable; `deleted_at`
+- **IX** partial `(latitude, longitude)` for active, non-deleted, located factories (nearby search, §10)
+- Logo: `media` collection `logo`. Subscription: `subscriptions` (§4.7).
 
 **factory_working_hours**
-`id, factory_id (FK, indexed), day_of_week (0-6), opens_at, closes_at,
-is_closed`
+- `id`; `factory_id` FK → factories (**cascade**)
+- `day_of_week` smallint 1–7 (ISO, Monday = 1) CK; `opens_at`, `closes_at` time nullable; `is_closed` bool
+- **U** `(factory_id, day_of_week)`; CK `is_closed OR opens_at < closes_at`
 
-**factory_locations**
-`id, factory_id (FK, unique), address, latitude, longitude, geo index
-(PostGIS or lat/lng range index depending on infra decision in Phase 1)`
+**employees** — soft-deleted
+- `id`; `factory_id` FK → factories (restrict); `user_id` FK → users (restrict)
+- `position` varchar(100) nullable; `hired_on` date nullable
+- `status` enum `active|inactive`
+- `created_by` FK → users (restrict) **not null** (the owner who created them); `updated_by`, `deleted_by` nullable
+- **U** partial `(user_id) WHERE deleted_at IS NULL` — one factory per employee; history kept in soft-deleted rows
+- **U** `(factory_id, id)`; **IX** `(factory_id, status)`
 
-## 3. Customers
+**employee_permissions** — explicit grants (Decision 2: none by default)
+- **PK** `(employee_id, permission_id)`; `employee_id` FK → employees (**cascade**); `permission_id` FK → permissions (restrict)
+- `granted_by` FK → users (restrict); `created_at` only
+- Owner-only permissions (`employees.*`) are never effective for an employee (Decision 1) — enforced in code, and the grant API (Phase 5) will reject them.
 
-**customer_profiles**
-`id, user_id (FK users, nullable — null for phone-only manual-order
-customers who never registered), factory_id (FK factories, indexed —
-a customer_profile is factory-scoped: the same person calling two different
-factories gets two profiles, linked by phone, so Factory A never sees
-Factory B's notes/history on that person), name, phone (indexed), notes,
-timestamps`
-- Design decision: customer identity in the platform (`users` table, for app
-  users) is global, but the factory-facing "customer record" (spending
-  history, notes, outstanding balance) is per-factory, matching the business
-  rule that a factory only ever sees its own customers.
+### 4.3 CRM
 
-**customer_addresses**
-`id, customer_profile_id (FK, indexed), label, address_line, latitude,
-longitude, is_default, timestamps`
+**factory_customers** — a factory's record of a customer; soft-deleted
+- `id`; `factory_id` FK → factories (restrict); `user_id` FK → users (restrict) **nullable** (null = phone/walk-in customer)
+- `name` varchar(120); `phone` varchar(16) E.164; `notes` text nullable (factory-internal)
+- `created_by`, `deleted_by` nullable
+- **U** `(factory_id, id)` (composite-FK target)
+- **U** partial `(factory_id, phone) WHERE deleted_at IS NULL`
+- **U** partial `(factory_id, user_id) WHERE user_id IS NOT NULL AND deleted_at IS NULL`
+- **IX** `user_id` ("my orders" for app customers)
 
-## 4. Catalog
+### 4.4 Catalog & pricing
 
-**carpet_types**
-`id, factory_id (FK, indexed), name, description, image_media_id,
-is_active, timestamps`
+**services** — soft-deleted (orders keep referencing discontinued services)
+- `id`; `factory_id` FK → factories (restrict)
+- `name` varchar(120); `description` text nullable
+- `kind` enum `main|additional|delivery`: `main` = the cleaning itself (carpet, rug, blanket, mattress, sofa…); `additional` = add-on (disinfection, stain removal, drying, special cleaning); `delivery` = pickup/delivery logistics
+- `pricing_unit` enum `sqm|piece|fixed`
+- `is_active` bool; `sort_order` int
+- `created_by`, `updated_by`, `deleted_by` nullable
+- **U** `(factory_id, id)`; **U** partial `(factory_id, lower(name)) WHERE deleted_at IS NULL`; **IX** `(factory_id, is_active)`
 
-**carpet_images** (per order item, not catalog — see §5)
+**service_prices** — append-only price history; never deleted
+- `id`; `factory_id`; `service_id` — composite FK `(factory_id, service_id)` → services `(factory_id, id)` (restrict)
+- `amount` bigint ≥ 0 (UZS per m² / per piece / per order, by the service's unit)
+- `effective_from` timestamp; `effective_to` timestamp nullable — CK `effective_to >= effective_from` (two changes in the same second leave a zero-length, still recorded period; history is ordered by id)
+- `created_by` nullable; `created_at` only
+- **U** partial `(service_id) WHERE effective_to IS NULL` — exactly one current price
+- **U** `(service_id, id)` (composite-FK target); **IX** `(service_id, effective_from)`
+- A price change closes the current row and inserts a new one in one transaction.
 
-**services**
-`id, factory_id (FK, indexed), name, pricing_unit (enum:
-per_sqm|fixed|per_item|conditional), is_active, timestamps`
+### 4.5 Orders
 
-**service_prices**
-`id, service_id (FK, indexed), carpet_type_id (FK, nullable — some services
-apply regardless of carpet type), amount, effective_from, effective_to
-(nullable), timestamps`
-
-**price_histories**
-`id, factory_id (FK, indexed), carpet_type_id (FK, nullable), service_id (FK,
-nullable), amount, effective_from, effective_to (nullable), created_by,
-timestamps`
-- `service_prices`/`price_histories` are the append-only source that
-  `order_items` snapshot from at pricing time (never mutate a historical row;
-  a price change inserts a new row with a new `effective_from`).
-
-## 5. Orders
-
-**orders**
-`id, factory_id (FK, indexed), customer_profile_id (FK, indexed), source
-(app|manual), status (enum, see BUSINESS_RULES.md §10), pickup_required,
-delivery_required, pickup_address_id (FK customer_addresses, nullable),
-delivery_address_id (FK customer_addresses, nullable), delivery_fee,
-discount_amount, discount_type (nullable), estimated_total, final_total
-(nullable until confirmed), payment_status (enum, see §7), created_by (FK
-users — customer or employee), timestamps`
+**orders** — never deleted (cancellation is a status); no soft delete
+- `id`; `factory_id` FK → factories (restrict)
+- `order_number` varchar(32) **U** — customer-facing, see §7
+- `factory_customer_id` — composite FK `(factory_id, factory_customer_id)` → factory_customers `(factory_id, id)` (restrict)
+- `source` enum `app|manual`; `status` enum (§8)
+- `pickup_required`, `delivery_required` bool
+- `pickup_address`, `delivery_address` jsonb nullable — **snapshot** (title, address_line, apartment, entrance, floor, latitude, longitude, notes, contact_phone) taken when the order is placed
+- `pickup_address_id`, `delivery_address_id` FK → customer_addresses (**set null**) — reference only
+- `customer_note`, `internal_note` text nullable
+- Estimated: `estimated_subtotal`, `estimated_additional_total`, `estimated_delivery_total`, `estimated_discount`, `estimated_total` bigint not null default 0
+- Final: `final_subtotal`, `final_additional_total`, `final_delivery_total`, `final_discount`, `final_total` bigint nullable (set together)
+- Discount input: `discount_type` enum `fixed|percent` nullable; `discount_value` bigint nullable (UZS, or basis points: 1000 = 10.00 %)
+- `paid_amount` bigint ≥ 0 default 0; `remaining_amount` bigint **generated** `coalesce(final_total, estimated_total) − paid_amount` (negative = refund owed)
+- `final_priced_at`, `final_priced_by` (FK users, nullable); `completed_at`, `cancelled_at`, `cancellation_reason`
+- `created_by` FK → users nullable (customer for app orders, staff for manual)
+- **CK** every amount ≥ 0; `estimated_total = subtotal + additional + delivery − discount`; same for final when set; all-or-none final columns; discount ≤ subtotal + additional; discount type/value together; percent ≤ 10000
+- **U** `(factory_id, id)`; **IX** `(factory_id, status)`, `(factory_id, created_at)`, `(factory_id, completed_at)`, `factory_customer_id`
 
 **order_items**
-`id, order_id (FK, indexed), carpet_type_id (FK), estimated_length,
-estimated_width, estimated_area, actual_length (nullable), actual_width
-(nullable), actual_area (nullable), price_per_unit_snapshot,
-price_history_id (FK price_histories, nullable), subtotal_estimated,
-subtotal_final (nullable), timestamps`
+- `id`; `order_id`; `factory_id` — composite FK `(factory_id, order_id)` → orders (restrict)
+- `service_id` — composite FK `(factory_id, service_id)` → services (restrict): an item can only use a service of the order's own factory
+- `service_price_id` — composite FK `(service_id, service_price_id)` → service_prices `(service_id, id)` (restrict): the snapshot price must belong to that service
+- `parent_item_id` FK → order_items (**cascade**) nullable — an add-on/delivery line attached to a carpet
+- Snapshots: `service_name` varchar(120), `kind`, `pricing_unit`, `unit_price` bigint ≥ 0
+- Estimate: `estimated_length`, `estimated_width` numeric(8,2) nullable; `estimated_quantity` numeric(12,4) > 0; `estimated_amount` bigint
+- Final: `final_length`, `final_width`, `final_quantity`, `final_amount` nullable; `measured_by` FK users nullable; `measured_at`
+- `notes` varchar(1000); `sort_order` smallint
+- **CK** length/width set together; if set, `quantity = length × width` (exact); `amount = round(quantity × unit_price)`; `fixed` ⇒ quantity 1; `piece` ⇒ whole quantity; final quantity/amount together; a final `sqm` measurement must have dimensions
+- **IX** `order_id`, `(factory_id, service_id)`
+- Hard-deletable only while the order is not finally priced (domain rule, Phase 7)
 
-**order_item_measurements** (append-only measurement audit trail, separate
-from the "current" values stored on `order_items` for quick reads)
-`id, order_item_id (FK, indexed), type (estimated|actual), length, width,
-area, measured_by (FK users, nullable), measured_at`
+**order_status_histories** — append-only
+- `id`; `order_id` FK → orders (restrict); `from_status` nullable (creation), `to_status`
+- `changed_by` FK → users nullable (null = system); `note` varchar(500) nullable; `created_at` only
+- **IX** `(order_id, id)`
 
-**carpet_images**
-`id, order_item_id (FK, indexed), media_id (FK media), uploaded_by,
-timestamps`
+### 4.6 Money
 
-**order_additional_services**
-`id, order_item_id (FK, indexed, nullable — some services are order-level
-e.g. delivery handling fee not tied to one item), service_id (FK),
-price_snapshot, quantity, subtotal, timestamps`
+**payments** — the ledger; never deleted, corrections are new rows
+- `id`; `factory_id`; `order_id` — composite FK `(factory_id, order_id)` → orders (restrict)
+- `type` enum `payment|refund`; `method` enum `cash|card|bank_transfer|online`
+- `status` enum `pending|completed|failed|cancelled`; CK completed ⇒ `paid_at` set
+- `amount` bigint > 0; `reference` varchar(100) nullable (receipt / gateway transaction id); `paid_at` nullable
+- `notes` varchar(500) nullable; `created_by` FK users nullable
+- **IX** `order_id`, `(factory_id, paid_at)`, `(factory_id, status)`
 
-**order_status_histories**
-`id, order_id (FK, indexed), actor_id (FK users), previous_status,
-new_status, note (nullable), created_at`
-- Append-only; never updated or deleted.
+**expenses** — soft-deleted (a mistaken entry disappears from reports but stays traceable)
+- `id`; `factory_id` FK → factories (restrict)
+- `category` enum (C8); `amount` bigint > 0; `spent_on` date; `description` varchar(500) nullable
+- `created_by` FK users **not null**; `updated_by`, `deleted_by` nullable
+- **IX** `(factory_id, spent_on)`, `(factory_id, category)`; receipts: `media` collection `receipt`
 
-## 6. Payments
+### 4.7 SaaS subscription
 
-**payments** (logical payment record for an order — one order can have many)
-`id, order_id (FK, indexed), factory_id (FK, indexed — denormalized for fast
-factory-scoped reporting), amount, method, status
-(pending|completed|failed|refunded), created_by, timestamps`
+**subscription_plans** — configured by the Super Admin; never deleted (deactivate)
+- `id`; `code` varchar(32) **U**; `name`; `description` nullable
+- `price` bigint ≥ 0 per `billing_interval` enum `month|year`; `trial_days` smallint ≥ 0
+- `limits` jsonb (e.g. `{"max_employees": 5, "advanced_reports": true}`) — keys defined with feature gating (Phase 11)
+- `is_active` bool; `sort_order` int
 
-**payment_transactions** (immutable ledger; `payments.status` is derived from
-these, never edited directly)
-`id, payment_id (FK, indexed), type (charge|refund), amount, provider_ref
-(nullable), created_at`
+**subscriptions** — one row per subscription term history; never deleted
+- `id`; `factory_id` FK → factories (restrict); `subscription_plan_id` FK → subscription_plans (restrict)
+- `status` enum `trialing|active|past_due|cancelled|expired`
+- `price`, `billing_interval` — **snapshot** of the plan at subscription time
+- `trial_ends_at`, `current_period_starts_at`, `current_period_ends_at` (CK ends > starts), `grace_ends_at` nullable
+- `cancel_at_period_end` bool; `cancelled_at`, `ended_at` nullable; `created_by` nullable
+- **U** partial `(factory_id) WHERE status IN ('trialing','active','past_due')` — at most one live subscription per factory
+- **IX** `(status, current_period_ends_at)` (expiry job)
+- Relationship: the **factory** subscribes; the owner is the paying platform customer. Customers placing orders never pay the platform. Payments for subscriptions: Phase 11.
 
-## 7. Expenses
+### 4.8 Files
 
-**expense_categories**
-`id, name (seed: electricity, water, gas, chemicals, salaries, transport,
-rent, repair, advertising, equipment, other)`
+**media** — metadata only; bytes live in S3-compatible storage (D5)
+- `id`; `model_type`, `model_id` (polymorphic owner); `collection` varchar(32)
+- `disk`, `path` (U), `original_name`, `mime_type`, `size_bytes` bigint > 0
+- `uploaded_by` FK users nullable; **IX** `(model_type, model_id, collection)`
+- Access is always authorized through the owning record; objects are private (signed URLs).
 
-**expenses**
-`id, factory_id (FK, indexed), expense_category_id (FK), amount, date,
-description, attachment_media_id (nullable), created_by, timestamps`
+## 5. Delete behaviour summary
 
-## 8. Subscriptions
+| Rule | Tables |
+|---|---|
+| **Never deleted** (no delete API; FKs restrict) | users (suspended instead), orders (cancelled instead), order_status_histories, payments (cancel/refund rows instead), service_prices (closed instead), subscriptions, subscription_plans (deactivated), customer_profiles |
+| **Soft delete** (history must survive; hidden from normal queries) | factories, employees, factory_customers, services, expenses |
+| **Hard delete** (no historical value on its own) | customer_addresses (orders keep a snapshot; FK set null), factory_working_hours, employee_permissions (revocation), order_items (only before final pricing), media |
+| **Cascade** | factory_working_hours ← factories; employee_permissions ← employees; customer_addresses ← customer_profiles; add-on order_items ← parent item |
 
-**subscription_plans**
-`id, name, price, duration_days, is_active, timestamps` (configurable by
-Super Admin, never hard-coded in application code)
+Soft-delete decisions: a soft-deleted **factory** or **employee** loses its
+tenant membership immediately (the resolver ignores trashed rows); a
+soft-deleted **service** can't be used for new items but existing items keep
+their snapshot and can still load it (`withTrashed`); a soft-deleted
+**factory customer** no longer appears in the factory's list, while its
+orders keep pointing at it. Hard-deleting a factory, service or customer
+record that has orders is rejected by the database.
 
-**subscription_plan_features**
-`id, subscription_plan_id (FK, indexed), feature_key (e.g.
-"employee_limit", "branch_limit", "advanced_reports", "api_access"),
-value (json/scalar depending on feature type)`
+## 6. Price snapshot strategy
 
-**subscriptions**
-`id, factory_id (FK, unique, indexed), subscription_plan_id (FK), status
-(active|expired|cancelled|grace_period), starts_at, ends_at, timestamps`
+1. A service's price history is `service_prices`; the current price is the
+   single open row.
+2. When an item is added to an order, the item stores **`unit_price`,
+   `service_price_id`, `service_name`, `kind`, `pricing_unit`** from the
+   service and its current price at that moment.
+3. Both the estimate and the final calculation use that snapshot. A price
+   change afterwards never alters the order (tested: 12,000 → 15,000 UZS/m²).
+4. Items added later (e.g. the factory adds a second carpet during
+   measurement) snapshot the price current when they are added.
+5. Reports on past periods sum stored item/order amounts; they never look up
+   current prices.
 
-**subscription_payments**
-`id, subscription_id (FK, indexed), amount, status, paid_at, provider_ref,
-timestamps`
+## 7. Order number
 
-## 9. Notifications, Media, Promotions, Reviews, Audit
+`{PREFIX}-{YYYY}-{NNNNNN}`, e.g. `GW-2026-000001`: prefix from
+`ORDER_NUMBER_PREFIX` (default `GW`), the year of creation, and a value from
+the PostgreSQL sequence `order_number_seq` (zero-padded to 6, grows beyond if
+needed). Globally unique (U index), assigned once on insert, never changed.
+The database id is never shown to customers. Sequence gaps (rolled-back
+transactions) are acceptable.
 
-**notifications**
-`id, user_id (FK, indexed), type, title, body, data (json), read_at,
-created_at`
+## 8. Order calculation strategy
 
-**media**
-`id, disk, path, mime_type, size, owner_type, owner_id, uploaded_by,
-created_at`
-- Polymorphic-style owner reference (factory logo, carpet image, expense
-  attachment) rather than one column per use-case.
+Implemented in `App\Domain\Orders\OrderCalculator` (integer arithmetic only) and
+guarded by the CHECK constraints in §4.5.
 
-**promotions**
-`id, factory_id (FK, indexed), name, type (percentage|fixed), value,
-min_order_amount (nullable), valid_from, valid_to, carpet_type_id (nullable
-FK), service_id (nullable FK), first_order_only (bool), timestamps`
+```
+item.quantity  = length × width   (sqm, exact numeric)
+               | count            (piece)
+               | 1                (fixed)
+item.amount    = round_half_up(quantity × unit_price)       → whole UZS
 
-**promotion_usages**
-`id, promotion_id (FK, indexed), order_id (FK, indexed), customer_profile_id
-(FK), discount_applied, created_at`
+subtotal         = Σ amount of `main` items
+additional_total = Σ amount of `additional` items
+delivery_total   = Σ amount of `delivery` items
+discount         = fixed:   min(value, subtotal + additional_total)
+                   percent: round_half_up((subtotal + additional_total) × bp / 10000)
+                   (delivery is not discounted)
+total            = subtotal + additional_total + delivery_total − discount
+```
 
-**reviews**
-`id, order_id (FK, unique — enforces one review per order), factory_id (FK,
-indexed), customer_profile_id (FK), rating (1-5), comment, created_at`
+Computed twice and stored side by side: **estimated_*** from the customer's
+estimates, **final_*** from the factory's measurements (all items must be
+measured). The estimate is never overwritten.
 
-**audit_logs**
-`id, actor_id (FK, nullable), action, entity_type, entity_id, before (json,
-nullable), after (json, nullable), ip_address (nullable), created_at`
+Worked example (tested): 3.15 × 4.10 = 12.915 m² × 12,000 = **154,980**;
++ disinfection 20,000 (additional) + delivery 15,000 − 0 = **189,980**.
 
-## 10. Indexing Plan (initial)
+Payments: `paid_amount = Σ completed payments − Σ completed refunds`,
+maintained in the same transaction that records a payment (row-locked);
+`remaining_amount` is a generated column. A payment larger than the
+remaining amount is rejected. Minimum order amount (factory setting) is
+applied by the pricing engine in Phase 6.
 
-Indexed at minimum: every `factory_id` FK, `orders.status`,
-`orders.created_at`, `subscriptions.status`, `subscriptions.ends_at`,
-`payments.status`, `payment_transactions.created_at`, `expenses.date`,
-`customer_profiles.phone`, `factory_locations` geo lookup (strategy —
-PostGIS `ST_DWithin` vs bounding-box + Haversine — to be finalized in Phase 1
-based on whether the PostGIS extension is enabled in the Postgres image).
-Do not index every column speculatively — only these access-pattern-driven
-ones, expanded as query patterns are confirmed during Phase 3 implementation.
+## 9. Order lifecycle
 
-## 11. Notes / Deviations From the Prompt's Example List
+Transitions (enforced by `App\Enums\OrderStatus` + `ChangeOrderStatus`, each
+one recorded in `order_status_histories`) are specified in
+`docs/business/BUSINESS_RULES.md` §10.
 
-- `customer_profiles` is factory-scoped (not global) — see rationale in §3.
-  This is the one deliberate normalization deviation from the prompt's literal
-  entity list, made to satisfy the explicit rule that a factory must never see
-  another factory's customer data even for a person who used multiple
-  factories. Flagging this per §11 of the prompt ("do not blindly use this
-  exact schema if a better normalized design is justified... document all
-  relationships").
-- `permissions`/`role_permissions`/`employee_permissions` are split three ways
-  (role defaults + per-employee overrides) instead of a single
-  `role_permissions` table, because the prompt requires both role-based
-  defaults (§34) and the ability for an owner to manage individual employee
-  permissions.
+## 10. Tenant isolation strategy
+
+1. Every tenant-owned table has `factory_id` (not null, indexed).
+2. **Composite foreign keys** make cross-tenant references impossible in the
+   database: an order's customer, an item's service and a payment's order
+   must belong to the same factory; an item's price must belong to its
+   service.
+3. **`BelongsToFactory`** model trait: a global scope filters every query by
+   `TenantContext::factoryId()` when a tenant context is active; on create it
+   fills `factory_id` from the context and rejects a different one; changing
+   `factory_id` later is rejected.
+4. Tenant context comes only from the server-side membership resolver
+   (`EloquentFactoryMembershipResolver`: owner → `factories.owner_id`;
+   employee → active `employees` row) — never from client input.
+5. Customer-owned data (profile, addresses, own orders) is authorized by
+   ownership in policies (`CustomerAddressPolicy`, `OrderPolicy`);
+   factories see a customer only through their own `factory_customers` rows
+   and order snapshots, never the customer's address book.
+6. Super Admin requests have no tenant context and are authorized by role.
+
+Nearby-factory search (Phase 8) uses a bounding box on the
+`(latitude, longitude)` index plus a Haversine distance in SQL; PostGIS can
+replace it later without schema changes to the business tables.
+
+## 11. Indexing summary
+
+Tenant lists: `(factory_id, status)` / `(factory_id, created_at)` /
+`(factory_id, spent_on)` / `(factory_id, paid_at)`; customer lookups:
+`factory_customers.user_id`, `customer_addresses.customer_profile_id`;
+uniqueness: order_number, one open price per service, one live subscription
+per factory, one default address, one active employment per user; geo:
+partial `(latitude, longitude)` on factories. No speculative indexes.
+
+## 12. Identity & access (implemented in Phase 2)
+
+See `docs/architecture/AUTHENTICATION.md`. `roles(key PK, label)`,
+`users` (identity only: name, phone, email, password, role FK, status,
+verification timestamps, last_login_at), `permissions(id, key U, group,
+label, owner_only)`, `personal_access_tokens`, `password_reset_tokens`.
+
+## 13. Subscription relationship
+
+`factories 1 ── N subscriptions N ── 1 subscription_plans`. The current
+subscription is the live one (trialing/active/past_due; at most one). Price
+and interval are snapshotted so plan edits never rewrite existing terms.
+Expiry never deletes factory data (master spec §44).
+
+## 14. Deliberately deferred (forward migrations in the owning phase)
+
+| Table/columns | Phase | Reason for deferring |
+|---|---|---|
+| minimum-order adjustment columns on `orders` | 6 (pricing engine) | rule belongs to the engine |
+| `promotions`, `promotion_usages`, `orders.promotion_id` | promotions phase | no promotion logic yet |
+| `reviews` | 8 (customer app) | requires completed-order flows |
+| `notifications` | 13 | FCM/notification architecture |
+| `audit_logs` | audit phase | subscribes to domain events |
+| `subscription_payments`, gateway fields on `payments` | 11 / 13 | no gateway yet (D3) |

@@ -87,27 +87,34 @@ Delivered (details: `docs/architecture/AUTHENTICATION.md`, `docs/api/`):
 - Phase 1 carry-overs done: web/Vite scaffolding removed; stock `users`
   migration reshaped (last in-place migration edit — append-only from now).
 
-## Carried into PHASE 3
+## PHASE 3 — Database & Domain Model — STATUS: COMPLETED
 
-- **Decision needed at the start of Phase 3:** run the test suite on a
-  dedicated PostgreSQL test database (recommended — money/`numeric`, FK and
-  constraint behaviour differs from SQLite, and Phase 3 introduces the
-  domain schema).
-- Add Larastan/PHPStan static analysis where GitHub archives are reachable
-  (blocked in the Phase 2 build environment).
-- Swap `NullFactoryMembershipResolver` for the database-backed resolver and
-  add the `BelongsToFactory` scope (AUTHENTICATION.md §5).
+Delivered (details: `docs/database/DATABASE_DESIGN.md`):
+- Final domain model with the nine Phase 0 conflicts resolved explicitly (§0).
+- 9 forward migrations: customer profiles/addresses, factories + working
+  hours, employees + permission grants, factory customers, services + price
+  history, orders + items + status history, payments + expenses,
+  subscription plans + subscriptions, media. 44 CHECK constraints (money,
+  measurement and total arithmetic), 6 composite tenant foreign keys.
+- Models, enums (order state machine), model factories, `BelongsToFactory`
+  tenant scope, `EloquentFactoryMembershipResolver` (Decisions 1 and 2),
+  ownership policies.
+- Domain foundation actions: price changes, order creation, items with
+  price snapshots, measurements, final pricing, discounts, status
+  transitions with history, payments. Integer-only money arithmetic.
+- PostgreSQL test database with a hard safety guard (Decision 3).
+- Development demo seeder.
 
-## PHASE 3 — Database & Domain Model
+## Carried into PHASE 4+
 
-Tasks: implement migrations per `DATABASE_DESIGN.md` for factories, users,
-employees, customers, locations, services, carpet types, pricing, orders,
-payments, expenses, subscriptions, notifications, audit logs. Model
-relationships + global tenant scope trait. Seeders per Phase-0 plan (see
-`PROJECT_STATE.md` for seed data scope).
-Verify: `migrate:fresh --seed` runs cleanly; model relationship tests pass;
-tenant-scope trait unit-tested on at least one model.
-Gate note: requires D1 (tenant model) and D2 (money precision) confirmed.
+- Larastan/PHPStan static analysis where GitHub archives are reachable
+  (blocked in this build environment since Phase 2).
+- API endpoints on top of the domain actions: factory management (4),
+  employees and permission grants (5), pricing engine incl. minimum order
+  amount (6), order workflow incl. actor permissions per transition and
+  item removal before pricing (7).
+- Refund recording (payments of type `refund`) and the derived order
+  payment state in reports (10).
 
 ## PHASE 4 — Factory Management
 

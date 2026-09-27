@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -69,6 +70,24 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === UserStatus::ACTIVE;
+    }
+
+    /** Customers only. @return HasOne<CustomerProfile, $this> */
+    public function customerProfile(): HasOne
+    {
+        return $this->hasOne(CustomerProfile::class);
+    }
+
+    /** Factory owners only: the (non-deleted) factory they own. @return HasOne<Factory, $this> */
+    public function ownedFactory(): HasOne
+    {
+        return $this->hasOne(Factory::class, 'owner_id');
+    }
+
+    /** Employees only: their current (non-deleted) employment. @return HasOne<Employee, $this> */
+    public function employment(): HasOne
+    {
+        return $this->hasOne(Employee::class);
     }
 
     /** One token per device/session, with an explicit expiry the client can see. */

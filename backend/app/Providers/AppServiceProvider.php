@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\CustomerProfile;
+use App\Models\Expense;
+use App\Models\Factory;
+use App\Models\OrderItem;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use App\Tenancy\EloquentFactoryMembershipResolver;
 use App\Tenancy\FactoryMembershipResolver;
-use App\Tenancy\NullFactoryMembershipResolver;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,8 +26,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Phase 3 replaces this binding with the database-backed resolver.
-        $this->app->bind(FactoryMembershipResolver::class, NullFactoryMembershipResolver::class);
+        // Tenant membership from authenticated relationships (factories.owner_id, employees).
+        $this->app->bind(FactoryMembershipResolver::class, EloquentFactoryMembershipResolver::class);
 
         // One instance per request / queued job (reset between them).
         $this->app->scoped(TenantContext::class);
@@ -32,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureAuthorization();
         $this->configureRateLimiting();
+
+        // Stable aliases in polymorphic columns (media.model_type) instead of class names.
+        Relation::enforceMorphMap([
+            'customer_profile' => CustomerProfile::class,
+            'expense' => Expense::class,
+            'factory' => Factory::class,
+            'order_item' => OrderItem::class,
+            'user' => User::class,
+        ]);
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
     }
