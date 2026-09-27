@@ -33,6 +33,15 @@ Invariants:
 - Accounts can be suspended; a suspended account cannot log in and its
   existing tokens stop working immediately. Data is never deleted by
   suspension.
+- **Factory status (Phase 4):** `active` | `suspended`, changed only by the
+  Super Admin with a reason (audited). A suspended factory's owner and
+  employees get 403 on every organization endpoint and it is hidden from
+  the public directory; nothing is deleted. Separately, an owner can pause
+  new orders with `accepts_orders: false` without being suspended.
+- **Employee lifecycle (Phase 4):** deactivate (no factory access, login
+  still possible), activate, suspend (login blocked, sessions ended),
+  revoke access (sessions ended), reset password (sessions ended), delete
+  (employment soft-deleted, login blocked) — owner only.
 - The full permission list and resolution rules:
   `docs/architecture/AUTHENTICATION.md` §3.
 
@@ -209,6 +218,13 @@ Phase 7.
 - Customer profile aggregates: addresses, order history, total spending,
   outstanding balance, notes, last order, and reviews — all computed from that
   factory's own orders.
+- **Implemented (Phase 4):** `organization/customers` — walk-in records
+  created by the factory (never linked to, and never revealing, an app
+  account), app customers linked only by their own order (walk-in record
+  claimed by phone only when the customer's phone is verified). Aggregates
+  exclude cancelled/rejected orders (FACTORY_MANAGEMENT.md §10). Addresses
+  shown to a factory are the snapshots on its own orders, never the
+  customer's address book. Reviews: later phase.
 
 ## 13. Payments
 
@@ -298,6 +314,16 @@ timestamp) for at minimum: factory created, owner created, employee created,
 price changed, order price changed, payment created, expense created,
 subscription changed, user suspended, permission changed. Secrets/passwords
 are never logged.
+
+**Implemented (Phase 4):** `audit_logs` + `AuditLogger` for factory created /
+profile / settings / working hours / logo / suspended / activated; owner
+created / updated / suspended / activated / password reset; employee
+created / updated / activated / deactivated / suspended / deleted /
+password reset / access revoked / permissions changed; service created /
+updated / (de)activated / reordered / price changed; factory customer
+created / updated. Order, payment, expense and subscription entries are
+added with their endpoints (Phases 6–11). Append-only; readable by the
+owner and employees with `audit_log.view` for their own factory.
 
 ## 20. Security Invariants (repeated here because they are business rules, not
 just technical ones)

@@ -7,12 +7,16 @@ logic, pricing, and financial calculations.
 
 ## Status
 
-Phases 0–3 are complete: architecture, Docker infrastructure, the API
-foundation (authentication, roles, permissions, API conventions) and the
+Phases 0–4 are complete: architecture, Docker infrastructure, the API
+foundation (authentication, roles, permissions, API conventions), the
 domain database (factories, employees, customers, services and price
 history, orders with items/measurements/status history, payments, expenses,
-subscriptions) with tenant isolation enforced in the database and the ORM.
-Phase 4 (Factory Management API) is next. See `docs/development/PROJECT_STATE.md` and
+subscriptions) with tenant isolation enforced in the database and the ORM,
+and the Factory Management API (Super Admin factory/owner management,
+factory profile/settings/working hours, owner-only employee management with
+explicit permission grants, services and price history, factory customers,
+dashboard, audit log, public directory with nearby search).
+Phase 5 is next. See `docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout

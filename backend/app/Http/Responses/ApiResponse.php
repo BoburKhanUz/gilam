@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Responses;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 use stdClass;
 
 /**
@@ -23,6 +25,27 @@ final class ApiResponse
             'message' => $message,
             'data' => $data ?? new stdClass,
         ], $status, $headers);
+    }
+
+    /**
+     * A page of a list: {"data": {"items": [...]}, "meta": {"pagination": {...}}}.
+     *
+     * @param  LengthAwarePaginator<int, mixed>  $page
+     * @param  class-string<JsonResource>  $resource
+     */
+    public static function paginated(LengthAwarePaginator $page, string $resource, string $message = 'OK'): JsonResponse
+    {
+        return new JsonResponse([
+            'success' => true,
+            'message' => $message,
+            'data' => ['items' => $resource::collection($page->getCollection())],
+            'meta' => ['pagination' => [
+                'current_page' => $page->currentPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+                'last_page' => $page->lastPage(),
+            ]],
+        ]);
     }
 
     /**

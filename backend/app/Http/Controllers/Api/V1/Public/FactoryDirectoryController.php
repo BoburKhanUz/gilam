@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Public;
+
+use App\Domain\Directory\FactoryDirectory;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Public\NearbyFactoriesRequest;
+use App\Http\Resources\PublicFactoryResource;
+use App\Http\Responses\ApiResponse;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
+
+/** No login needed. Only active, located factories; only public fields. */
+class FactoryDirectoryController extends Controller
+{
+    public function __construct(private readonly FactoryDirectory $directory) {}
+
+    public function nearby(NearbyFactoriesRequest $request): JsonResponse
+    {
+        $factories = $this->directory
+            ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit())
+            ->load(['workingHours', 'media']);
+
+        return ApiResponse::success([
+            'factories' => PublicFactoryResource::collection($factories),
+            'search' => [
+                'latitude' => $request->latitude(),
+                'longitude' => $request->longitude(),
+                'radius_km' => $request->radiusKm(),
+            ],
+        ]);
+    }
+
+    public function show(int $factory): JsonResponse
+    {
+        $found = $this->directory->visible()
+            ->with([
+                'workingHours',
+                'media',
+                'services' => fn (HasMany $q) => $q->where('is_active', true)
+                    ->orderBy('sort_order')->orderBy('id')->with('currentPrice'),
+            ])
+            ->findOrFail($factory);
+
+        return ApiResponse::success(['factory' => new PublicFactoryResource($found)]);
+    }
+}

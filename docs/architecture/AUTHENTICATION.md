@@ -38,8 +38,8 @@ labels in sync with the enum.
 | Role | Created by | How |
 |---|---|---|
 | CUSTOMER | themselves | `POST /api/v1/auth/register` — the only public account creation |
-| FACTORY_OWNER | SUPER_ADMIN | admin API (Phase 4) |
-| EMPLOYEE | their FACTORY_OWNER | organization API (Phase 5) |
+| FACTORY_OWNER | SUPER_ADMIN | `POST /api/v1/admin/factories` — created together with the factory (Phase 4) |
+| EMPLOYEE | their FACTORY_OWNER | `POST /api/v1/organization/employees` — owner-only, joins the owner's factory (Phase 4) |
 | SUPER_ADMIN | platform operator | `SuperAdminSeeder` from `SUPER_ADMIN_*` env (D7) |
 
 Roles are never accepted from client input: registration rejects `role`
@@ -172,9 +172,29 @@ be enumerated. Suspension is revealed only after a correct password.
 Auth actions dispatch events implementing `App\Events\Auth\SecurityEvent`
 (`auth.registered`, `auth.login.succeeded`, `auth.login.failed`,
 `auth.logout`, `auth.password.changed`). `LogSecurityEvent` writes them as
-JSON to `storage/logs/security-*.log` (90-day retention); the domain audit
-log (later phase) will subscribe to the same events. Failed logins record a
+JSON to `storage/logs/security-*.log` (90-day retention). The domain audit
+log (`audit_logs`, Phase 4) records management actions — factory, owner,
+employee, permission, service, price and customer changes — with actor,
+factory, subject, metadata, IP and request id; keys containing
+`password`, `token` or `secret` are stripped (FACTORY_MANAGEMENT.md §8). Failed logins record a
 keyed HMAC of the identifier — attempts on one account correlate without
 storing the phone number/email. Every log line carries `request_id` (and
 `user_id` / `factory_id` when known) from Laravel's `Context`. In Docker,
 application logs are JSON on stderr (`docker compose logs`).
+
+## 10. Staff account management (Phase 4)
+
+- Owner accounts: Super Admin only (`admin/factory-owners/{owner}`: view,
+  update identity, suspend with reason, activate, reset password).
+  `{owner}` binds only `factory_owner` users.
+- Employee accounts: owner only (`employees.create/update/delete` are
+  owner-only permissions, never effective for employees). Lifecycle:
+  deactivate (no factory access, login allowed), activate, suspend (login
+  blocked), revoke access, reset password, delete (soft) —
+  FACTORY_MANAGEMENT.md §4.
+- Suspending an account or resetting its password revokes **every** token
+  immediately. Passwords are set by the owner/admin (no SMS/email flow, D4)
+  and never logged.
+- Permission grants: `PUT organization/employees/{id}/permissions` replaces
+  the set; membership is resolved per request, so changes apply on the
+  employee's next request.

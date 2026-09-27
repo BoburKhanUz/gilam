@@ -122,6 +122,15 @@ Conventions:
   domain boundary (kept minimal per the prompt's "don't over-engineer" rule).
 - Every mutation with financial, permission, or tenant impact is wrapped so it
   can emit an `AuditLog` entry (actor, action, entity, before/after).
+  Implemented in Phase 4: actions under `app/Domain/*` call
+  `App\Domain\Audit\AuditLogger` explicitly inside their transaction
+  (append-only `audit_logs`, secrets stripped) — FACTORY_MANAGEMENT.md §8.
+- Phase 4 layout: Form Requests (`app/Http/Requests/Api/V1/{Admin,Organization,Public}`)
+  validate and reject server-controlled fields; thin controllers
+  (`app/Http/Controllers/Api/V1/{Admin,Organization,Public}`) call domain
+  actions (`app/Domain/{Factories,Staff,Employees,Services,Customers}`) and
+  read models (`app/Domain/{Reports,Directory}`); API Resources are explicit
+  allow-lists (`app/Http/Resources`).
 
 ## 6. API Conventions
 
@@ -132,7 +141,7 @@ Full specification: [`docs/api/README.md`](../api/README.md). In short:
 - Error envelope: `{ "success": false, "message": "...", "errors": {} }` for
   401/403/404/405/422/429/500, with no internals when `APP_DEBUG=false`.
 - Auth: Laravel Sanctum bearer tokens (mobile apps and the admin web app).
-- Pagination (from Phase 3): page-based, `meta.pagination` beside `data`;
+- Pagination (implemented in Phase 4): page-based, `data.items` + `meta.pagination` beside `data`;
   list endpoints never return unbounded collections.
 - `docs/api/openapi.yaml` is kept equal to the implemented routes by a test.
 
@@ -276,7 +285,7 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–3 are complete (see `docs/development/PROJECT_STATE.md`).
-Next: Phase 4 — Factory Management (Super Admin creates factories and
-owners; owners manage their factory profile, working hours and settings)
-on top of the Phase 3 domain model (`docs/database/DATABASE_DESIGN.md`).
+Phases 1–4 are complete (see `docs/development/PROJECT_STATE.md`).
+Phase 4 design: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md). Next:
+Phase 5 (scope to be confirmed — its planned employee/permission work was
+delivered in Phase 4, see IMPLEMENTATION_PLAN.md).

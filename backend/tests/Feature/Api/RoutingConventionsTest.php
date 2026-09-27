@@ -45,9 +45,42 @@ class RoutingConventionsTest extends TestCase
         }
     }
 
+    /** Deliberately public endpoints: customer registration, login and the factory directory. */
+    public const PUBLIC_ROUTES = ['api/v1/auth/register', 'api/v1/auth/login', 'api/v1/factories/nearby', 'api/v1/factories/{factory}'];
+
+    public function test_every_organization_route_except_context_names_its_permission(): void
+    {
+        foreach ($this->apiRoutes() as $route) {
+            if (! str_starts_with($route->uri(), 'api/v1/organization/') || $route->uri() === 'api/v1/organization/context') {
+                continue;
+            }
+
+            $abilities = array_filter($route->gatherMiddleware(), fn ($m) => is_string($m) && str_starts_with($m, 'can:'));
+            $this->assertNotEmpty($abilities, "Organization route without a permission: {$route->uri()}");
+        }
+    }
+
+    public function test_every_admin_route_is_super_admin_only(): void
+    {
+        foreach ($this->apiRoutes() as $route) {
+            if (str_starts_with($route->uri(), 'api/v1/admin/')) {
+                $this->assertContains('role:super_admin', $route->gatherMiddleware(), "Admin route without role check: {$route->uri()}");
+            }
+        }
+    }
+
+    public function test_public_routes_are_read_only_except_register_and_login(): void
+    {
+        foreach ($this->apiRoutes() as $route) {
+            if (in_array($route->uri(), self::PUBLIC_ROUTES, true) && str_starts_with($route->uri(), 'api/v1/factories')) {
+                $this->assertSame(['GET', 'HEAD'], $route->methods(), $route->uri());
+            }
+        }
+    }
+
     public function test_every_non_public_route_requires_authentication(): void
     {
-        $public = ['api/v1/auth/register', 'api/v1/auth/login'];
+        $public = self::PUBLIC_ROUTES;
 
         foreach ($this->apiRoutes() as $route) {
             if (in_array($route->uri(), $public, true)) {

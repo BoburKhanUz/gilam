@@ -1,7 +1,9 @@
 # Carpet Platform API — Conventions
 
 - Machine-readable contract: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1).
-- Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md).
+- Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md),
+  [`v1/admin-factories.md`](v1/admin-factories.md), [`v1/organization.md`](v1/organization.md),
+  [`v1/public.md`](v1/public.md).
 - Every `/api/v1` route must appear in `openapi.yaml`;
   `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
 
@@ -17,6 +19,7 @@ working. Additive changes (new optional fields, new endpoints) stay in v1.
 | Prefix | Who | Enforcement |
 |---|---|---|
 | `/auth/*` | public (`register`, `login`), then any signed-in user | `auth:sanctum`, `active` |
+| `/factories/*` | public factory directory (read-only, no login) | throttle only |
 | `/admin/*` | SUPER_ADMIN | `role:super_admin` |
 | `/organization/*` | FACTORY_OWNER, EMPLOYEE | `role:factory_owner,employee`, `tenant`, then per-endpoint `can:<permission>` |
 | `/customer/*` | CUSTOMER | added with the customer features (Phase 7+) |
@@ -46,9 +49,11 @@ Exactly two shapes (`App\Http\Responses\ApiResponse`):
 - `data` and `errors` are always JSON objects (never `null` or `[]`).
 - Resources are nested under a named key (`data.user`, `data.permissions`) so
   more keys can be added without breaking clients.
-- Paginated lists (from Phase 3) will add `meta.pagination` next to `data`.
-- Timestamps are ISO 8601 with offset (UTC). Money (from Phase 6) is integer
-  UZS.
+- Paginated lists put the page in `data.items` and add
+  `meta.pagination` (`current_page`, `per_page`, `total`, `last_page`) next
+  to `data`. Query: `page`, `per_page` (1–100, default 20).
+- Timestamps are ISO 8601 with offset (UTC). Money is always an integer
+  number of UZS (no decimals, no floats).
 
 ## Errors
 
@@ -62,6 +67,7 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | 404 | unknown route or record | `Resource not found.` (never names models or routes) | `{}` |
 | 405 | wrong HTTP method | `Method not allowed.` | `{}` |
 | 422 | validation failed | `The given data was invalid.` | field → messages |
+| 422 | a business rule refused the change (e.g. factory already suspended, owner-only permission, invalid week) | the rule, in plain words | `{}` |
 | 429 | rate limit hit (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
 | 500 | anything unexpected | `Server error.` | `{}` |
 

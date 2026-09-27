@@ -1,8 +1,21 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\FactoryController as AdminFactoryController;
+use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Organization\AuditLogController;
 use App\Http\Controllers\Api\V1\Organization\ContextController;
+use App\Http\Controllers\Api\V1\Organization\CustomerController;
+use App\Http\Controllers\Api\V1\Organization\DashboardController;
+use App\Http\Controllers\Api\V1\Organization\EmployeeAccessController;
+use App\Http\Controllers\Api\V1\Organization\EmployeeController;
+use App\Http\Controllers\Api\V1\Organization\EmployeePermissionController;
+use App\Http\Controllers\Api\V1\Organization\ProfileController;
+use App\Http\Controllers\Api\V1\Organization\ServiceController;
+use App\Http\Controllers\Api\V1\Organization\ServicePriceController;
+use App\Http\Controllers\Api\V1\Organization\SettingsController;
+use App\Http\Controllers\Api\V1\Public\FactoryDirectoryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,8 +24,11 @@ use Illuminate\Support\Facades\Route;
 |
 | Surfaces:
 |   auth/*          public + any authenticated user
+|   factories/*     public factory directory (no login)
 |   admin/*         SUPER_ADMIN only
-|   organization/*  FACTORY_OWNER / EMPLOYEE, inside their resolved factory
+|   organization/*  FACTORY_OWNER / EMPLOYEE, inside their resolved factory;
+|                   each route names its permission (can:...), see
+|                   docs/architecture/FACTORY_MANAGEMENT.md §3
 |   customer/*      CUSTOMER (from Phase 7)
 */
 
@@ -27,11 +43,93 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
     });
 });
 
+Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryController::class)->group(function () {
+    Route::get('nearby', 'nearby')->name('nearby');
+    Route::get('{factory}', 'show')->whereNumber('factory')->name('show');
+});
+
 Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
+
+    Route::prefix('factories')->name('factories.')->controller(AdminFactoryController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{factory}', 'show')->name('show');
+        Route::patch('{factory}', 'update')->name('update');
+        Route::post('{factory}/suspend', 'suspend')->name('suspend');
+        Route::post('{factory}/activate', 'activate')->name('activate');
+    });
+
+    Route::prefix('factory-owners/{owner}')->name('factory-owners.')->controller(FactoryOwnerController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::patch('/', 'update')->name('update');
+        Route::post('suspend', 'suspend')->name('suspend');
+        Route::post('activate', 'activate')->name('activate');
+        Route::post('reset-password', 'resetPassword')->name('reset-password');
+    });
 });
 
 Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'tenant'])
     ->prefix('organization')->name('organization.')->group(function () {
         Route::get('context', ContextController::class)->name('context');
+
+        Route::get('profile', [ProfileController::class, 'show'])->middleware('can:factory.view')->name('profile.show');
+        Route::patch('profile', [ProfileController::class, 'update'])->middleware('can:factory.manage')->name('profile.update');
+        Route::post('profile/logo', [ProfileController::class, 'logo'])->middleware('can:factory.manage')->name('profile.logo');
+
+        Route::controller(SettingsController::class)->prefix('settings')->name('settings.')->group(function () {
+            Route::get('/', 'show')->middleware('can:settings.view')->name('show');
+            Route::patch('/', 'update')->middleware('can:settings.manage')->name('update');
+            Route::get('working-hours', 'workingHours')->middleware('can:settings.view')->name('working-hours.show');
+            Route::put('working-hours', 'replaceWorkingHours')->middleware('can:settings.manage')->name('working-hours.update');
+        });
+
+        // Employee management is owner-only: employees.create/update/delete never take effect for employees.
+        Route::get('permissions', [EmployeePermissionController::class, 'catalog'])->middleware('can:employees.view')->name('permissions.index');
+
+        Route::prefix('employees')->name('employees.')->group(function () {
+            Route::get('/', [EmployeeController::class, 'index'])->middleware('can:employees.view')->name('index');
+            Route::post('/', [EmployeeController::class, 'store'])->middleware('can:employees.create')->name('store');
+            Route::get('{employee}', [EmployeeController::class, 'show'])->middleware('can:employees.view')->name('show');
+            Route::patch('{employee}', [EmployeeController::class, 'update'])->middleware('can:employees.update')->name('update');
+            Route::delete('{employee}', [EmployeeController::class, 'destroy'])->middleware('can:employees.delete')->name('destroy');
+
+            Route::controller(EmployeeAccessController::class)->middleware('can:employees.update')->group(function () {
+                Route::post('{employee}/activate', 'activate')->name('activate');
+                Route::post('{employee}/deactivate', 'deactivate')->name('deactivate');
+                Route::post('{employee}/suspend', 'suspend')->name('suspend');
+                Route::post('{employee}/revoke-access', 'revokeAccess')->name('revoke-access');
+                Route::post('{employee}/reset-password', 'resetPassword')->name('reset-password');
+            });
+
+            Route::get('{employee}/permissions', [EmployeePermissionController::class, 'show'])->middleware('can:employees.view')->name('permissions.show');
+            Route::put('{employee}/permissions', [EmployeePermissionController::class, 'update'])->middleware('can:employees.update')->name('permissions.update');
+        });
+
+        Route::prefix('services')->name('services.')->group(function () {
+            Route::controller(ServiceController::class)->group(function () {
+                Route::get('/', 'index')->middleware('can:services.view')->name('index');
+                Route::post('/', 'store')->middleware('can:services.manage')->name('store');
+                Route::put('order', 'reorder')->middleware('can:services.manage')->name('reorder');
+                Route::get('{service}', 'show')->middleware('can:services.view')->name('show');
+                Route::patch('{service}', 'update')->middleware('can:services.manage')->name('update');
+                Route::post('{service}/activate', 'activate')->middleware('can:services.manage')->name('activate');
+                Route::post('{service}/deactivate', 'deactivate')->middleware('can:services.manage')->name('deactivate');
+            });
+
+            Route::get('{service}/prices', [ServicePriceController::class, 'index'])->middleware('can:pricing.view')->name('prices.index');
+            Route::post('{service}/prices', [ServicePriceController::class, 'store'])->middleware('can:pricing.manage')->name('prices.store');
+        });
+
+        Route::prefix('customers')->name('customers.')->controller(CustomerController::class)->group(function () {
+            Route::get('/', 'index')->middleware('can:customers.view')->name('index');
+            Route::post('/', 'store')->middleware('can:customers.create')->name('store');
+            Route::get('{customer}', 'show')->middleware('can:customers.view')->name('show');
+            Route::patch('{customer}', 'update')->middleware('can:customers.update')->name('update');
+            Route::get('{customer}/orders', 'orders')->middleware(['can:customers.view', 'can:orders.view'])->name('orders');
+            Route::get('{customer}/payments', 'payments')->middleware(['can:customers.view', 'can:payments.view'])->name('payments');
+        });
+
+        Route::get('dashboard', DashboardController::class)->middleware('can:reports.view')->name('dashboard');
+        Route::get('audit-logs', AuditLogController::class)->middleware('can:audit_log.view')->name('audit-logs.index');
     });

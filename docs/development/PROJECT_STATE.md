@@ -7,8 +7,115 @@ Living document. Update after every completed phase / major milestone.
 - Phase 0 — Repository Audit & Architecture: **COMPLETED**
 - Phase 1 — Infrastructure & Docker: **COMPLETED** (approved)
 - Phase 2 — Backend Foundation: **COMPLETED** (approved)
-- Phase 3 — Database & Domain Model: **COMPLETED** (awaiting approval)
-- Phase 4 — Factory Management: **NEXT** (not started)
+- Phase 3 — Database & Domain Model: **COMPLETED** (approved)
+- Phase 4 — Factory Management: **COMPLETED** (awaiting approval)
+- Phase 5 — **NEXT** (not started; scope to confirm — see below)
+
+## Phase 4 Checkpoint
+
+```
+PHASE: 4
+STATUS: COMPLETED
+
+GATE:
+[x] Factory profile, logo, settings, working hours (validated) — owner/permitted employee
+[x] Factory status ACTIVE/SUSPENDED by Super Admin, reason + audit, nothing deleted
+[x] Super Admin: factories (list/search/filter/create/view/update/suspend/activate)
+[x] Super Admin: owners (created with factory; view/update/suspend/activate/reset password)
+[x] Owner-only employee management; zero default permissions; grants/revokes
+[x] Services + price catalog (create/edit/(de)activate/reorder/price history/snapshots kept)
+[x] Customers (walk-in + registered, search/filter, orders, payments, spending, outstanding)
+[x] Dashboard with exact metric definitions (business timezone)
+[x] Public directory + nearby search (Haversine), safe fields only
+[x] Audit log (who/factory/action/target/time/metadata; no secrets)
+[x] Every endpoint under /api/v1, envelopes, Form Requests, Actions, tenant context
+[x] factory_id / role / owner_id never accepted from the client (422 or ignored, tested)
+[x] Tests pass on PostgreSQL test DB; dev DB untouched by tests
+[x] Mutation check 20/20
+[x] OpenAPI valid (redocly) and in sync with routes (tested); markdown per endpoint
+[x] Documentation updated; forward-only migrations; Phases 1–3 verified
+
+MIGRATIONS (4 new, forward-only; applied to dev DB with row counts and user
+rows unchanged; rollback + re-migrate verified on the test DB):
+- users.first_name/last_name; factories.secondary_phone/city/district/
+  accepts_orders; audit_logs; factory_customers phone uniqueness narrowed
+  to walk-in records.
+
+ENDPOINTS (50 new; 57 in total):
+- Public: GET factories/nearby, GET factories/{id}
+- Admin (11): factories index/store/show/update/suspend/activate;
+  factory-owners show/update/suspend/activate/reset-password
+- Organization (37): profile (3), settings + working hours (4),
+  permissions catalog (1), employees (12), services (7), prices (2),
+  customers (6), dashboard (1), audit-logs (1)
+  Permission per endpoint: docs/architecture/FACTORY_MANAGEMENT.md §3.
+
+SECURITY:
+- Routing tests: every organization route (except context) declares a
+  can:<permission>; every admin route is role:super_admin; public routes
+  are read-only.
+- Sweeps over all 37 Phase 4 organization operations: zero-permission employee 403
+  and no data change; no token 401; customer / Super Admin 403; suspended
+  factory 403 for owner and fully-permitted employee; another factory's
+  record ids 404 and no data change.
+- Employees can never create/update/delete employees or change
+  permissions, whatever they are granted; owner-only permissions cannot
+  be granted (422).
+- Suspend / password reset revoke every token immediately.
+- Resources are allow-lists; the public profile never exposes legal name,
+  owner, employees, finances, permissions, audit or subscription.
+
+TESTS:
+Passed: 302
+Failed: 0
+Assertions: 4729
+(100 new: Feature/FactoryManagement 91, Unit 6, routing conventions 3;
+authorization 24, tenant isolation 8, privileged-field/mass-assignment 6.
+Mutation check: 20/20 deliberately broken Phase 4 controls caught.
+Pint passes; php -l 259 files; config/route cache OK.)
+
+VERIFIED LIVE (through nginx, dev DB):
+- Super Admin created "Phase 4 Smoke Wash" + owner; owner logged in
+  (33 permissions in own factory); working hours set (overnight → 422);
+  service with price 12,000 → 13,000; employee created (factory_id → 422)
+  with zero permissions (403), owner-only grant → 422, services.view grant
+  → 200; other factory's employee → 404; nearby search found it at
+  0.99 km without legal_name; dashboard in Asia/Tashkent; audit trail of
+  8 actions; suspend → owner 403 + public 404; activate → 200.
+- Phases 1–3 intact: 7/7 services healthy, /up 200, infra:check 5/5,
+  full previous suite green.
+
+KNOWN ISSUES:
+- Larastan/PHPStan still blocked in this build environment (GitHub
+  archive downloads return 403); run it in CI.
+- nginx resolves the app container address at start: after the app
+  container is recreated, nginx must be restarted (seen once in this
+  sandbox after a Docker daemon restart). Dev-only; a `resolver` directive
+  would remove it.
+- Logo URLs are signed per response (30 min); clients must not cache them
+  longer.
+- Refunds are read by the dashboard but cannot be recorded yet (Phase 10).
+
+NEXT PHASE:
+PHASE 5 (scope to confirm)
+```
+
+## Decisions required (raised in Phase 4)
+
+- **Phase 5 scope:** the Phase 4 instructions included full employee and
+  permission management, which the plan had assigned to Phase 5. Confirm
+  what Phase 5 should now contain (suggested: ownership transfer,
+  permission presets, invitation/first-login flow once an SMS/email
+  channel is decided under D4 — or move straight to the pricing engine).
+- **Public contact data:** the public profile shows the factory's phones
+  and email (business contacts). Confirm, or restrict to phone only.
+- **Customer–factory linking:** a walk-in record is claimed by phone only
+  when the app customer's phone is verified; phone verification needs an
+  OTP channel (D4). Until then app customers get a separate linked record
+  (no data loss, possible duplicate card for the factory).
+- **Owner reset password:** the admin sets the password and hands it over
+  out of band (no SMS/email flow yet, D4).
+
 
 ## Phase 3 Checkpoint
 

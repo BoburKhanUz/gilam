@@ -72,10 +72,15 @@ abstract class TestCase extends BaseTestCase
         return $user->issueAccessToken($device)->plainTextToken;
     }
 
-    /** Sanctum caches the resolved user per app instance; reset between requests in one test. */
+    /**
+     * Sanctum caches the resolved user, and scoped services (the tenant
+     * context) live for the app instance; reset both between requests in one
+     * test, as a real server does between requests.
+     */
     protected function forgetAuthenticatedUser(): void
     {
         $this->app['auth']->forgetGuards();
+        $this->app->forgetScopedInstances();
     }
 
     /**

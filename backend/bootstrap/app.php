@@ -11,6 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -31,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Default per-user/IP limit for every API route ("api" limiter,
         // AppServiceProvider); auth routes add stricter named limiters.
         $middleware->throttleApi();
+
+        // The tenant must be resolved before route-model binding, so bound
+        // records are looked up inside the tenant scope (foreign ids → 404).
+        $middleware->prependToPriorityList(SubstituteBindings::class, ResolveFactoryContext::class);
 
         $middleware->alias([
             'active' => EnsureUserIsActive::class,

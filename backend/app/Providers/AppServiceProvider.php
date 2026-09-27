@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Enums\UserRole;
 use App\Models\CustomerProfile;
+use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\Factory;
+use App\Models\FactoryCustomer;
+use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Service;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\PhoneNumber;
 use App\Tenancy\EloquentFactoryMembershipResolver;
@@ -19,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -41,13 +49,25 @@ class AppServiceProvider extends ServiceProvider
         // Stable aliases in polymorphic columns (media.model_type) instead of class names.
         Relation::enforceMorphMap([
             'customer_profile' => CustomerProfile::class,
+            'employee' => Employee::class,
             'expense' => Expense::class,
             'factory' => Factory::class,
+            'factory_customer' => FactoryCustomer::class,
+            'order' => Order::class,
             'order_item' => OrderItem::class,
+            'payment' => Payment::class,
+            'service' => Service::class,
+            'subscription' => Subscription::class,
             'user' => User::class,
         ]);
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
+        // {owner} in admin routes binds factory owner accounts only (others → 404).
+        Route::bind('owner', fn (string $value) => User::query()
+            ->where('role', UserRole::FACTORY_OWNER)
+            ->whereKey(ctype_digit($value) ? (int) $value : 0)
+            ->firstOrFail());
     }
 
     private function configureAuthorization(): void

@@ -20,6 +20,8 @@ tags:
     description: SUPER_ADMIN platform endpoints.
   - name: Organization
     description: FACTORY_OWNER / EMPLOYEE endpoints, scoped to the caller's own factory.
+  - name: Directory
+    description: Public factory directory (no login).
 
 paths:
   /auth/register:
@@ -198,6 +200,1849 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /factories/nearby:
+    get:
+      operationId: listNearbyFactories
+      tags:
+      - Directory
+      summary: Active factories near a point, nearest first
+      description: 'Public (no login). Only active, non-deleted factories with coordinates. Distance: great-circle (Haversine, R = 6371.0088 km) after an indexed bounding-box prefilter. Each item has `distance_km` (2 decimals).'
+      security: []
+      parameters:
+      - name: latitude
+        in: query
+        required: true
+        schema:
+          type: number
+          minimum: -90
+          maximum: 90
+      - name: longitude
+        in: query
+        required: true
+        schema:
+          type: number
+          minimum: -180
+          maximum: 180
+      - name: radius_km
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.1
+          maximum: 50
+          default: 10
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 50
+      responses:
+        '200':
+          description: Factories within the radius
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factories
+                      - search
+                      properties:
+                        factories:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/PublicFactory'
+                        search:
+                          type: object
+                          properties:
+                            latitude:
+                              type: number
+                            longitude:
+                              type: number
+                            radius_km:
+                              type: number
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /factories/{factory}:
+    get:
+      operationId: getPublicFactory
+      tags:
+      - Directory
+      summary: Public factory profile with active services and current prices
+      description: Public (no login). Suspended, deleted or unknown factories are 404. Only the fields in PublicFactory are ever exposed.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/FactoryPath'
+      responses:
+        '200':
+          description: Public profile
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/PublicFactory'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/factories:
+    get:
+      operationId: adminListFactories
+      tags:
+      - Admin
+      summary: List factories
+      description: SUPER_ADMIN only. `search` matches display name, legal name, phone or city.
+      parameters:
+      - &id005
+        $ref: '#/components/parameters/Search'
+      - &id006
+        $ref: '#/components/parameters/PerPage'
+      - &id007
+        $ref: '#/components/parameters/Page'
+      - name: status
+        in: query
+        required: false
+        description: Filter by factory status
+        schema:
+          type: string
+          enum:
+          - active
+          - suspended
+      responses:
+        '200':
+          description: A page of factories
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/AdminFactory'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': &id001
+          $ref: '#/components/responses/Unauthenticated'
+        '403': &id002
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      operationId: adminCreateFactory
+      tags:
+      - Admin
+      summary: Create a factory together with its owner account
+      description: 'SUPER_ADMIN only — the only way a FACTORY_OWNER account comes into existence. One transaction: if anything fails nothing is created. `owner_id`, `status` and owner `role`/`status` are prohibited (422). Audited (`factory.created`, `owner.created`).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFactoryRequest'
+      responses:
+        '201':
+          description: Factory and owner created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/AdminFactory'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factories/{factory}:
+    get:
+      operationId: adminGetFactory
+      tags:
+      - Admin
+      summary: Get a factory
+      description: SUPER_ADMIN only.
+      parameters: &id003
+      - $ref: '#/components/parameters/FactoryPath'
+      responses:
+        '200':
+          description: Factory
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/AdminFactory'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: adminUpdateFactory
+      tags:
+      - Admin
+      summary: Update a factory profile and settings
+      description: SUPER_ADMIN only. Partial update. Status changes use suspend/activate.
+      parameters: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/FactoryProfileInput'
+              - $ref: '#/components/schemas/FactorySettingsInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/AdminFactory'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factories/{factory}/suspend:
+    post:
+      operationId: adminSuspendFactory
+      tags:
+      - Admin
+      summary: Suspend a factory
+      description: SUPER_ADMIN only. Reason required, audited. Deletes nothing; the owner and employees get 403 on every organization endpoint and the factory disappears from the public directory until reactivated. Suspending a suspended factory → 422.
+      parameters: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Suspended
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/AdminFactory'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factories/{factory}/activate:
+    post:
+      operationId: adminActivateFactory
+      tags:
+      - Admin
+      summary: Reactivate a suspended factory
+      description: SUPER_ADMIN only. Reason required, audited.
+      parameters: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Activated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/AdminFactory'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factory-owners/{owner}:
+    get:
+      operationId: adminGetOwner
+      tags:
+      - Admin
+      summary: Get a factory owner account
+      description: SUPER_ADMIN only. `{owner}` binds only users with role factory_owner (anything else → 404).
+      parameters: &id004
+      - $ref: '#/components/parameters/OwnerPath'
+      responses:
+        '200':
+          description: Owner
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - owner
+                      - factory
+                      properties:
+                        owner:
+                          $ref: '#/components/schemas/Staff'
+                        factory:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: integer
+                            display_name:
+                              type: string
+                            status:
+                              type: string
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: adminUpdateOwner
+      tags:
+      - Admin
+      summary: Update an owner's name, phone or email
+      description: SUPER_ADMIN only. `role`, `status`, `password` and other privileged fields → 422. Audited.
+      parameters: *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffIdentityInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - owner
+                      - factory
+                      properties:
+                        owner:
+                          $ref: '#/components/schemas/Staff'
+                        factory:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: integer
+                            display_name:
+                              type: string
+                            status:
+                              type: string
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factory-owners/{owner}/suspend:
+    post:
+      operationId: adminSuspendOwner
+      tags:
+      - Admin
+      summary: Suspend an owner (login blocked, all sessions ended)
+      description: SUPER_ADMIN only. Reason required, audited.
+      parameters: *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Suspended
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - owner
+                      - factory
+                      properties:
+                        owner:
+                          $ref: '#/components/schemas/Staff'
+                        factory:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: integer
+                            display_name:
+                              type: string
+                            status:
+                              type: string
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factory-owners/{owner}/activate:
+    post:
+      operationId: adminActivateOwner
+      tags:
+      - Admin
+      summary: Reactivate an owner account
+      description: SUPER_ADMIN only. Audited.
+      parameters: *id004
+      responses:
+        '200':
+          description: Activated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - owner
+                      - factory
+                      properties:
+                        owner:
+                          $ref: '#/components/schemas/Staff'
+                        factory:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: integer
+                            display_name:
+                              type: string
+                            status:
+                              type: string
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/factory-owners/{owner}/reset-password:
+    post:
+      operationId: adminResetOwnerPassword
+      tags:
+      - Admin
+      summary: Set a new password for an owner; all their sessions end
+      description: SUPER_ADMIN only. Audited without the password.
+      parameters: *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '200':
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptySuccess'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/profile:
+    get:
+      operationId: getFactoryProfile
+      tags:
+      - Organization
+      summary: The factory profile (with working hours)
+      description: 'Permission: `factory.view`.'
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/Factory'
+        '401': *id001
+        '403': *id002
+    patch:
+      operationId: updateFactoryProfile
+      tags:
+      - Organization
+      summary: Update the factory profile
+      description: 'Permission: `factory.manage`. Partial update. `factory_id`, `owner_id`, `status` → 422. Audited with a field diff.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactoryProfileInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      properties:
+                        factory:
+                          $ref: '#/components/schemas/Factory'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/profile/logo:
+    post:
+      operationId: uploadFactoryLogo
+      tags:
+      - Organization
+      summary: Upload or replace the factory logo
+      description: 'Permission: `factory.manage`. multipart/form-data, field `logo`: jpg/png/webp, ≤ 2 MB, 64–4096 px per side. Stored privately (S3/MinIO); the previous logo is removed after the new one is saved. Audited.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - logo
+              properties:
+                logo:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Logo stored
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - logo_url
+                      properties:
+                        logo_url:
+                          type:
+                          - string
+                          - 'null'
+                          description: Short-lived signed URL (30 min)
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/settings:
+    get:
+      operationId: getFactorySettings
+      tags:
+      - Organization
+      summary: Order acceptance, pickup/delivery and minimum order
+      description: 'Permission: `settings.view`.'
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - settings
+                      properties:
+                        settings:
+                          $ref: '#/components/schemas/FactorySettings'
+        '401': *id001
+        '403': *id002
+    patch:
+      operationId: updateFactorySettings
+      tags:
+      - Organization
+      summary: Update settings
+      description: 'Permission: `settings.manage`. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactorySettingsInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - settings
+                      properties:
+                        settings:
+                          $ref: '#/components/schemas/FactorySettings'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/settings/working-hours:
+    get:
+      operationId: getWorkingHours
+      tags:
+      - Organization
+      summary: Weekly working hours
+      description: 'Permission: `settings.view`.'
+      responses:
+        '200':
+          description: Working hours
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - working_hours
+                      properties:
+                        working_hours:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/WorkingHour'
+        '401': *id001
+        '403': *id002
+    put:
+      operationId: replaceWorkingHours
+      tags:
+      - Organization
+      summary: Replace the whole week
+      description: 'Permission: `settings.manage`. Exactly seven days (ISO 1 = Monday … 7), each once; each day closed or `opens_at` < `closes_at` (HH:MM, business timezone). Overnight hours are rejected. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkingHoursRequest'
+      responses:
+        '200':
+          description: Replaced
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - working_hours
+                      properties:
+                        working_hours:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/WorkingHour'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/permissions:
+    get:
+      operationId: listGrantablePermissions
+      tags:
+      - Organization
+      summary: Permissions an owner can grant to employees
+      description: 'Permission: `employees.view`. Owner-only permissions (employees.create/update/delete) are never listed.'
+      responses:
+        '200':
+          description: Grantable catalog
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - permissions
+                      properties:
+                        permissions:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              key:
+                                type: string
+                              group:
+                                type: string
+                              label:
+                                type: string
+        '401': *id001
+        '403': *id002
+  /organization/employees:
+    get:
+      operationId: listEmployees
+      tags:
+      - Organization
+      summary: List employees
+      description: 'Permission: `employees.view`. `search` matches name, phone, email or position. `status`: active (employment and login active), inactive (employment deactivated), suspended (login blocked).'
+      parameters:
+      - *id005
+      - *id006
+      - *id007
+      - name: status
+        in: query
+        required: false
+        description: Access state
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - suspended
+      responses:
+        '200':
+          description: A page of employees
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Employee'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      operationId: createEmployee
+      tags:
+      - Organization
+      summary: Create an employee in the owner's factory
+      description: 'Permission: `employees.create`. Owner only (owner-only permission — never effective for an employee). The employee always joins the caller''s own factory; `factory_id`, `role`, `user_id`, `status`, `is_owner` → 422. No permissions unless listed in `permissions` (owner-only keys → 422). Audited without the password.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployeeRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - employee
+                      properties:
+                        employee:
+                          $ref: '#/components/schemas/Employee'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/employees/{employee}:
+    get:
+      operationId: getEmployee
+      tags:
+      - Organization
+      summary: Get an employee with permissions
+      description: 'Permission: `employees.view`.'
+      parameters: &id008
+      - $ref: '#/components/parameters/EmployeePath'
+      responses:
+        '200':
+          description: Employee
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - employee
+                      properties:
+                        employee:
+                          $ref: '#/components/schemas/Employee'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateEmployee
+      tags:
+      - Organization
+      summary: Update name, phone, email, position or hire date
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). `status`, `password`, `permissions`, `role`, `factory_id` → 422 (dedicated endpoints). Audited.'
+      parameters: *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmployeeRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - employee
+                      properties:
+                        employee:
+                          $ref: '#/components/schemas/Employee'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      operationId: deleteEmployee
+      tags:
+      - Organization
+      summary: End employment (soft delete; login blocked; history kept)
+      description: 'Permission: `employees.delete`. Owner only (owner-only permission — never effective for an employee). Audited.'
+      parameters: *id008
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptySuccess'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/employees/{employee}/activate:
+    post:
+      operationId: activateEmployee
+      tags:
+      - Organization
+      summary: Restore factory access and login
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Sets employment and account active. Audited.'
+      parameters: *id008
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - employee
+                      properties:
+                        employee:
+                          $ref: '#/components/schemas/Employee'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/employees/{employee}/deactivate:
+    post:
+      operationId: deactivateEmployee
+      tags:
+      - Organization
+      summary: Remove factory access (login still possible)
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Employment inactive → 403 on organization endpoints. Audited.'
+      parameters: *id008
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - employee
+                      properties:
+                        employee:
+                          $ref: '#/components/schemas/Employee'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/employees/{employee}/suspend:
+    post:
+      operationId: suspendEmployee
+      tags:
+      - Organization
+      summary: Block login and end every session
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Account suspended, all tokens revoked. Audited.'
+      parameters: *id008
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - employee
+                      properties:
+                        employee:
+                          $ref: '#/components/schemas/Employee'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/employees/{employee}/revoke-access:
+    post:
+      operationId: revokeEmployeeAccess
+      tags:
+      - Organization
+      summary: Sign the employee out of every device
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Audited.'
+      parameters: *id008
+      responses:
+        '200':
+          description: Sessions ended
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - revoked_sessions
+                      properties:
+                        revoked_sessions:
+                          type: integer
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/employees/{employee}/reset-password:
+    post:
+      operationId: resetEmployeePassword
+      tags:
+      - Organization
+      summary: Set a new password; all sessions end
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Audited without the password.'
+      parameters: *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '200':
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptySuccess'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/employees/{employee}/permissions:
+    get:
+      operationId: getEmployeePermissions
+      tags:
+      - Organization
+      summary: The employee's granted permissions
+      description: 'Permission: `employees.view`.'
+      parameters: *id008
+      responses:
+        '200':
+          description: Permissions
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - permissions
+                      properties:
+                        permissions:
+                          type: array
+                          items:
+                            type: string
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replaceEmployeePermissions
+      tags:
+      - Organization
+      summary: Replace the employee's permission set
+      description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). `[]` removes everything. Owner-only permissions → 422. Effective on the employee''s next request. Audited with granted/revoked.'
+      parameters: *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionSetRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - permissions
+                      - granted
+                      - revoked
+                      properties:
+                        permissions:
+                          type: array
+                          items:
+                            type: string
+                        granted:
+                          type: array
+                          items:
+                            type: string
+                        revoked:
+                          type: array
+                          items:
+                            type: string
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/services:
+    get:
+      operationId: listServices
+      tags:
+      - Organization
+      summary: List services in display order
+      description: 'Permission: `services.view`.'
+      parameters:
+      - *id005
+      - *id006
+      - *id007
+      - name: status
+        in: query
+        required: false
+        description: Filter by active flag
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+      responses:
+        '200':
+          description: A page of services
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Service'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      operationId: createService
+      tags:
+      - Organization
+      summary: Create a service
+      description: 'Permission: `services.manage`. An initial `price` additionally requires `pricing.manage` (403 otherwise). New services go to the end of the list. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - service
+                      properties:
+                        service:
+                          $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/services/order:
+    put:
+      operationId: reorderServices
+      tags:
+      - Organization
+      summary: Set the display order
+      description: 'Permission: `services.manage`. Service ids in their new order (positions 1…n). Unknown or another factory''s ids → 422. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderServicesRequest'
+      responses:
+        '200':
+          description: Reordered
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - services
+                      properties:
+                        services:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/services/{service}:
+    get:
+      operationId: getService
+      tags:
+      - Organization
+      summary: Get a service
+      description: 'Permission: `services.view`.'
+      parameters: &id009
+      - $ref: '#/components/parameters/ServicePath'
+      responses:
+        '200':
+          description: Service
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - service
+                      properties:
+                        service:
+                          $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateService
+      tags:
+      - Organization
+      summary: Rename or describe a service
+      description: 'Permission: `services.manage`. `kind` and `pricing_unit` are fixed (they define what the price means) → 422, as are `price`, `is_active`, `sort_order`. Audited.'
+      parameters: *id009
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateServiceRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - service
+                      properties:
+                        service:
+                          $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/services/{service}/activate:
+    post:
+      operationId: activateService
+      tags:
+      - Organization
+      summary: Offer the service again
+      description: 'Permission: `services.manage`. Audited.'
+      parameters: *id009
+      responses:
+        '200':
+          description: Activated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - service
+                      properties:
+                        service:
+                          $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/services/{service}/deactivate:
+    post:
+      operationId: deactivateService
+      tags:
+      - Organization
+      summary: Stop offering the service (history kept)
+      description: 'Permission: `services.manage`. There is no delete. Audited.'
+      parameters: *id009
+      responses:
+        '200':
+          description: Deactivated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - service
+                      properties:
+                        service:
+                          $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/services/{service}/prices:
+    get:
+      operationId: listServicePrices
+      tags:
+      - Organization
+      summary: Price history, newest first
+      description: 'Permission: `pricing.view`.'
+      parameters: *id009
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - prices
+                      properties:
+                        prices:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/ServicePrice'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: changeServicePrice
+      tags:
+      - Organization
+      summary: Set a new price (effective now)
+      description: 'Permission: `pricing.manage`. Closes the current price and opens a new one. Existing order items keep their price snapshot. Audited (from/to).'
+      parameters: *id009
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceRequest'
+      responses:
+        '201':
+          description: Price changed
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - service
+                      properties:
+                        service:
+                          $ref: '#/components/schemas/Service'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/customers:
+    get:
+      operationId: listCustomers
+      tags:
+      - Organization
+      summary: List the factory's customers with spending and balance
+      description: 'Permission: `customers.view`. `search` matches name or phone digits. `status`: registered (ordered through the app), walk_in, with_balance (outstanding > 0).'
+      parameters:
+      - *id005
+      - *id006
+      - *id007
+      - name: status
+        in: query
+        required: false
+        description: Customer filter
+        schema:
+          type: string
+          enum:
+          - registered
+          - walk_in
+          - with_balance
+      responses:
+        '200':
+          description: A page of customers
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/FactoryCustomer'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      operationId: createCustomer
+      tags:
+      - Organization
+      summary: Create a walk-in customer
+      description: 'Permission: `customers.create`. Never linked to (and never reveals) a platform account. Phone unique among this factory''s walk-in records. `user_id`, `factory_id` → 422. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - customer
+                      properties:
+                        customer:
+                          $ref: '#/components/schemas/FactoryCustomer'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/customers/{customer}:
+    get:
+      operationId: getCustomer
+      tags:
+      - Organization
+      summary: Get a customer with aggregates
+      description: 'Permission: `customers.view`.'
+      parameters: &id010
+      - &id011
+        $ref: '#/components/parameters/CustomerPath'
+      responses:
+        '200':
+          description: Customer
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - customer
+                      properties:
+                        customer:
+                          $ref: '#/components/schemas/FactoryCustomer'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateCustomer
+      tags:
+      - Organization
+      summary: Update the factory's contact card
+      description: 'Permission: `customers.update`. Audited.'
+      parameters: *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerUpdateInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - customer
+                      properties:
+                        customer:
+                          $ref: '#/components/schemas/FactoryCustomer'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/customers/{customer}/orders:
+    get:
+      operationId: listCustomerOrders
+      tags:
+      - Organization
+      summary: The customer's orders at this factory, newest first
+      description: 'Permission: `customers.view + orders.view`. Addresses shown are the ones used on these orders (snapshots) — never the customer''s address book.'
+      parameters:
+      - *id011
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/OrderSummary'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/customers/{customer}/payments:
+    get:
+      operationId: listCustomerPayments
+      tags:
+      - Organization
+      summary: Payments and refunds on the customer's orders, newest first
+      description: 'Permission: `customers.view + payments.view`.'
+      parameters:
+      - *id011
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of payments
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Payment'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': *id001
+        '403': *id002
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/dashboard:
+    get:
+      operationId: getDashboard
+      tags:
+      - Organization
+      summary: Operational and financial figures for a period
+      description: 'Permission: `reports.view`. Every metric has one exact definition: docs/architecture/FACTORY_MANAGEMENT.md §6. Dates are business-timezone dates, inclusive; default today; max 366 days.'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Required with `to`
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Required with `from`; ≥ from
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - dashboard
+                      properties:
+                        dashboard:
+                          $ref: '#/components/schemas/Dashboard'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags:
+      - Organization
+      summary: The factory's audit trail, newest first
+      description: 'Permission: `audit_log.view`.'
+      parameters:
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+        description: e.g. employee.permissions_changed
+      - name: actor_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of entries
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/AuditLog'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401': *id001
+        '403': *id002
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -205,7 +2050,77 @@ components:
       scheme: bearer
       description: Sanctum personal access token from /auth/login or /auth/register.
 
+  parameters:
+    FactoryPath:
+      name: factory
+      in: path
+      required: true
+      description: Factory id
+      schema:
+        type: integer
+    OwnerPath:
+      name: owner
+      in: path
+      required: true
+      description: User id of a factory owner
+      schema:
+        type: integer
+    EmployeePath:
+      name: employee
+      in: path
+      required: true
+      description: Employee id (own factory only)
+      schema:
+        type: integer
+    ServicePath:
+      name: service
+      in: path
+      required: true
+      description: Service id (own factory only)
+      schema:
+        type: integer
+    CustomerPath:
+      name: customer
+      in: path
+      required: true
+      description: Factory customer id (own factory only)
+      schema:
+        type: integer
+    Search:
+      name: search
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+
   responses:
+    NotFound:
+      description: Unknown record — or one belonging to another factory (never distinguishable)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: Resource not found.
+            errors: {}
     Unauthenticated:
       description: Missing, invalid or expired token
       content:
@@ -334,3 +2249,922 @@ components:
         permissions:
           type: array
           items: { type: string, example: orders.view }
+    Pagination:
+      type: object
+      required:
+      - current_page
+      - per_page
+      - total
+      - last_page
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        last_page:
+          type: integer
+    FactorySettings:
+      type: object
+      required:
+      - accepts_orders
+      - accepts_pickup
+      - accepts_delivery
+      - minimum_order_amount
+      properties:
+        accepts_orders:
+          type: boolean
+          description: false = order intake paused (factory stays listed)
+        accepts_pickup:
+          type: boolean
+        accepts_delivery:
+          type: boolean
+        minimum_order_amount:
+          type: integer
+          description: Whole UZS
+    WorkingHour:
+      type: object
+      required:
+      - day_of_week
+      - opens_at
+      - closes_at
+      - is_closed
+      properties:
+        day_of_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO 8601, Monday = 1
+        opens_at:
+          type:
+          - string
+          - 'null'
+          example: 09:00
+        closes_at:
+          type:
+          - string
+          - 'null'
+          example: '19:00'
+        is_closed:
+          type: boolean
+    Factory:
+      type: object
+      properties:
+        id:
+          type: integer
+        legal_name:
+          type: string
+        display_name:
+          type: string
+        phone:
+          type: string
+        secondary_phone:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        address_line:
+          type:
+          - string
+          - 'null'
+        city:
+          type:
+          - string
+          - 'null'
+        district:
+          type:
+          - string
+          - 'null'
+        latitude:
+          type:
+          - number
+          - 'null'
+        longitude:
+          type:
+          - number
+          - 'null'
+        logo_url:
+          type:
+          - string
+          - 'null'
+          description: Short-lived signed URL
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+        settings:
+          $ref: '#/components/schemas/FactorySettings'
+        working_hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkingHour'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AdminFactory:
+      allOf:
+      - $ref: '#/components/schemas/Factory'
+      - type: object
+        properties:
+          owner:
+            $ref: '#/components/schemas/Staff'
+          employees_count:
+            type: integer
+    PublicService:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        kind:
+          type: string
+          enum:
+          - main
+          - additional
+          - delivery
+        pricing_unit:
+          type: string
+          enum:
+          - sqm
+          - piece
+          - fixed
+        price:
+          type:
+          - integer
+          - 'null'
+          description: Current price, whole UZS
+    PublicFactory:
+      type: object
+      description: 'Allow-list of public fields. Never: legal name, owner, employees, finances, permissions, audit, subscription.'
+      properties:
+        id:
+          type: integer
+        display_name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        logo_url:
+          type:
+          - string
+          - 'null'
+        phone:
+          type: string
+        secondary_phone:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        address_line:
+          type:
+          - string
+          - 'null'
+        city:
+          type:
+          - string
+          - 'null'
+        district:
+          type:
+          - string
+          - 'null'
+        latitude:
+          type: number
+        longitude:
+          type: number
+        distance_km:
+          type: number
+          description: Only in nearby results
+        accepts_orders:
+          type: boolean
+        accepts_pickup:
+          type: boolean
+        accepts_delivery:
+          type: boolean
+        minimum_order_amount:
+          type: integer
+          description: Whole UZS
+        open_now:
+          type:
+          - boolean
+          - 'null'
+          description: Business timezone; null when no schedule is set
+        working_hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkingHour'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicService'
+          description: Profile endpoint only
+        rating:
+          type: 'null'
+          description: Reviews arrive in a later phase
+    Staff:
+      type: object
+      properties:
+        id:
+          type: integer
+        first_name:
+          type:
+          - string
+          - 'null'
+        last_name:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type:
+          - string
+          - 'null'
+        role:
+          type: string
+          enum:
+          - factory_owner
+          - employee
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+          description: Login state
+        last_login_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+        position:
+          type:
+          - string
+          - 'null'
+        hired_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+          description: Employment state
+        has_access:
+          type: boolean
+          description: Employment and login both active
+        account:
+          $ref: '#/components/schemas/Staff'
+        permissions:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ServicePrice:
+      type: object
+      properties:
+        id:
+          type: integer
+        amount:
+          type: integer
+          description: Whole UZS
+        effective_from:
+          type: string
+          format: date-time
+        effective_to:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        is_current:
+          type: boolean
+        created_by:
+          type:
+          - integer
+          - 'null'
+    Service:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        kind:
+          type: string
+          enum:
+          - main
+          - additional
+          - delivery
+        pricing_unit:
+          type: string
+          enum:
+          - sqm
+          - piece
+          - fixed
+          description: sqm = per m² (PER_SQUARE_METER), piece = per item/unit, fixed = flat
+        is_active:
+          type: boolean
+        sort_order:
+          type: integer
+        current_price:
+          oneOf:
+          - $ref: '#/components/schemas/ServicePrice'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    FactoryCustomer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        notes:
+          type:
+          - string
+          - 'null'
+        is_registered:
+          type: boolean
+          description: Linked to an app account by the customer's own order
+        orders_count:
+          type: integer
+          description: Orders not cancelled/rejected
+        total_billed:
+          type: integer
+          description: Σ COALESCE(final_total, estimated_total) of those orders
+        total_paid:
+          type: integer
+          description: Σ paid_amount (net of refunds) of those orders
+        outstanding:
+          type: integer
+          description: Σ positive remaining_amount of those orders
+        last_order_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OrderSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        order_number:
+          type: string
+        status:
+          type: string
+        source:
+          type: string
+          enum:
+          - app
+          - manual
+        estimated_total:
+          type: integer
+          description: Whole UZS
+        final_total:
+          type:
+          - integer
+          - 'null'
+        paid_amount:
+          type: integer
+          description: Whole UZS
+        remaining_amount:
+          type: integer
+          description: Whole UZS
+        pickup_address:
+          type:
+          - object
+          - 'null'
+        delivery_address:
+          type:
+          - object
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelled_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        order_id:
+          type: integer
+        order_number:
+          type: string
+        type:
+          type: string
+          enum:
+          - payment
+          - refund
+        method:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+        status:
+          type: string
+          enum:
+          - pending
+          - completed
+          - failed
+          - cancelled
+        amount:
+          type: integer
+          description: Whole UZS, always positive
+        reference:
+          type:
+          - string
+          - 'null'
+        paid_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+          example: employee.permissions_changed
+        actor:
+          type:
+          - object
+          - 'null'
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            role:
+              type: string
+        subject_type:
+          type:
+          - string
+          - 'null'
+          example: employee
+        subject_id:
+          type:
+          - integer
+          - 'null'
+        metadata:
+          type: object
+          description: 'e.g. {"changes": {"field": [old, new]}}; never passwords, tokens or secrets'
+        request_id:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+    Dashboard:
+      type: object
+      description: 'Definitions: docs/architecture/FACTORY_MANAGEMENT.md §6. Amounts whole UZS.'
+      properties:
+        period:
+          type: object
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            timezone:
+              type: string
+        pipeline:
+          type: object
+          description: Current counts (not period-bound)
+          properties:
+            new:
+              type: integer
+            accepted:
+              type: integer
+            awaiting_measurement:
+              type: integer
+            in_process:
+              type: integer
+            ready:
+              type: integer
+            delivering:
+              type: integer
+        orders:
+          type: object
+          properties:
+            created:
+              type: integer
+            completed:
+              type: integer
+            cancelled:
+              type: integer
+            rejected:
+              type: integer
+        billed_order_value:
+          type: integer
+          description: Σ final_total of orders completed in the period
+        average_order_value:
+          type:
+          - integer
+          - 'null'
+          description: billed_order_value / completed, half up
+        area_washed_sqm:
+          type: string
+          description: Decimal string, 4 places
+          example: '12.9150'
+        cash_collected:
+          type: integer
+          description: Whole UZS
+        refunds:
+          type: integer
+          description: Whole UZS
+        net_cash:
+          type: integer
+          description: cash_collected − refunds
+        expenses:
+          type: integer
+          description: Whole UZS
+        operating_result:
+          type: integer
+          description: net_cash − expenses (not accounting profit)
+        receivables:
+          type: object
+          properties:
+            outstanding:
+              type: integer
+              description: 'Now: Σ positive remaining_amount of open/completed orders'
+            orders_with_balance:
+              type: integer
+    FactoryProfileInput:
+      type: object
+      properties:
+        legal_name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        display_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          description: Normalized to E.164
+        secondary_phone:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+          format: email
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        address_line:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        city:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        district:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        latitude:
+          type:
+          - number
+          - 'null'
+          minimum: -90
+          maximum: 90
+          description: Both or neither
+        longitude:
+          type:
+          - number
+          - 'null'
+          minimum: -180
+          maximum: 180
+    FactorySettingsInput:
+      type: object
+      properties:
+        accepts_orders:
+          type: boolean
+        accepts_pickup:
+          type: boolean
+        accepts_delivery:
+          type: boolean
+        minimum_order_amount:
+          type: integer
+          minimum: 0
+          description: Whole UZS (no decimals)
+    StaffIdentityInput:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 60
+        last_name:
+          type: string
+          maxLength: 60
+        phone:
+          type: string
+          description: Normalized to E.164; unique across users
+        email:
+          type:
+          - string
+          - 'null'
+          format: email
+    CreateFactoryRequest:
+      allOf:
+      - $ref: '#/components/schemas/FactoryProfileInput'
+      - $ref: '#/components/schemas/FactorySettingsInput'
+      - type: object
+        required:
+        - legal_name
+        - display_name
+        - phone
+        - owner
+        properties:
+          owner:
+            allOf:
+            - $ref: '#/components/schemas/StaffIdentityInput'
+            - type: object
+              required:
+              - first_name
+              - last_name
+              - phone
+              - password
+              - password_confirmation
+              properties:
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+                password_confirmation:
+                  type: string
+    ReasonRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    PasswordResetRequest:
+      type: object
+      required:
+      - password
+      - password_confirmation
+      properties:
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: At least one letter and one number
+        password_confirmation:
+          type: string
+    CreateEmployeeRequest:
+      allOf:
+      - $ref: '#/components/schemas/StaffIdentityInput'
+      - $ref: '#/components/schemas/PasswordResetRequest'
+      - type: object
+        required:
+        - first_name
+        - last_name
+        - phone
+        properties:
+          position:
+            type:
+            - string
+            - 'null'
+            maxLength: 100
+          hired_on:
+            type:
+            - string
+            - 'null'
+            format: date
+          permissions:
+            type: array
+            items:
+              type: string
+            description: Initial grants; default none
+    UpdateEmployeeRequest:
+      allOf:
+      - $ref: '#/components/schemas/StaffIdentityInput'
+      - type: object
+        properties:
+          position:
+            type:
+            - string
+            - 'null'
+            maxLength: 100
+          hired_on:
+            type:
+            - string
+            - 'null'
+            format: date
+    PermissionSetRequest:
+      type: object
+      required:
+      - permissions
+      properties:
+        permissions:
+          type: array
+          items:
+            type: string
+          example:
+          - orders.view
+          - orders.measure
+    WorkingHoursRequest:
+      type: object
+      required:
+      - days
+      properties:
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/WorkingHour'
+      example:
+        days:
+        - day_of_week: 1
+          is_closed: false
+          opens_at: 09:00
+          closes_at: '19:00'
+        - day_of_week: 7
+          is_closed: true
+    CreateServiceRequest:
+      type: object
+      required:
+      - name
+      - kind
+      - pricing_unit
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        kind:
+          type: string
+          enum:
+          - main
+          - additional
+          - delivery
+        pricing_unit:
+          type: string
+          enum:
+          - sqm
+          - piece
+          - fixed
+        is_active:
+          type: boolean
+        price:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Initial price, whole UZS; needs pricing.manage
+    UpdateServiceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+    ReorderServicesRequest:
+      type: object
+      required:
+      - service_ids
+      properties:
+        service_ids:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+    PriceRequest:
+      type: object
+      required:
+      - amount
+      properties:
+        amount:
+          type: integer
+          minimum: 0
+          description: Whole UZS; decimals rejected
+      example:
+        amount: 12000
+    CustomerInput:
+      type: object
+      required:
+      - name
+      - phone
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+        notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+    CustomerUpdateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+        notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000

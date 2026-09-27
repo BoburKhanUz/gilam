@@ -2,6 +2,9 @@
 
 return [
 
+    // Local business time: "today" on dashboards, opening hours, open_now.
+    'business_timezone' => env('BUSINESS_TIMEZONE', 'Asia/Tashkent'),
+
     // Development-only demo accounts (Database\Seeders\DemoDataSeeder).
     'demo' => [
         'user_password' => env('DEMO_USER_PASSWORD'),

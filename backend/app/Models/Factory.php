@@ -28,13 +28,16 @@ class Factory extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'legal_name', 'display_name', 'phone', 'email', 'description',
-        'address_line', 'latitude', 'longitude',
-        'accepts_pickup', 'accepts_delivery', 'minimum_order_amount',
+        'legal_name', 'display_name', 'phone', 'secondary_phone', 'email', 'description',
+        'address_line', 'city', 'district', 'latitude', 'longitude',
+        'accepts_orders', 'accepts_pickup', 'accepts_delivery', 'minimum_order_amount',
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'active', 'accepts_pickup' => false, 'accepts_delivery' => false, 'minimum_order_amount' => 0];
+    protected $attributes = [
+        'status' => 'active', 'accepts_orders' => true, 'accepts_pickup' => false,
+        'accepts_delivery' => false, 'minimum_order_amount' => 0,
+    ];
 
     protected function casts(): array
     {
@@ -42,6 +45,7 @@ class Factory extends Model
             'status' => FactoryStatus::class,
             'latitude' => 'decimal:6',
             'longitude' => 'decimal:6',
+            'accepts_orders' => 'boolean',
             'accepts_pickup' => 'boolean',
             'accepts_delivery' => 'boolean',
             'minimum_order_amount' => 'integer',

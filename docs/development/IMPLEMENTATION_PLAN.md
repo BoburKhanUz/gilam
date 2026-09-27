@@ -105,32 +105,51 @@ Delivered (details: `docs/database/DATABASE_DESIGN.md`):
 - PostgreSQL test database with a hard safety guard (Decision 3).
 - Development demo seeder.
 
-## Carried into PHASE 4+
+## PHASE 4 — Factory Management — STATUS: COMPLETED
+
+Design and definitions: `docs/architecture/FACTORY_MANAGEMENT.md`
+(13 contradictions F1–F13 resolved explicitly). The Phase 4 instructions
+also covered employee and permission management, so the planned Phase 5
+scope below was delivered here.
+
+Delivered:
+- 4 forward migrations (staff first/last name; factory secondary phone,
+  city, district, `accepts_orders`; `audit_logs`; walk-in phone uniqueness).
+- 50 new endpoints: Super Admin factories and owners (11), organization
+  profile/logo/settings/working hours (7), employees + lifecycle +
+  permissions + grantable catalog (13), services + order + prices (9),
+  customers + order/payment history (6), dashboard, audit log, public
+  directory (nearby + profile).
+- Domain actions with explicit audit entries; read models for the
+  dashboard (exact metric definitions) and the directory (bounding box +
+  Haversine; PostGIS evaluated, not needed).
+- Form Requests reject every server-controlled field (`factory_id`,
+  `owner_id`, `role`, `user_id`, …) with 422; Resources are allow-lists.
+- 100 new tests incl. whole-surface sweeps for permissions, tenant
+  isolation and suspended factories; 20/20 mutations caught.
+
+## PHASE 5 — Employee & Permission Management — SCOPE TO CONFIRM
+
+Originally: owner creates/updates/(de)activates employees; granular
+permission grants; employee can never create employees. **All of this was
+delivered in Phase 4** (see above and FACTORY_MANAGEMENT.md §3–§4). What
+remains for a Phase 5, if kept: invitation / first-login flows (blocked on
+D4: no SMS dependency), ownership transfer (F12), permission presets/roles
+for faster granting, per-transition order permissions (with Phase 7).
+
+## Carried into PHASE 5+
 
 - Larastan/PHPStan static analysis where GitHub archives are reachable
   (blocked in this build environment since Phase 2).
-- API endpoints on top of the domain actions: factory management (4),
-  employees and permission grants (5), pricing engine incl. minimum order
-  amount (6), order workflow incl. actor permissions per transition and
-  item removal before pricing (7).
+- API endpoints on top of the domain actions: pricing engine incl.
+  minimum order amount and distance-based delivery fee (6), order workflow
+  incl. actor permissions per transition and item removal before pricing
+  (7), linking app customers via `ManageFactoryCustomer::forPlatformCustomer`
+  (7).
 - Refund recording (payments of type `refund`) and the derived order
-  payment state in reports (10).
-
-## PHASE 4 — Factory Management
-
-Tasks: factory creation (Super Admin only), owner assignment, factory
-profile CRUD, working hours, location, settings — all Owner/Super-Admin
-scoped with policies.
-Verify: Owner cannot edit another factory; Super Admin can manage any
-factory; audit log entries created on factory/owner creation.
-
-## PHASE 5 — Employee & Permission Management
-
-Tasks: Owner creates/updates/(de)activates employees; granular permission
-grants; Owner inherits all Employee actions without duplicated logic.
-Verify: Employee cannot create another Employee under any permission
-configuration; permission checks enforced server-side on every
-employee-capable endpoint; role/tenant security gate tests (§79.14) pass.
+  payment state in reports (10). The dashboard already reads refunds.
+- Audit entries for orders, payments, expenses and subscriptions with
+  their endpoints.
 
 ## PHASE 6 — Pricing & Calculation Engine (built before order UI)
 

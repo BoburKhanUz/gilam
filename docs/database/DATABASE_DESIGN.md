@@ -1,9 +1,10 @@
 # Carpet Platform — Database Design (Final Domain Model)
 
-Status: **final domain model, Phase 3.** Identity tables were implemented in
-Phase 2; everything in §3–§9 is implemented by Phase 3 migrations. Items in
-§14 are deliberately deferred to the phase that needs them (forward
-migrations only).
+Status: **final domain model, Phase 3; extended forward in Phase 4.**
+Identity tables were implemented in Phase 2; everything in §3–§9 is
+implemented by Phase 3 migrations; §15 lists the Phase 4 forward
+migrations. Items in §14 are deliberately deferred to the phase that needs
+them (forward migrations only).
 
 Migration policy: migrations are **append-only**. A committed migration is
 never edited or deleted; schema changes are new forward migrations.
@@ -137,7 +138,7 @@ stated otherwise.
 **employee_permissions** — explicit grants (Decision 2: none by default)
 - **PK** `(employee_id, permission_id)`; `employee_id` FK → employees (**cascade**); `permission_id` FK → permissions (restrict)
 - `granted_by` FK → users (restrict); `created_at` only
-- Owner-only permissions (`employees.*`) are never effective for an employee (Decision 1) — enforced in code, and the grant API (Phase 5) will reject them.
+- Owner-only permissions (`employees.create/update/delete`) are never effective for an employee (Decision 1) — enforced in code, and the grant API (`PUT organization/employees/{id}/permissions`, Phase 4) rejects them with 422.
 
 ### 4.3 CRM
 
@@ -146,7 +147,7 @@ stated otherwise.
 - `name` varchar(120); `phone` varchar(16) E.164; `notes` text nullable (factory-internal)
 - `created_by`, `deleted_by` nullable
 - **U** `(factory_id, id)` (composite-FK target)
-- **U** partial `(factory_id, phone) WHERE deleted_at IS NULL`
+- **U** partial `(factory_id, phone) WHERE user_id IS NULL AND deleted_at IS NULL` — walk-in records only (narrowed in Phase 4, §15)
 - **U** partial `(factory_id, user_id) WHERE user_id IS NOT NULL AND deleted_at IS NULL`
 - **IX** `user_id` ("my orders" for app customers)
 
@@ -384,5 +385,35 @@ Expiry never deletes factory data (master spec §44).
 | `promotions`, `promotion_usages`, `orders.promotion_id` | promotions phase | no promotion logic yet |
 | `reviews` | 8 (customer app) | requires completed-order flows |
 | `notifications` | 13 | FCM/notification architecture |
-| `audit_logs` | audit phase | subscribes to domain events |
 | `subscription_payments`, gateway fields on `payments` | 11 / 13 | no gateway yet (D3) |
+
+## 15. Phase 4 forward migrations
+
+All additive; applied to the existing development database without data
+changes (row counts and user rows verified identical before/after);
+rollback and re-migrate verified on the test database.
+
+| Migration | Change | Why |
+|---|---|---|
+| `2026_09_29_000001_add_name_parts_to_users_table` | `users.first_name`, `users.last_name` varchar(60) nullable | Staff first/last name (FACTORY_MANAGEMENT F7). `name` stays the display name; for staff it is maintained as "first last". Customers keep using `name`. |
+| `2026_09_29_000002_add_profile_fields_to_factories_table` | `factories.secondary_phone` varchar(16), `city`, `district` varchar(80), `accepts_orders` bool default true | Profile fields and order-acceptance pause (F9) |
+| `2026_09_29_000003_create_audit_logs_table` | new table (below) | Audit logging now required (F2) |
+| `2026_09_29_000004_scope_factory_customer_phone_uniqueness` | `factory_customers_phone_unique` becomes `(factory_id, phone) WHERE user_id IS NULL AND deleted_at IS NULL` | A factory's walk-in records stay unique by phone, while an app customer's linked record may share a phone with an unverified walk-in record (no silent merge — see below) |
+
+**audit_logs** — append-only (updates and deletes refused by the model; no
+`updated_at`)
+- `id`; `factory_id` FK → factories (restrict) nullable (platform-level entries); `actor_id` FK → users (restrict) nullable (system)
+- `action` varchar(64) (`App\Domain\Audit\AuditAction`, e.g. `employee.permissions_changed`)
+- `subject_type` varchar(32) (morph alias, e.g. `employee`), `subject_id` bigint nullable
+- `metadata` jsonb default `{}` — e.g. `{"changes": {"field": [old, new]}}`, `reason`, `granted`/`revoked`; keys matching `password|token|secret` are stripped before storage
+- `ip_address` varchar(45), `request_id` varchar(64) nullable; `created_at`
+- **IX** `(factory_id, id)` (tenant timeline), `(subject_type, subject_id)`, `(actor_id, id)`
+- Tenant-scoped (`BelongsToFactory`): the organization audit endpoint only ever reads the caller's factory.
+
+**Linking a platform customer to a factory record**
+(`ManageFactoryCustomer::forPlatformCustomer`, used by app orders in
+Phase 7): reuse the record already linked to the user; otherwise, **only if
+the user's phone is verified**, claim the factory's unlinked walk-in record
+with the same phone; otherwise create a new linked record. Factories can
+never link records themselves (F4).
+

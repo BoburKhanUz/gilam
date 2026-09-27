@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
+use App\Domain\DomainRuleViolation;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -24,6 +25,10 @@ final class ApiExceptionRenderer
     {
         if ($e instanceof HttpResponseException) {
             return null;
+        }
+
+        if ($e instanceof DomainRuleViolation) {
+            return ApiResponse::error($e->getMessage(), 422);
         }
 
         if ($e instanceof ValidationException) {
