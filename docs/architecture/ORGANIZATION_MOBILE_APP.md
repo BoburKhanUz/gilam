@@ -214,3 +214,48 @@ permissions (403, no mutation).
   seven categories.
 - **Payments journal totals** count completed rows only (same as the
   dashboard's cash). Confirm.
+
+## 13. Verification (Phase 9 gate)
+
+- **Backend:** 480 tests / 11,546 assertions (baseline 468 / 10,088);
+  12 new in `tests/Feature/OrganizationApp` — every G1–G6 addition,
+  tenant isolation, permissions (403 / 401), constant query counts, and
+  `staff_actions` **equal to what each endpoint accepts** in 19 order states
+  and for partial permission sets. Two pre-existing tests were corrected:
+  RoleAccessTest now uses a real factory (the context names it), and the
+  price concurrency test truncates SQL `now()` like the application's own
+  writes (a sub-second rounding flake, test-only).
+- **Mutation:** 49 / 51 caught. The two survivors are logically
+  equivalent: Q32 (removing the cancelled / rejected check from
+  `record_payment` — `remaining_amount` is a generated column that is 0 for
+  those orders, so `remaining > 0` already excludes them) and Q35 (removing
+  `forStaff` from the `staff_actions` condition — customer requests never
+  have a tenant membership, so `hasFactory()` already hides it; the
+  customer-view test pins the behaviour).
+- **API:** 102 routes (+3), OpenAPI valid (102 unique operationIds, 2
+  pre-existing warnings), markdown references synced; no migrations.
+- **Flutter:** organization app 39 tests (17 unit, 14 widget including a
+  116-render screen tour — 29 screens × uz / ru × phone / 320 dp —, 6
+  journeys A–F, 2 live contract tests passed against the Docker API);
+  customer app 68 (unchanged after the core moved into the shared
+  package); shared package 5. `flutter analyze` and `dart format` clean.
+- **Builds:** release APK (`flutter build apk --release`, staging config):
+  `uz.carpetplatform.organization` 0.9.0, "Gilam korxona" / "Ковры:
+  предприятие", INTERNET only, `usesCleartextTraffic=false`; web build
+  for the visual check.
+- **Visual check:** the web build against the development API, driven
+  through its accessibility tree: 104 screenshots (owner uz / ru at 360 dp,
+  owner uz at 320 dp, an orders-only employee), 21 kept in
+  `docs/mobile/organization/screenshots/`, including a 60-character
+  customer name and 9-digit amounts. Findings fixed before the gate: the
+  loading skeleton inside lists (unbounded viewport), the activity filter
+  row overflowing during page transitions, amount rows overflowing at
+  320 dp (large amounts now scale down), a SnackBar covering the next
+  sheet's buttons, the sheet keyboard inset read from the wrong context,
+  filter buttons announced without "selected" (merged semantics), the home
+  quick actions truncating, bottom-tab labels breaking mid-word at 320 dp,
+  a duplicated order number in the app bar, raw server decimals
+  (`7.9200` → `7,92`), and a null first / last name on older accounts.
+- **Security:** no secrets, tokens, signing keys, `.env` files or
+  production URLs in the change; no debug output in app code; build
+  output git-ignored.

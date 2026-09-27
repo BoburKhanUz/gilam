@@ -17,6 +17,8 @@ class SelectButton extends StatelessWidget {
       minimumSize: WidgetStatePropertyAll(Size(48, 40)),
       visualDensity: VisualDensity.compact,
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
+      // Same text size selected or not (the filled theme uses a larger one).
+      textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
     );
 
     // One merged node: "label, selected, button" for screen readers.

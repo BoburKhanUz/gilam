@@ -72,26 +72,44 @@ class HomeScreen extends ConsumerWidget {
             if (canCreateOrder || canCreateCustomer)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, 0),
-                child: Row(
-                  children: [
-                    if (canCreateOrder)
-                      Expanded(
-                        child: FilledButton.icon(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final buttons = [
+                      if (canCreateOrder)
+                        FilledButton.icon(
                           onPressed: () => context.push(Routes.newOrder),
                           icon: const Icon(Icons.add_rounded),
-                          label: Text(l.newOrder, overflow: TextOverflow.ellipsis),
+                          label: Text(l.newOrder),
                         ),
-                      ),
-                    if (canCreateOrder && canCreateCustomer) const SizedBox(width: Gaps.m),
-                    if (canCreateCustomer)
-                      Expanded(
-                        child: OutlinedButton.icon(
+                      if (canCreateCustomer)
+                        OutlinedButton.icon(
                           onPressed: () => context.push(Routes.newCustomer),
                           icon: const Icon(Icons.person_add_alt_rounded),
-                          label: Text(l.newCustomer, overflow: TextOverflow.ellipsis),
+                          label: Text(l.newCustomer),
                         ),
-                      ),
-                  ],
+                    ];
+                    // Side by side only when both labels fit; stacked otherwise.
+                    if (buttons.length == 1 || constraints.maxWidth < 440) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final b in buttons)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Gaps.s),
+                              child: b,
+                            ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: buttons[0]),
+                        const SizedBox(width: Gaps.m),
+                        Expanded(child: buttons[1]),
+                      ],
+                    );
+                  },
                 ),
               ),
             if (canOrders) const _WorkQueue(),

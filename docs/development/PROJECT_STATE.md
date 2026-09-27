@@ -12,8 +12,76 @@ Living document. Update after every completed phase / major milestone.
 - Phase 5 — Customer Management & Customer Order Readiness: **COMPLETED** (approved)
 - Phase 6 — Pricing & Calculation Engine: **COMPLETED** (approved)
 - Phase 7 — Order Management: **COMPLETED** (approved)
-- Phase 8 — Customer Mobile Application: **COMPLETED** (awaiting approval)
-- Phase 9 — Organization Mobile Application: **NEXT** (not started)
+- Phase 8 — Customer Mobile Application: **COMPLETED**
+- Phase 9 — Organization Mobile Application: **COMPLETED** (awaiting approval)
+- Phase 10 — Finance & Analytics: **NEXT** (not started)
+
+## Phase 9 Checkpoint
+
+```
+PHASE: 9
+STATUS: COMPLETED
+
+BASELINE (before any change): 468 backend tests / 10,088 assertions /
+99 API routes / 28 migrations; clean tree at 0f133f9;
+mobile-app-organization empty.
+
+GATE:
+[x] Audit + reconciliation: ORGANIZATION_MOBILE_APP.md (R1–R12, G1–G6)
+[x] Backend gaps (additive, no migration): context factory, orders/summary,
+    ?attention= + list flags, staff_actions, organization/activity,
+    organization/payments journal; 12 new tests; 49/51 mutants (2 equivalent)
+[x] Shared client core mobile-packages/carpet_mobile_core (customer app
+    re-exports it; its 68 tests unchanged)
+[x] Organization app: auth / session, permission-driven navigation and
+    route guard, work queue, orders (search / filters / pages / detail /
+    server actions / measurement / final price / payments), manual orders,
+    customers, payments journal, services and prices, employees and
+    permissions, factory profile / settings / hours, report, activity,
+    language, password; offline read cache
+[x] uz (Latin ʻ/ʼ) + ru; 189 980 soʻm; +998; Asia/Tashkent
+[x] flutter analyze / format clean; 39 org tests (unit, widget, 116-render
+    screen tour, journeys A–F, live contract ×2) + 68 customer + 5 package
+[x] Release APK and web build; 104 screenshots (uz / ru, 360 / 320 dp,
+    owner / employee), findings fixed
+[x] Backend 480 tests; Pint; syntax; OpenAPI valid; docs synced;
+    Docker 7/7 healthy, /up 200, infra:check 5/5; security scan clean
+
+BACKEND ADDITIONS (3 routes; 102 in total):
+- GET organization/orders/summary, GET organization/activity,
+  GET organization/payments
+- organization/context: factory {id, display_name, status}
+- organization/orders: ?attention=, rows: finally_priced,
+  awaiting_final_confirmation
+- staff order detail: staff_actions
+- ChangeOrderStatus::conditionViolation (one definition, reused)
+
+TESTS:
+Backend passed: 480 / failed: 0 / assertions: 11,546
+Flutter passed: 112 / failed: 0 (org 39 incl. 2 live, customer 68, core 5)
+Mutation: 49 / 51 caught (Q32, Q35 logically equivalent — documented)
+
+KNOWN ISSUES:
+- No Android device / emulator here: secure storage, dialer and keyboard
+  behaviour are verified by build + widget tests + the web build only.
+- Push notifications are Phase 13 (in-app activity feed meanwhile).
+- The live test and the screenshot setup created demo orders / one
+  customer in the development database (by design; dev data only).
+- Backend messages are English; the app localizes by status / field / code
+  and shows the server message as detail for rule refusals.
+- Release signing needs android/key.properties (not in the repo).
+
+NEXT PHASE:
+PHASE 10 — FINANCE & ANALYTICS
+```
+
+## Decisions required (raised in Phase 9)
+
+- "Manager": a permission preset in the UI, or none (no new role).
+- Staff confirmation of the final price on the customer's behalf
+  (`orders.status_update`): keep, or restrict to owners.
+- The seven work-queue categories (OrderAttention) — confirm definitions.
+- Payments journal totals count completed rows only — confirm.
 
 ## Phase 8 Checkpoint
 

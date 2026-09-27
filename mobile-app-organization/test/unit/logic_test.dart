@@ -5,6 +5,7 @@ import 'package:carpet_organization/features/auth/application/session_controller
 import 'package:carpet_organization/features/auth/data/auth_models.dart';
 import 'package:carpet_organization/features/orders/data/order_repository.dart';
 import 'package:carpet_organization/features/payments/application/payment_providers.dart';
+import 'package:carpet_organization/shared/models/decimal.dart';
 import 'package:carpet_organization/shared/models/enums.dart';
 import 'package:carpet_organization/shared/widgets/form_fields.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +68,15 @@ void main() {
     expect(const JournalFilter().range(now), (from: '2026-09-28', to: '2026-09-28'));
     expect(const JournalFilter(period: JournalPeriod.week).range(now), (from: '2026-09-22', to: '2026-09-28'));
     expect(const JournalFilter(period: JournalPeriod.all).range(now), (from: null, to: null));
+  });
+
+  test('server decimals display with a comma and no trailing zeros', () {
+    expect(Decimal.display('7.9200'), '7,92');
+    expect(Decimal.display('2.0000'), '2');
+    expect(Decimal.display('3.60'), '3,6');
+    expect(Decimal.display('9998.0001'), '9998,0001');
+    expect(Decimal.display('12'), '12');
+    expect(Decimal.display('—'), '—');
   });
 
   test('money input: whole soʻm only', () {

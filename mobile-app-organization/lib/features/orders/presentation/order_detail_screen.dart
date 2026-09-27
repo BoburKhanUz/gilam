@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/permissions.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/models/decimal.dart';
 import '../../../shared/models/enums.dart';
 import '../../../shared/widgets/badges.dart';
 import '../../../shared/widgets/context_ext.dart';
@@ -124,7 +125,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(order.value?.orderNumber ?? l.order, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(l.order),
         actions: [
           if (order.value != null)
             IconButton(
@@ -488,8 +489,9 @@ class _ItemCard extends StatelessWidget {
 
   String _size(BuildContext context, ItemMeasurement m) => switch (item.unit) {
     PricingUnit.sqm =>
-      '${m.length ?? '—'} × ${m.width ?? '—'} ${context.l10n.unitMetre} = ${m.quantity} ${context.l10n.unitSqm}',
-    PricingUnit.piece => '${m.quantity.split('.').first} ${context.l10n.unitPiece}',
+      '${Decimal.display(m.length ?? '—')} × ${Decimal.display(m.width ?? '—')} ${context.l10n.unitMetre} = '
+          '${Decimal.display(m.quantity)} ${context.l10n.unitSqm}',
+    PricingUnit.piece => '${Decimal.display(m.quantity)} ${context.l10n.unitPiece}',
     _ => '',
   };
 

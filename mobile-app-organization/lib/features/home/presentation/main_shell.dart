@@ -92,16 +92,30 @@ class _MainShellState extends ConsumerState<MainShell> {
     ];
     final selected = tabs.indexWhere((t) => t.$1 == widget.shell.currentIndex);
 
+    // Five tabs on a narrow phone leave ~64 dp each: a slightly smaller label
+    // keeps "Buyurtmalar" on one line instead of breaking mid-word.
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final navigation = NavigationBar(
+      selectedIndex: selected < 0 ? 0 : selected,
+      onDestinationSelected: (index) {
+        final branch = tabs[index].$1;
+        widget.shell.goBranch(branch, initialLocation: branch == widget.shell.currentIndex);
+      },
+      destinations: [for (final t in tabs) t.$2],
+    );
+
     return Scaffold(
       body: widget.shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected < 0 ? 0 : selected,
-        onDestinationSelected: (index) {
-          final branch = tabs[index].$1;
-          widget.shell.goBranch(branch, initialLocation: branch == widget.shell.currentIndex);
-        },
-        destinations: [for (final t in tabs) t.$2],
-      ),
+      bottomNavigationBar: narrow
+          ? NavigationBarTheme(
+              data: NavigationBarTheme.of(context).copyWith(
+                labelTextStyle: WidgetStatePropertyAll(
+                  TextStyle(fontSize: 10.5, letterSpacing: -0.1, color: context.colors.onSurface),
+                ),
+              ),
+              child: navigation,
+            )
+          : navigation,
     );
   }
 }
