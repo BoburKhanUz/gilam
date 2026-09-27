@@ -13,8 +13,8 @@ use App\Domain\Pricing\OrderCalculation;
 use App\Enums\OrderSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\ReasonRequest;
+use App\Http\Requests\Api\V1\Customer\ListOwnOrdersRequest;
 use App\Http\Requests\Api\V1\Customer\PlaceOrderRequest;
-use App\Http\Requests\Api\V1\Organization\ListRequest;
 use App\Http\Resources\CustomerOrderResource;
 use App\Http\Resources\OrderDetailResource;
 use App\Http\Responses\ApiResponse;
@@ -32,10 +32,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class OrderController extends Controller
 {
-    public function index(ListRequest $request): JsonResponse
+    public function index(ListOwnOrdersRequest $request): JsonResponse
     {
         $page = Order::query()
             ->forCustomer($request->user())
+            ->when($request->validated('state'), fn ($q, string $state) => $state === 'closed'
+                ? $q->whereIn('status', ListOwnOrdersRequest::closedStatuses())
+                : $q->whereNotIn('status', ListOwnOrdersRequest::closedStatuses()))
             ->with(['factory' => fn ($q) => $q->withTrashed()])
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate($request->perPage());

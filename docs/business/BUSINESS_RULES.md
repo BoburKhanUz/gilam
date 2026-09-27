@@ -245,7 +245,9 @@ append-only and powers customer-app tracking. `completed_at` /
 - **Reasons.** Reject and cancel always need a reason (≥ 3 characters);
   customers see it. Other history notes are internal.
 - **History** rows carry the factory, the actor's role and event metadata
-  and are immutable (the database refuses UPDATE / DELETE).
+  and are immutable (the database refuses UPDATE / DELETE). Phase 8: final
+  pricing is recorded as a `final_priced` event (the customer's "final price
+  ready" moment); customers read their order events as an activity feed.
 - **Cancellation.** Cancelled and rejected orders owe nothing
   (`remaining_amount = 0`); anything paid becomes `credit_amount`, to be
   refunded (Phase 10). No payment is deleted; no new payment can be

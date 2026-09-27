@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Domain\Directory\FactoryDirectory;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Public\ListFactoriesRequest;
 use App\Http\Requests\Api\V1\Public\NearbyFactoriesRequest;
 use App\Http\Resources\PublicFactoryResource;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 
@@ -16,6 +18,23 @@ use Illuminate\Http\JsonResponse;
 class FactoryDirectoryController extends Controller
 {
     public function __construct(private readonly FactoryDirectory $directory) {}
+
+    public function index(ListFactoriesRequest $request): JsonResponse
+    {
+        $pattern = $request->likePattern();
+
+        $page = $this->directory->visible()
+            ->with(['workingHours', 'media'])
+            ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                ->where('display_name', 'ilike', $pattern)
+                ->orWhere('city', 'ilike', $pattern)
+                ->orWhere('district', 'ilike', $pattern)))
+            ->when($request->city(), fn (Builder $q, string $city) => $q->where('city', 'ilike', $city))
+            ->orderBy('display_name')->orderBy('id')
+            ->paginate($request->perPage());
+
+        return ApiResponse::paginated($page, PublicFactoryResource::class);
+    }
 
     public function nearby(NearbyFactoriesRequest $request): JsonResponse
     {

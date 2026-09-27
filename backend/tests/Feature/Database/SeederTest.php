@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Database;
 
+use App\Domain\Orders\OrderWorkflow;
 use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Enums\UserRole;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Tenancy\FactoryMembershipResolver;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoDataSeeder;
+use Database\Seeders\DemoOrderScenariosSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SuperAdminSeeder;
@@ -122,7 +124,17 @@ class SeederTest extends TestCase
         $this->assertSame(189_980, $completed->final_total);
         $this->assertSame(0, $completed->remaining_amount);
         $this->assertCount(2, $completed->payments);
-        $this->assertSame(2, Order::count());
+
+        // Phase 8 demo scenarios (DemoOrderScenariosSeeder), idempotent on their own too.
+        $this->seed(DemoOrderScenariosSeeder::class);
+        $this->assertSame(5, Order::count());
+        $scenarios = Order::where('customer_note', 'like', 'Demo scenario%')->orderBy('id')->get();
+        $this->assertSame([OrderStatus::MEASURING, OrderStatus::WASHING, OrderStatus::READY], $scenarios->pluck('status')->all());
+        [$awaiting, $washing, $ready] = $scenarios->all();
+        $this->assertSame([123_200, 130_040, 50_000, 80_040], [$awaiting->estimated_total, $awaiting->final_total, $awaiting->paid_amount, $awaiting->remaining_amount]);
+        $this->assertTrue(OrderWorkflow::awaitsFinalConfirmation($awaiting));
+        $this->assertSame([108_000, 40_000, 68_000], [$washing->final_total, $washing->paid_amount, $washing->remaining_amount]);
+        $this->assertSame([135_720, 0, 8_280], [$ready->final_total, $ready->remaining_amount, $ready->credit_amount]);
 
         $resolver = $this->app->make(FactoryMembershipResolver::class);
         $employeeA = User::where('email', 'employee.a@demo.local')->sole();

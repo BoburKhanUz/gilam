@@ -52,7 +52,7 @@ class CustomerSurfaceSecurityTest extends TestCase
 
     public function test_the_customer_surface_is_what_was_designed(): void
     {
-        $this->assertCount(16, $this->customerEndpoints());
+        $this->assertCount(17, $this->customerEndpoints());
 
         foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
             if (str_starts_with($route->uri(), 'api/v1/customer/')) {

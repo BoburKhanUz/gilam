@@ -1,0 +1,167 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "order": {
+   "id": 7,
+   "order_number": "GW-2026-000007",
+   "status": "washing",
+   "source": "app",
+   "factory": {
+    "id": 1,
+    "display_name": "Toza Gilam",
+    "phone": "+998712000001"
+   },
+   "pickup_required": false,
+   "delivery_required": false,
+   "pickup_address": null,
+   "delivery_address": null,
+   "customer_note": "Demo scenario: washing, partially paid",
+   "discount": null,
+   "minimum_order_amount": 50000,
+   "estimated": {
+    "subtotal": 108000,
+    "additional_total": 0,
+    "delivery_total": 0,
+    "discount": 0,
+    "minimum_order_adjustment": 0,
+    "total": 108000
+   },
+   "final": {
+    "subtotal": 108000,
+    "additional_total": 0,
+    "delivery_total": 0,
+    "discount": 0,
+    "minimum_order_adjustment": 0,
+    "total": 108000
+   },
+   "difference": 0,
+   "final_priced_at": "2026-09-27T11:07:04+00:00",
+   "final_confirmed_at": "2026-09-27T11:07:04+00:00",
+   "awaiting_final_confirmation": false,
+   "customer_actions": {
+    "can_cancel": false,
+    "cancel_declines_final_price": false,
+    "can_confirm_final": false
+   },
+   "payment": {
+    "payable_total": 108000,
+    "paid_amount": 40000,
+    "remaining_amount": 68000,
+    "credit_amount": 0,
+    "state": "partially_paid"
+   },
+   "items": [
+    {
+     "id": 16,
+     "service_id": 1,
+     "service_name": "Carpet washing",
+     "kind": "main",
+     "pricing_unit": "sqm",
+     "parent_item_id": null,
+     "unit_price": 12000,
+     "estimate": {
+      "length": "3.00",
+      "width": "2.00",
+      "quantity": "6.0000",
+      "amount": 72000
+     },
+     "final": {
+      "length": "3.00",
+      "width": "2.00",
+      "quantity": "6.0000",
+      "amount": 72000
+     },
+     "measured_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "id": 17,
+     "service_id": 1,
+     "service_name": "Carpet washing",
+     "kind": "main",
+     "pricing_unit": "sqm",
+     "parent_item_id": null,
+     "unit_price": 12000,
+     "estimate": {
+      "length": "2.00",
+      "width": "1.50",
+      "quantity": "3.0000",
+      "amount": 36000
+     },
+     "final": {
+      "length": "2.00",
+      "width": "1.50",
+      "quantity": "3.0000",
+      "amount": 36000
+     },
+     "measured_at": "2026-09-27T11:07:04+00:00"
+    }
+   ],
+   "history": [
+    {
+     "from_status": null,
+     "to_status": "pending",
+     "event": "created",
+     "note": null,
+     "actor_role": "customer",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "from_status": "pending",
+     "to_status": "accepted",
+     "event": "status_changed",
+     "note": null,
+     "actor_role": "factory_owner",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "from_status": "accepted",
+     "to_status": "received",
+     "event": "status_changed",
+     "note": null,
+     "actor_role": "factory_owner",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "from_status": "received",
+     "to_status": "measuring",
+     "event": "status_changed",
+     "note": null,
+     "actor_role": "factory_owner",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "from_status": "measuring",
+     "to_status": "measuring",
+     "event": "final_priced",
+     "note": null,
+     "actor_role": "factory_owner",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "from_status": "measuring",
+     "to_status": "measuring",
+     "event": "final_price_confirmed",
+     "note": null,
+     "actor_role": "customer",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    },
+    {
+     "from_status": "measuring",
+     "to_status": "washing",
+     "event": "status_changed",
+     "note": null,
+     "actor_role": "factory_owner",
+     "created_at": "2026-09-27T11:07:04+00:00"
+    }
+   ],
+   "allowed_transitions": [
+    "drying"
+   ],
+   "created_at": "2026-09-27T11:07:04+00:00",
+   "completed_at": null,
+   "cancelled_at": null,
+   "cancellation_reason": null
+  }
+ }
+}

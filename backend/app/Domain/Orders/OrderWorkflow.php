@@ -49,15 +49,25 @@ final class OrderWorkflow
     {
         $this->assertOwner($order, $customer);
 
-        $allowed = in_array($order->status, [OrderStatus::PENDING, OrderStatus::ACCEPTED], true)
-            || ($order->status === OrderStatus::MEASURING && $order->isFinallyPriced() && ! $order->isFinalConfirmed());
-
-        if (! $allowed) {
+        if (! self::customerMayCancel($order)) {
             throw new DomainRuleViolation('This order can no longer be cancelled from the app; please contact the factory.');
         }
 
         return $this->status->handle($order, OrderStatus::CANCELLED, $customer, $reason,
             $order->status === OrderStatus::MEASURING ? ['event' => 'final_price_declined', 'final_total' => $order->final_total] : []);
+    }
+
+    /** Before the factory has the carpets, or declining an unconfirmed final price. */
+    public static function customerMayCancel(Order $order): bool
+    {
+        return in_array($order->status, [OrderStatus::PENDING, OrderStatus::ACCEPTED], true)
+            || self::awaitsFinalConfirmation($order);
+    }
+
+    /** Finally priced, still measuring, not yet confirmed: the customer (or staff for them) must confirm or decline. */
+    public static function awaitsFinalConfirmation(Order $order): bool
+    {
+        return $order->status === OrderStatus::MEASURING && $order->isFinallyPriced() && ! $order->isFinalConfirmed();
     }
 
     public function advance(Order $order, User $staff, OrderStatus $to, ?string $note = null): Order

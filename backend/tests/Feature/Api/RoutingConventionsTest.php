@@ -46,7 +46,7 @@ class RoutingConventionsTest extends TestCase
     }
 
     /** Deliberately public endpoints: customer registration, login and the factory directory. */
-    public const PUBLIC_ROUTES = ['api/v1/auth/register', 'api/v1/auth/login', 'api/v1/factories/nearby', 'api/v1/factories/{factory}',
+    public const PUBLIC_ROUTES = ['api/v1/auth/register', 'api/v1/auth/login', 'api/v1/factories', 'api/v1/factories/nearby', 'api/v1/factories/{factory}',
         'api/v1/factories/{factory}/estimate'];
 
     /** Public POSTs that compute without storing anything (tested in PublicEstimateTest). */

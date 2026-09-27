@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/addresses/presentation/address_form_screen.dart';
+import '../../features/addresses/presentation/address_list_screen.dart';
+import '../../features/auth/application/session_controller.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/factories/presentation/factory_detail_screen.dart';
+import '../../features/factories/presentation/factory_directory_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/home/presentation/main_shell.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/orders/presentation/new_order_screen.dart';
+import '../../features/orders/presentation/order_detail_screen.dart';
+import '../../features/orders/presentation/order_placed_screen.dart';
+import '../../features/orders/presentation/orders_screen.dart';
+import '../../features/profile/presentation/change_password_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/language_screen.dart';
+import '../../features/profile/presentation/privacy_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+
+/// Paths (CUSTOMER_MOBILE_APP.md §5); deep links map 1:1.
+abstract final class Routes {
+  static const splash = '/splash';
+  static const welcome = '/welcome';
+  static const login = '/login';
+  static const register = '/register';
+  static const home = '/home';
+  static const factories = '/factories';
+  static const orders = '/orders';
+  static const notifications = '/notifications';
+  static const profile = '/profile';
+  static const addresses = '/profile/addresses';
+
+  static String factory(int id) => '/factories/$id';
+  static String order(int id) => '/orders/$id';
+  static String newOrder(int factoryId) => '/new-order/$factoryId';
+  static String orderPlaced(int orderId) => '/order-placed/$orderId';
+  static const addressNew = '/address/new';
+  static String addressEdit(int id) => '/address/$id';
+
+  static const _signedOut = {welcome, login, register};
+}
+
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Decides where a location may go for the current session.
+@visibleForTesting
+String? redirectFor(AsyncValue<Session> session, String location) {
+  if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
+  final signedIn = session.value?.isSignedIn ?? false;
+  if (!signedIn) return Routes._signedOut.contains(location) ? null : Routes.welcome;
+  if (location == Routes.splash || Routes._signedOut.contains(location)) return Routes.home;
+
+  return null;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  int idOf(GoRouterState state, [String name = 'id']) => int.tryParse(state.pathParameters[name] ?? '') ?? 0;
+
+  return GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) => redirectFor(ref.read(sessionProvider), state.matchedLocation),
+    routes: [
+      GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.register, builder: (_, _) => const RegisterScreen()),
+      GoRoute(
+        path: '/new-order/:factoryId',
+        builder: (_, s) => NewOrderScreen(factoryId: idOf(s, 'factoryId')),
+      ),
+      GoRoute(
+        path: '/order-placed/:id',
+        builder: (_, s) => OrderPlacedScreen(orderId: idOf(s)),
+      ),
+      GoRoute(path: Routes.addressNew, builder: (_, _) => const AddressFormScreen()),
+      GoRoute(
+        path: '/address/:id',
+        builder: (_, s) => AddressFormScreen(addressId: idOf(s)),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => MainShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.factories,
+                builder: (_, _) => const FactoryDirectoryScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, s) => FactoryDetailScreen(factoryId: idOf(s)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.orders,
+                builder: (_, _) => const OrdersScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, s) => OrderDetailScreen(orderId: idOf(s)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.profile,
+                builder: (_, _) => const ProfileScreen(),
+                routes: [
+                  GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+                  GoRoute(path: 'language', builder: (_, _) => const LanguageScreen()),
+                  GoRoute(path: 'password', builder: (_, _) => const ChangePasswordScreen()),
+                  GoRoute(path: 'privacy', builder: (_, _) => const PrivacyScreen()),
+                  GoRoute(path: 'addresses', builder: (_, _) => const AddressListScreen()),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});

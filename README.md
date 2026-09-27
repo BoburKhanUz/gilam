@@ -23,7 +23,10 @@ final calculations, minimum order, discounts, overpayment credit,
 immutable price snapshots; public estimate and staff previews), and Order
 Management (customer and manual orders, the full status workflow with
 final-price confirmation, measurements, payments, immutable history).
-Phase 8 (Customer Mobile Application) is next. See `docs/development/PROJECT_STATE.md` and
+The Customer Mobile App (Phase 8, `mobile-app-customer/`, Flutter,
+Uzbek + Russian) covers sign-up, factory discovery, live estimates,
+ordering, tracking, final-price confirmation and payment state — see
+`docs/mobile/README.md`. Phase 9 (Organization Mobile Application) is next. See `docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout
@@ -33,7 +36,7 @@ carpet-platform/ (this repo)
 ├── docker/                     # nginx, php, postgres, redis configs
 ├── backend/                    # Laravel 12 REST API (source of truth)
 ├── frontend/                   # Next.js Super Admin web app
-├── mobile-app-customer/        # Flutter customer app
+├── mobile-app-customer/        # Flutter customer app (Phase 8; docs/mobile/)
 ├── mobile-app-organization/    # Flutter owner/employee app
 └── docs/
     ├── architecture/           # MASTER_ARCHITECTURE.md, AUTHENTICATION.md

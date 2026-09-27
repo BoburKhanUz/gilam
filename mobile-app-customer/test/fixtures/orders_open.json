@@ -1,0 +1,104 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "items": [
+   {
+    "id": 8,
+    "order_number": "GW-2026-000008",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "status": "ready",
+    "pickup_required": false,
+    "delivery_required": false,
+    "estimated_total": 144000,
+    "final_total": 135720,
+    "paid_amount": 144000,
+    "remaining_amount": 0,
+    "credit_amount": 8280,
+    "payment_state": "overpaid",
+    "awaiting_final_confirmation": false,
+    "customer_note": "Demo scenario: ready, overpaid",
+    "created_at": "2026-09-27T11:07:04+00:00",
+    "completed_at": null,
+    "cancelled_at": null
+   },
+   {
+    "id": 7,
+    "order_number": "GW-2026-000007",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "status": "washing",
+    "pickup_required": false,
+    "delivery_required": false,
+    "estimated_total": 108000,
+    "final_total": 108000,
+    "paid_amount": 40000,
+    "remaining_amount": 68000,
+    "credit_amount": 0,
+    "payment_state": "partially_paid",
+    "awaiting_final_confirmation": false,
+    "customer_note": "Demo scenario: washing, partially paid",
+    "created_at": "2026-09-27T11:07:04+00:00",
+    "completed_at": null,
+    "cancelled_at": null
+   },
+   {
+    "id": 6,
+    "order_number": "GW-2026-000006",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "status": "measuring",
+    "pickup_required": false,
+    "delivery_required": true,
+    "estimated_total": 123200,
+    "final_total": 130040,
+    "paid_amount": 50000,
+    "remaining_amount": 80040,
+    "credit_amount": 0,
+    "payment_state": "partially_paid",
+    "awaiting_final_confirmation": true,
+    "customer_note": "Demo scenario: final price waiting for confirmation",
+    "created_at": "2026-09-27T11:07:04+00:00",
+    "completed_at": null,
+    "cancelled_at": null
+   },
+   {
+    "id": 2,
+    "order_number": "GW-2026-000002",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "status": "pending",
+    "pickup_required": true,
+    "delivery_required": false,
+    "estimated_total": 178000,
+    "final_total": null,
+    "paid_amount": 0,
+    "remaining_amount": 178000,
+    "credit_amount": 0,
+    "payment_state": "unpaid",
+    "awaiting_final_confirmation": false,
+    "customer_note": null,
+    "created_at": "2026-09-27T06:31:09+00:00",
+    "completed_at": null,
+    "cancelled_at": null
+   }
+  ]
+ },
+ "meta": {
+  "pagination": {
+   "current_page": 1,
+   "per_page": 20,
+   "total": 4,
+   "last_page": 1
+  }
+ }
+}

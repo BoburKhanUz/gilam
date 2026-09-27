@@ -41,7 +41,7 @@ final class PlaceOrder
 
         // The owner's "pause new orders" switch stops app orders; staff can still record manual ones.
         if ($source === OrderSource::APP && ! $factory->accepts_orders) {
-            throw new DomainRuleViolation('This factory is not accepting new orders at the moment.');
+            throw new DomainRuleViolation('This factory is not accepting new orders at the moment.', DomainRuleViolation::FACTORY_NOT_ACCEPTING_ORDERS);
         }
         $ids = array_values(array_unique(array_map(fn (array $i) => (int) $i['service_id'], $items)));
         $services = Service::query()->withoutGlobalScope('factory')->where('factory_id', $factory->id)->whereKey($ids)->get()->keyBy('id');

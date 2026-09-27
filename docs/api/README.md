@@ -75,6 +75,11 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 Authentication problems (401), authorization problems (403) and invalid
 input (422) are always distinguishable by status code.
 
+A business-rule 422 that a client must explain specifically also carries
+a stable `code` (Phase 8): `customer_blocked`,
+`factory_not_accepting_orders`. Clients must treat any other or missing
+code as a generic refusal and show `message`.
+
 With `APP_DEBUG=true` (local development only), 500 responses add a `debug`
 object (exception class, message, file, line). With `APP_DEBUG=false`
 (production) no exception detail, SQL, path, credential or stack trace is

@@ -43,6 +43,11 @@ pricing-relevant moves the totals). PostgreSQL refuses any UPDATE or DELETE
 on the table. Customers see status, time and the reason of a cancellation
 or rejection; staff also see actors and all notes.
 
+**Phase 8 addition:** final pricing also appends a `final_priced` event
+(measuring → measuring, with the estimated and final totals) — the moment
+the customer must confirm or decline; it feeds the customer's activity
+feed (`GET customer/notifications`, CUSTOMER_MOBILE_APP.md §15).
+
 ## 4. Transition matrix (who / when)
 
 Domain rule: `OrderStatus::allowedTransitions()` + `ChangeOrderStatus`

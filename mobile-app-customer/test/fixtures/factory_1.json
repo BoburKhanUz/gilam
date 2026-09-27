@@ -1,0 +1,112 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "factory": {
+   "id": 1,
+   "display_name": "Toza Gilam",
+   "description": "Demo carpet-washing factory.",
+   "logo_url": null,
+   "phone": "+998712000001",
+   "secondary_phone": null,
+   "email": "info@toza-gilam.demo",
+   "address_line": "Tashkent, Chilonzor 7",
+   "city": null,
+   "district": null,
+   "latitude": 41.285,
+   "longitude": 69.203,
+   "accepts_orders": true,
+   "accepts_pickup": true,
+   "accepts_delivery": true,
+   "minimum_order_amount": 50000,
+   "open_now": false,
+   "working_hours": [
+    {
+     "day_of_week": 1,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 2,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 3,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 4,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 5,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 6,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 7,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": true
+    }
+   ],
+   "services": [
+    {
+     "id": 1,
+     "name": "Carpet washing",
+     "description": null,
+     "kind": "main",
+     "pricing_unit": "sqm",
+     "price": 12000
+    },
+    {
+     "id": 2,
+     "name": "Shaggy carpet washing",
+     "description": null,
+     "kind": "main",
+     "pricing_unit": "sqm",
+     "price": 18000
+    },
+    {
+     "id": 3,
+     "name": "Blanket washing",
+     "description": null,
+     "kind": "main",
+     "pricing_unit": "piece",
+     "price": 35000
+    },
+    {
+     "id": 4,
+     "name": "Disinfection",
+     "description": null,
+     "kind": "additional",
+     "pricing_unit": "fixed",
+     "price": 20000
+    },
+    {
+     "id": 5,
+     "name": "Delivery",
+     "description": null,
+     "kind": "delivery",
+     "pricing_unit": "fixed",
+     "price": 15000
+    }
+   ],
+   "rating": null
+  }
+ }
+}

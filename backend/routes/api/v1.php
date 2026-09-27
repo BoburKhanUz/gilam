@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
+use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Api\V1\Customer\ProfileController as CustomerProfileController;
 use App\Http\Controllers\Api\V1\Organization\AuditLogController;
@@ -55,6 +56,7 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
 });
 
 Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
     Route::get('nearby', 'nearby')->name('nearby');
     Route::get('{factory}', 'show')->whereNumber('factory')->name('show');
 });
@@ -210,4 +212,5 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
     Route::post('orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('orders/{order}/confirm-final', [CustomerOrderController::class, 'confirmFinal'])->name('orders.confirm-final');
     Route::get('orders/{order}/calculation', [CustomerOrderController::class, 'calculation'])->name('orders.calculation');
+    Route::get('notifications', [CustomerNotificationController::class, 'index'])->name('notifications.index');
 });

@@ -1,0 +1,58 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "factory": {
+   "id": 1,
+   "display_name": "Toza Gilam",
+   "accepts_orders": true
+  },
+  "estimate": {
+   "lines": [
+    {
+     "service_id": 1,
+     "service_name": "Carpet washing",
+     "kind": "main",
+     "pricing_unit": "sqm",
+     "length": "3.60",
+     "width": "2.20",
+     "quantity": "7.9200",
+     "unit_price": 12000,
+     "amount": 95040
+    },
+    {
+     "service_id": 4,
+     "service_name": "Disinfection",
+     "kind": "additional",
+     "pricing_unit": "fixed",
+     "length": null,
+     "width": null,
+     "quantity": "1",
+     "unit_price": 20000,
+     "amount": 20000
+    },
+    {
+     "service_id": 5,
+     "service_name": "Delivery",
+     "kind": "delivery",
+     "pricing_unit": "fixed",
+     "length": null,
+     "width": null,
+     "quantity": "1",
+     "unit_price": 15000,
+     "amount": 15000
+    }
+   ],
+   "subtotal": 95040,
+   "additional_total": 20000,
+   "delivery_total": 15000,
+   "discount": 0,
+   "discount_capped": false,
+   "minimum_order_amount": 50000,
+   "minimum_order_adjustment": 0,
+   "total": 130040
+  },
+  "is_final": false,
+  "calculated_at": "2026-09-27T11:30:20+00:00"
+ }
+}

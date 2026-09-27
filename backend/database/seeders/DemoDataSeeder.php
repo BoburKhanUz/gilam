@@ -127,6 +127,8 @@ class DemoDataSeeder extends Seeder
             ])->save();
         });
 
+        $this->call(DemoOrderScenariosSeeder::class);
+
         $this->command?->info('Demo data seeded (password: the DEMO_USER_PASSWORD you provided).');
     }
 

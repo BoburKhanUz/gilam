@@ -54,7 +54,9 @@ CUSTOMER only; rate limit `customer-orders` (10/min per customer).
 
 The factory must be active (else 404) and accepting orders (else 422).
 The customer's record at the factory is found or created (verified-phone
-rule, Phase 5); a blocked record → 422. Items: the factory's active,
+rule, Phase 5); a blocked record → 422 with `"code": "customer_blocked"`; a
+factory that paused new orders → 422 with `"code":
+"factory_not_accepting_orders"`. Items: the factory's active,
 priced services; ≥ 1 cleaning (`main`) item; a delivery-kind line needs
 pickup or delivery; the factory's minimum order applies. Addresses are
 the customer's **own** saved address ids, snapshotted onto the order.
@@ -65,8 +67,17 @@ the customer's **own** saved address ids, snapshotted onto the order.
 
 CUSTOMER only. One of my orders (customer view): items with estimate and
 final measurements, totals, `difference`, `payment`, history,
-`awaiting_final_confirmation`. Another customer's order or a walk-in
-order → **404**.
+`awaiting_final_confirmation`, the factory's public `phone`, and
+`customer_actions` (Phase 8) — what the customer may do now, decided by
+the server's workflow rules:
+
+```json
+"customer_actions": { "can_cancel": true, "cancel_declines_final_price": true, "can_confirm_final": true }
+```
+
+Clients show the cancel / confirm buttons from these flags instead of
+re-implementing the rules. Another customer's order or a walk-in order →
+**404**.
 
 ## POST /api/v1/customer/orders/{order}/cancel
 
@@ -170,7 +181,8 @@ final pricing: `{ "length": "3.60", "width": "2.20" }` (or `quantity`).
 
 `orders.measure`. Fixes the final price from the measurements (every
 measurable item measured, else 422). The database then freezes the
-figures. **200** `data.order` with `final`, `difference`,
+figures. A `final_priced` history event (measuring → measuring, with the
+totals) is written — the customer's "final price ready" moment (Phase 8). **200** `data.order` with `final`, `difference`,
 `awaiting_final_confirmation: true`.
 
 ## POST /api/v1/organization/orders/{order}/confirm-final

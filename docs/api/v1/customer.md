@@ -94,7 +94,33 @@ newest first, paginated. Each item: `order_number`, `factory`
 internal customer record. Orders of a walk-in record are **not** included
 unless that record was linked to the account on verified evidence. Each
 order also carries `credit_amount` (money owed back after a final amount below
-the prepayment). The calculation of one order (estimate vs final):
+the prepayment), `payment_state` (`unpaid`, `partially_paid`, `paid`,
+`overpaid` — derived by the server; a cancelled order owes nothing) and
+`awaiting_final_confirmation` (Phase 8). `?state=open` lists orders in
+progress, `?state=closed` completed / cancelled / rejected ones. The calculation of one order (estimate vs final):
 `GET /customer/orders/{order}/calculation` — see [pricing.md](pricing.md).
 Placing, viewing, cancelling an order and confirming its final price:
 [orders.md](orders.md) (Phase 7).
+
+## GET /api/v1/customer/notifications
+
+Activity feed of the customer's own orders, newest first, paginated
+(Phase 8; `docs/architecture/CUSTOMER_MOBILE_APP.md` §15). Derived from the
+append-only status history — nothing is stored per notification.
+
+```json
+{ "success": true, "message": "OK", "data": { "items": [
+  { "id": 91, "event": "final_priced", "status": "measuring", "previous_status": "measuring",
+    "reason": null, "final_total": 130040,
+    "order": { "id": 3, "order_number": "GW-2026-000003", "factory": { "id": 1, "display_name": "Demo Gilam" } },
+    "created_at": "2026-09-27T10:00:00+00:00" } ] },
+  "meta": { "pagination": { "current_page": 1, "per_page": 20, "total": 1, "last_page": 1 } } }
+```
+
+`event`: `created`, `status_changed`, `final_priced` (the final price is
+ready — confirm or decline), `final_price_confirmed`,
+`final_price_declined`. `reason` only for cancelled / rejected orders;
+`final_total` only on final-price events. Never actors or internal notes.
+Walk-in orders not linked to the account are excluded. Read state is kept
+by the app on the device; push notifications and stored read state are
+Phase 13.

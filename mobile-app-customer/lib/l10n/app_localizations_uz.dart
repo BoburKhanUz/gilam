@@ -1,0 +1,885 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Uzbek (`uz`).
+class AppLocalizationsUz extends AppLocalizations {
+  AppLocalizationsUz([String locale = 'uz']) : super(locale);
+
+  @override
+  String get appName => 'Gilam yuvish';
+
+  @override
+  String get devBadge => 'DEV';
+
+  @override
+  String get retry => 'Qayta urinib koʻrish';
+
+  @override
+  String get cancel => 'Bekor qilish';
+
+  @override
+  String get save => 'Saqlash';
+
+  @override
+  String get close => 'Yopish';
+
+  @override
+  String get continueAction => 'Davom etish';
+
+  @override
+  String get back => 'Orqaga';
+
+  @override
+  String get done => 'Tayyor';
+
+  @override
+  String get edit => 'Tahrirlash';
+
+  @override
+  String get delete => 'Oʻchirish';
+
+  @override
+  String get yes => 'Ha';
+
+  @override
+  String get no => 'Yoʻq';
+
+  @override
+  String get seeAll => 'Barchasi';
+
+  @override
+  String get requiredField => 'Toʻldirish shart.';
+
+  @override
+  String money(String amount) {
+    return '$amount soʻm';
+  }
+
+  @override
+  String perSqm(String price) {
+    return '$price / m²';
+  }
+
+  @override
+  String perPiece(String price) {
+    return '$price / dona';
+  }
+
+  @override
+  String get unitSqm => 'm²';
+
+  @override
+  String get unitPiece => 'dona';
+
+  @override
+  String get unitMetre => 'm';
+
+  @override
+  String lineFormula(String quantity, String unit, String price) {
+    return '$quantity $unit × $price';
+  }
+
+  @override
+  String get errorNetwork => 'Internet aloqasi mavjud emas.';
+
+  @override
+  String get errorTimeout => 'Server javob bermadi. Qayta urinib koʻring.';
+
+  @override
+  String get errorServer => 'Serverda xatolik. Keyinroq urinib koʻring.';
+
+  @override
+  String get errorForbidden => 'Bu amalga ruxsat yoʻq.';
+
+  @override
+  String get errorNotFound => 'Maʼlumot topilmadi.';
+
+  @override
+  String get errorValidation => 'Maʼlumotlarni tekshiring.';
+
+  @override
+  String get errorRateLimited => 'Juda koʻp urinish. Biroz kuting.';
+
+  @override
+  String get errorRule => 'Amalni bajarib boʻlmadi.';
+
+  @override
+  String get errorUnknown => 'Nimadir xato ketdi.';
+
+  @override
+  String get errorFactoryUnavailable => 'Ushbu xizmat hozircha buyurtma qabul qilmayapti.';
+
+  @override
+  String get errorCustomerBlocked => 'Buyurtma berish hozircha mavjud emas.';
+
+  @override
+  String errorDetail(String detail) {
+    return 'Tafsilot: $detail';
+  }
+
+  @override
+  String get sessionExpired => 'Sessiya tugadi. Qaytadan kiring.';
+
+  @override
+  String get accountSuspended => 'Hisobingiz bloklangan.';
+
+  @override
+  String get offlineBanner => 'Internet yoʻq — maʼlumotlar yangilanmagan boʻlishi mumkin.';
+
+  @override
+  String get offlineAction => 'Bu amal uchun internet kerak.';
+
+  @override
+  String get configErrorTitle => 'Ilova notoʻgʻri sozlangan';
+
+  @override
+  String get welcomeTitle => 'Gilamlaringizni tozalashning qulay usuli';
+
+  @override
+  String get welcomeSubtitle =>
+      'Yaqin atrofdagi gilam yuvish xizmatlarini toping, narxni oldindan biling va buyurtmani kuzatib boring.';
+
+  @override
+  String get signIn => 'Kirish';
+
+  @override
+  String get signUp => 'Roʻyxatdan oʻtish';
+
+  @override
+  String get signInTitle => 'Hisobingizga kiring';
+
+  @override
+  String get signUpTitle => 'Roʻyxatdan oʻting';
+
+  @override
+  String get phone => 'Telefon raqam';
+
+  @override
+  String get email => 'E-mail';
+
+  @override
+  String get emailOptional => 'E-mail (ixtiyoriy)';
+
+  @override
+  String get password => 'Parol';
+
+  @override
+  String get passwordConfirm => 'Parolni takrorlang';
+
+  @override
+  String get name => 'Ism';
+
+  @override
+  String get loginWithEmail => 'E-mail bilan kirish';
+
+  @override
+  String get loginWithPhone => 'Telefon raqam bilan kirish';
+
+  @override
+  String get invalidCredentials => 'Telefon raqam yoki parol notoʻgʻri.';
+
+  @override
+  String get phoneHint => 'XX XXX XX XX';
+
+  @override
+  String get unreadLabel => 'Yangi';
+
+  @override
+  String get phoneInvalid => 'Raqamni toʻliq kiriting: +998 XX XXX XX XX';
+
+  @override
+  String get passwordRules => 'Kamida 8 ta belgi, harf va raqam.';
+
+  @override
+  String get passwordsDontMatch => 'Parollar mos emas.';
+
+  @override
+  String get nameRequired => 'Ismingizni kiriting.';
+
+  @override
+  String get emailInvalid => 'E-mail notoʻgʻri.';
+
+  @override
+  String get haveAccount => 'Hisobingiz bormi? Kirish';
+
+  @override
+  String get noAccount => 'Hisobingiz yoʻqmi? Roʻyxatdan oʻting';
+
+  @override
+  String get phoneVerificationLater => 'Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.';
+
+  @override
+  String get navHome => 'Bosh sahifa';
+
+  @override
+  String get navFactories => 'Xizmatlar';
+
+  @override
+  String get navOrders => 'Buyurtmalar';
+
+  @override
+  String get navNotifications => 'Bildirishnomalar';
+
+  @override
+  String get navNotificationsTab => 'Xabarlar';
+
+  @override
+  String get closeWizard => 'Buyurtmani yopish';
+
+  @override
+  String get navProfile => 'Profil';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Salom, $name';
+  }
+
+  @override
+  String get homeHeadline => 'Gilamlaringizni tozalashning qulay usuli';
+
+  @override
+  String get placeOrder => 'Buyurtma berish';
+
+  @override
+  String get nearbyServices => 'Yaqin atrofdagi xizmatlar';
+
+  @override
+  String get popularServices => 'Xizmatlar';
+
+  @override
+  String get activeOrder => 'Faol buyurtma';
+
+  @override
+  String get viewOrder => 'Buyurtmani koʻrish';
+
+  @override
+  String get recentOrders => 'Oxirgi buyurtmalar';
+
+  @override
+  String finalPriceBanner(String number) {
+    return '$number: yakuniy narx tayyor — tasdiqlang';
+  }
+
+  @override
+  String get noOrdersYet => 'Hali buyurtmalar yoʻq';
+
+  @override
+  String get noOrdersHint => 'Birinchi buyurtmangizni bering — gilamlaringizni oʻzimiz olib ketamiz.';
+
+  @override
+  String get searchFactories => 'Nomi, shahar yoki tuman';
+
+  @override
+  String get nearby => 'Yaqin atrofda';
+
+  @override
+  String get allFactories => 'Barcha xizmatlar';
+
+  @override
+  String get listView => 'Roʻyxat';
+
+  @override
+  String get mapView => 'Xarita';
+
+  @override
+  String get useMyLocation => 'Joylashuvimni aniqlash';
+
+  @override
+  String get locationDenied => 'Joylashuvga ruxsat berilmadi. Roʻyxatdan tanlang.';
+
+  @override
+  String get locationUnavailable => 'Joylashuvni aniqlab boʻlmadi.';
+
+  @override
+  String get noFactories => 'Hech narsa topilmadi';
+
+  @override
+  String get noFactoriesHint => 'Boshqa soʻz bilan qidirib koʻring.';
+
+  @override
+  String get noNearbyFactories => 'Yaqin atrofda xizmat topilmadi.';
+
+  @override
+  String get openNow => 'Hozir ochiq';
+
+  @override
+  String get closedNow => 'Hozir yopiq';
+
+  @override
+  String get hoursUnknown => 'Ish vaqti koʻrsatilmagan';
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get pickupAvailable => 'Olib ketish';
+
+  @override
+  String get deliveryAvailable => 'Yetkazib berish';
+
+  @override
+  String minimumOrder(String amount) {
+    return 'Minimal buyurtma: $amount';
+  }
+
+  @override
+  String get notAcceptingOrders => 'Hozircha buyurtma qabul qilmayapti';
+
+  @override
+  String get services => 'Xizmatlar va narxlar';
+
+  @override
+  String get workingHours => 'Ish vaqti';
+
+  @override
+  String get contacts => 'Aloqa';
+
+  @override
+  String get call => 'Qoʻngʻiroq qilish';
+
+  @override
+  String get dayOff => 'Dam olish kuni';
+
+  @override
+  String get weekday1 => 'Dushanba';
+
+  @override
+  String get weekday2 => 'Seshanba';
+
+  @override
+  String get weekday3 => 'Chorshanba';
+
+  @override
+  String get weekday4 => 'Payshanba';
+
+  @override
+  String get weekday5 => 'Juma';
+
+  @override
+  String get weekday6 => 'Shanba';
+
+  @override
+  String get weekday7 => 'Yakshanba';
+
+  @override
+  String get servicesMain => 'Tozalash';
+
+  @override
+  String get servicesExtra => 'Qoʻshimcha xizmatlar';
+
+  @override
+  String get servicesDelivery => 'Olib ketish va yetkazib berish';
+
+  @override
+  String get fulfilmentOffered => 'Olib ketish va yetkazib berish';
+
+  @override
+  String get noServices => 'Xizmatlar hali qoʻshilmagan.';
+
+  @override
+  String get statusPending => 'Kutilmoqda';
+
+  @override
+  String get statusAccepted => 'Tasdiqlandi';
+
+  @override
+  String get statusRejected => 'Rad etildi';
+
+  @override
+  String get statusPickup => 'Olib ketilmoqda';
+
+  @override
+  String get statusReceived => 'Korxonada';
+
+  @override
+  String get statusMeasuring => 'Oʻlchanmoqda';
+
+  @override
+  String get statusWashing => 'Yuvilmoqda';
+
+  @override
+  String get statusDrying => 'Quritilmoqda';
+
+  @override
+  String get statusReady => 'Tayyor';
+
+  @override
+  String get statusDelivering => 'Yetkazilmoqda';
+
+  @override
+  String get statusCompleted => 'Yakunlandi';
+
+  @override
+  String get statusCancelled => 'Bekor qilindi';
+
+  @override
+  String get statusUnknown => 'Holat yangilandi';
+
+  @override
+  String get awaitingConfirmation => 'Narx tasdiqlanishi kutilmoqda';
+
+  @override
+  String get priceConfirmed => 'Narx tasdiqlandi';
+
+  @override
+  String get finalPriced => 'Yakuniy narx aniqlandi';
+
+  @override
+  String get paymentUnpaid => 'Toʻlanmagan';
+
+  @override
+  String get paymentPartial => 'Qisman toʻlangan';
+
+  @override
+  String get paymentPaid => 'Toʻlangan';
+
+  @override
+  String get paymentOverpaid => 'Ortiqcha toʻlangan';
+
+  @override
+  String get paymentTitle => 'Toʻlov';
+
+  @override
+  String get payableTotal => 'Toʻlov summasi';
+
+  @override
+  String get paidAmount => 'Toʻlangan';
+
+  @override
+  String get remainingAmount => 'Qolgan';
+
+  @override
+  String get creditAmount => 'Sizga qaytariladi';
+
+  @override
+  String get paymentNote => 'Toʻlov korxonaning oʻzida qabul qilinadi (naqd yoki karta).';
+
+  @override
+  String get ordersActive => 'Faol';
+
+  @override
+  String get ordersHistory => 'Tarix';
+
+  @override
+  String get noActiveOrders => 'Faol buyurtmalar yoʻq';
+
+  @override
+  String get noClosedOrders => 'Yakunlangan buyurtmalar yoʻq';
+
+  @override
+  String orderTitle(String number) {
+    return 'Buyurtma $number';
+  }
+
+  @override
+  String get timeline => 'Buyurtma holati';
+
+  @override
+  String get orderItems => 'Xizmatlar';
+
+  @override
+  String estimatedSize(String size) {
+    return 'Taxminiy: $size';
+  }
+
+  @override
+  String get finalSize => 'Yakuniy oʻlcham';
+
+  @override
+  String get subtotalCleaning => 'Tozalash';
+
+  @override
+  String get additionalServices => 'Qoʻshimcha xizmatlar';
+
+  @override
+  String get deliveryCharge => 'Olib ketish / yetkazib berish';
+
+  @override
+  String get discount => 'Chegirma';
+
+  @override
+  String get minimumTopUp => 'Minimal buyurtma uchun qoʻshimcha';
+
+  @override
+  String get minimumOrderLabel => 'Minimal buyurtma';
+
+  @override
+  String get orderValue => 'Buyurtma qiymati';
+
+  @override
+  String get total => 'Jami';
+
+  @override
+  String get estimatedPrice => 'Taxminiy narx';
+
+  @override
+  String get finalPrice => 'Yakuniy narx';
+
+  @override
+  String get difference => 'Farq';
+
+  @override
+  String get estimateNote => 'Yakuniy narx oʻlchovdan keyin aniqlanadi.';
+
+  @override
+  String get pickupAddress => 'Olib ketish manzili';
+
+  @override
+  String get deliveryAddress => 'Yetkazib berish manzili';
+
+  @override
+  String get selfDropoffLabel => 'Gilamlarni oʻzingiz olib borasiz va olib ketasiz';
+
+  @override
+  String get yourNote => 'Izohingiz';
+
+  @override
+  String get cancelOrder => 'Buyurtmani bekor qilish';
+
+  @override
+  String get callFactory => 'Korxonaga qoʻngʻiroq';
+
+  @override
+  String get cancelReason => 'Bekor qilish sababi';
+
+  @override
+  String get reasonHint => 'Sababini qisqacha yozing';
+
+  @override
+  String get reasonTooShort => 'Kamida 3 ta belgi yozing.';
+
+  @override
+  String cancellationReason(String reason) {
+    return 'Sabab: $reason';
+  }
+
+  @override
+  String get orderCancelled => 'Buyurtma bekor qilindi';
+
+  @override
+  String createdAtLabel(String date) {
+    return 'Yaratilgan: $date';
+  }
+
+  @override
+  String get cannotCancelHint => 'Bekor qilish uchun korxonaga qoʻngʻiroq qiling.';
+
+  @override
+  String get finalPriceReady => 'Yakuniy narx tayyor';
+
+  @override
+  String get finalPriceExplain => 'Gilamlaringiz oʻlchandi. Narxni tasdiqlasangiz, yuvish boshlanadi.';
+
+  @override
+  String get confirmPrice => 'Narxni tasdiqlash';
+
+  @override
+  String get declinePrice => 'Rad etish';
+
+  @override
+  String confirmPriceQuestion(String amount) {
+    return 'Yakuniy narx $amount. Tasdiqlaysizmi?';
+  }
+
+  @override
+  String get declineTitle => 'Narxni rad etish';
+
+  @override
+  String get declineExplain =>
+      'Rad etsangiz, buyurtma bekor qilinadi. Gilamlarni qaytarish boʻyicha korxona siz bilan bogʻlanadi.';
+
+  @override
+  String get priceConfirmedToast => 'Narx tasdiqlandi. Yuvish tez orada boshlanadi.';
+
+  @override
+  String get wizardTitle => 'Yangi buyurtma';
+
+  @override
+  String get stepServices => 'Xizmatlar';
+
+  @override
+  String get stepFulfilment => 'Topshirish';
+
+  @override
+  String get stepReview => 'Tasdiqlash';
+
+  @override
+  String get addService => 'Qoʻshish';
+
+  @override
+  String get length => 'Uzunligi';
+
+  @override
+  String get width => 'Eni';
+
+  @override
+  String get area => 'Maydon';
+
+  @override
+  String get quantity => 'Miqdor';
+
+  @override
+  String get removeLine => 'Olib tashlash';
+
+  @override
+  String get needMainService => 'Kamida bitta tozalash xizmatini tanlang.';
+
+  @override
+  String get sizeInvalid => 'Metrda kiriting, masalan 3.60';
+
+  @override
+  String get quantityInvalid => 'Butun son kiriting.';
+
+  @override
+  String get fulfilmentTitle => 'Gilamlarni qanday topshirasiz?';
+
+  @override
+  String get pickupOption => 'Uydan olib ketish';
+
+  @override
+  String get pickupOptionHint => 'Korxona gilamlarni uyingizdan olib ketadi';
+
+  @override
+  String get deliveryOption => 'Uyga yetkazib berish';
+
+  @override
+  String get deliveryOptionHint => 'Tayyor gilamlar uyingizga keltiriladi';
+
+  @override
+  String get fulfilmentNotOffered =>
+      'Bu korxona olib ketish va yetkazib berish xizmatini koʻrsatmaydi — gilamlarni oʻzingiz olib borasiz.';
+
+  @override
+  String get chooseAddress => 'Manzilni tanlang';
+
+  @override
+  String get addAddress => 'Manzil qoʻshish';
+
+  @override
+  String get deliveryChargeNote => 'Korxonaning olib ketish / yetkazish xizmati narxi hisobga qoʻshiladi.';
+
+  @override
+  String get noteToFactory => 'Korxonaga izoh (ixtiyoriy)';
+
+  @override
+  String get orderPlaced => 'Buyurtma yuborildi!';
+
+  @override
+  String get orderPlacedExplain => 'Korxona buyurtmani koʻrib chiqadi. Holatini shu yerda kuzatib borasiz.';
+
+  @override
+  String get estimateUpdating => 'Hisoblanmoqda…';
+
+  @override
+  String get estimateTitle => 'Taxminiy hisob';
+
+  @override
+  String get estimateUnavailable => 'Hozircha hisoblab boʻlmadi.';
+
+  @override
+  String get estimateEmpty => 'Xizmat qoʻshing — narx shu yerda hisoblanadi.';
+
+  @override
+  String get chooseFactoryFirst => 'Avval xizmat koʻrsatuvchi korxonani tanlang.';
+
+  @override
+  String get addresses => 'Manzillar';
+
+  @override
+  String get addressNew => 'Yangi manzil';
+
+  @override
+  String get addressEdit => 'Manzilni tahrirlash';
+
+  @override
+  String get addressTitle => 'Nomi';
+
+  @override
+  String get titleHome => 'Uy';
+
+  @override
+  String get titleWork => 'Ish';
+
+  @override
+  String get titleOther => 'Boshqa';
+
+  @override
+  String get addressLine => 'Manzil';
+
+  @override
+  String get addressLineHint => 'Shahar, tuman, koʻcha, uy';
+
+  @override
+  String get apartment => 'Xonadon';
+
+  @override
+  String get entrance => 'Podʼezd';
+
+  @override
+  String get floor => 'Qavat';
+
+  @override
+  String get deliveryNotes => 'Kuryer uchun izoh';
+
+  @override
+  String get pickOnMap => 'Xaritada belgilang';
+
+  @override
+  String get mapHint => 'Xaritani suring — belgi markazda turadi';
+
+  @override
+  String get defaultBadge => 'Asosiy';
+
+  @override
+  String get makeDefault => 'Asosiy qilish';
+
+  @override
+  String get deleteAddress => 'Manzilni oʻchirish';
+
+  @override
+  String get deleteAddressConfirm => 'Bu manzil oʻchirilsinmi? Avvalgi buyurtmalardagi manzil saqlanib qoladi.';
+
+  @override
+  String get noAddresses => 'Manzillar yoʻq';
+
+  @override
+  String get noAddressesHint => 'Olib ketish yoki yetkazib berish uchun manzil qoʻshing.';
+
+  @override
+  String get addressSaved => 'Manzil saqlandi';
+
+  @override
+  String get addressDeleted => 'Manzil oʻchirildi';
+
+  @override
+  String get editProfile => 'Profilni tahrirlash';
+
+  @override
+  String get firstName => 'Ism';
+
+  @override
+  String get lastName => 'Familiya';
+
+  @override
+  String get displayName => 'Koʻrinadigan ism';
+
+  @override
+  String get language => 'Til';
+
+  @override
+  String get languageUz => 'Oʻzbekcha';
+
+  @override
+  String get languageRu => 'Русский';
+
+  @override
+  String get privacy => 'Maxfiylik';
+
+  @override
+  String get account => 'Hisob';
+
+  @override
+  String get changePassword => 'Parolni oʻzgartirish';
+
+  @override
+  String get currentPassword => 'Joriy parol';
+
+  @override
+  String get newPassword => 'Yangi parol';
+
+  @override
+  String get passwordChanged => 'Parol oʻzgartirildi. Boshqa qurilmalardan chiqildi.';
+
+  @override
+  String get logout => 'Chiqish';
+
+  @override
+  String get logoutConfirm => 'Hisobdan chiqasizmi?';
+
+  @override
+  String get phoneVerified => 'Tasdiqlangan';
+
+  @override
+  String get phoneNotVerified => 'Tasdiqlanmagan';
+
+  @override
+  String get phoneChangeNotice => 'Telefon raqamni oʻzgartirish SMS tasdiqlash qoʻshilgach mumkin boʻladi.';
+
+  @override
+  String get emailChangeNeedsPassword => 'E-mailni oʻzgartirish uchun joriy parolni kiriting.';
+
+  @override
+  String memberSince(String date) {
+    return '$date dan beri mijoz';
+  }
+
+  @override
+  String get avatarCamera => 'Suratga olish';
+
+  @override
+  String get avatarGallery => 'Galereyadan tanlash';
+
+  @override
+  String get avatarRemove => 'Rasmni olib tashlash';
+
+  @override
+  String avatarUploading(String percent) {
+    return 'Yuklanmoqda… $percent%';
+  }
+
+  @override
+  String get avatarFailed => 'Rasm yuklanmadi.';
+
+  @override
+  String get avatarUpdated => 'Rasm yangilandi';
+
+  @override
+  String get avatarRemoved => 'Rasm olib tashlandi';
+
+  @override
+  String get profileSaved => 'Saqlandi';
+
+  @override
+  String get privacyText =>
+      'Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz. Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi. Parolingiz shifrlangan holda saqlanadi, kirish kaliti esa faqat shu qurilmaning himoyalangan xotirasida turadi. Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.';
+
+  @override
+  String version(String version) {
+    return 'Versiya $version';
+  }
+
+  @override
+  String get notificationsEmpty => 'Hozircha bildirishnomalar yoʻq';
+
+  @override
+  String get notificationsHint => 'Buyurtmangiz holati oʻzgarganda shu yerda koʻrasiz.';
+
+  @override
+  String get notifCreated => 'Buyurtma yuborildi';
+
+  @override
+  String notifFinalPriced(String amount) {
+    return 'Yakuniy narx aniqlandi: $amount';
+  }
+
+  @override
+  String get notifConfirmed => 'Siz narxni tasdiqladingiz';
+
+  @override
+  String get notifDeclined => 'Siz narxni rad etdingiz — buyurtma bekor qilindi';
+
+  @override
+  String notifStatus(String status) {
+    return 'Holat: $status';
+  }
+
+  @override
+  String get pushComingLater =>
+      'Push-bildirishnomalar keyingi versiyada qoʻshiladi. Hozircha yangilanishlar ilova ochilganda koʻrinadi.';
+}

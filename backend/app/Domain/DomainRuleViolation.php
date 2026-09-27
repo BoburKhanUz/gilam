@@ -8,6 +8,17 @@ use DomainException;
 
 /**
  * A business rule was violated (e.g. invalid status transition, overpayment).
- * API endpoints (Phase 4+) map it to 422 with this message.
+ * API endpoints map it to 422 with this message and, when set, a stable
+ * machine-readable `code` clients can localize (Phase 8, G5).
  */
-final class DomainRuleViolation extends DomainException {}
+final class DomainRuleViolation extends DomainException
+{
+    public const CUSTOMER_BLOCKED = 'customer_blocked';
+
+    public const FACTORY_NOT_ACCEPTING_ORDERS = 'factory_not_accepting_orders';
+
+    public function __construct(string $message, public readonly ?string $rule = null)
+    {
+        parent::__construct($message);
+    }
+}

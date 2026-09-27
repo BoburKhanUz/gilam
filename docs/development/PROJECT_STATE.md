@@ -11,8 +11,75 @@ Living document. Update after every completed phase / major milestone.
 - Phase 4 — Factory Management: **COMPLETED** (approved)
 - Phase 5 — Customer Management & Customer Order Readiness: **COMPLETED** (approved)
 - Phase 6 — Pricing & Calculation Engine: **COMPLETED** (approved)
-- Phase 7 — Order Management: **COMPLETED** (awaiting approval)
-- Phase 8 — Customer Mobile Application: **NEXT** (not started)
+- Phase 7 — Order Management: **COMPLETED** (approved)
+- Phase 8 — Customer Mobile Application: **COMPLETED** (awaiting approval)
+- Phase 9 — Organization Mobile Application: **NEXT** (not started)
+
+## Phase 8 Checkpoint
+
+```
+PHASE: 8
+STATUS: COMPLETED
+
+BASELINE (before any change): 459 backend tests / 9,548 assertions /
+97 routes / 28 migrations; clean tree at 8b23fed; no client code.
+
+GATE:
+[x] Audit + design: CUSTOMER_MOBILE_APP.md (C1–C8), docs/mobile/*
+[x] Flutter app (mobile-app-customer): auth, home, directory (search,
+    nearby, map), factory profile, 3-step order wizard with live server
+    estimate, order detail + timeline, final-price confirm / decline,
+    cancel where allowed, payment state, history, addresses (map picker),
+    profile, avatar, language, password, activity feed
+[x] Uzbek (Latin) + Russian; UZS and +998 formatting; Asia/Tashkent times
+[x] No business calculation in the client; server decides actions
+[x] Token in secure storage; 401 → sign-out; no secrets or production URL
+[x] flutter analyze / format clean; 68 Flutter tests + live contract test
+[x] Release APK built; web build visually checked (uz + ru)
+[x] Backend: 6 additive gaps (G1–G6) + final_priced history event;
+    468 tests; 14/14 mutants; OpenAPI valid; no migrations
+[x] Docker 7/7 healthy, /up 200, infra:check 5/5
+
+BACKEND ADDITIONS (2 routes; 99 in total):
+- GET factories (browse / search), GET customer/notifications
+- customer order list: payment_state, awaiting_final_confirmation, ?state=
+- customer order detail: customer_actions, factory.phone
+- error `code` for customer_blocked / factory_not_accepting_orders
+- final pricing writes a final_priced history event
+- DemoOrderScenariosSeeder (local only)
+
+TESTS:
+Backend passed: 468 / failed: 0 / assertions: 10,088
+Flutter passed: 68 / failed: 0 (+1 live contract test, passed against the dev API)
+
+KNOWN ISSUES:
+- No Android device/emulator in this environment: permissions dialogs,
+  camera and secure storage are verified by build + tests only.
+- Push notifications, stored read state: Phase 13. In-app payment: D3 /
+  Phase 13. OTP / password reset: D4.
+- Backend messages are English; the app localizes by status / field / code.
+- Public OSM tiles are for development; production needs MAP_TILE_URL.
+- CORS allows any origin in development (framework default): restrict with
+  the web apps (Phase 12/16).
+- Release signing needs android/key.properties (not in the repo).
+
+NEXT PHASE:
+PHASE 9 — ORGANIZATION MOBILE APPLICATION
+```
+
+## Decisions required (raised in Phase 8)
+
+- **Navigation (C3):** addresses under Profile instead of a bottom tab.
+- **Maps (C4):** OSM raster via flutter_map; choose a production tile
+  provider (or MapLibre vector) — `MAP_TILE_URL`.
+- **Notifications (C2):** derived feed now; push + server read state in
+  Phase 13.
+- **Delivery charge:** the app adds the factory's pickup / delivery
+  service line (priced by the server) when a leg is chosen. Confirm, or
+  move this rule into the backend (recommended before more clients).
+- **Messenger contacts:** add Telegram / WhatsApp fields to the factory
+  profile (organization app) if wanted.
+- **Uzbek script:** Latin with ʻ / ʼ; Cyrillic Uzbek not planned.
 
 ## Phase 7 Checkpoint
 

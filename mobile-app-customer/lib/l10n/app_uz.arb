@@ -1,0 +1,419 @@
+{
+  "@@locale": "uz",
+  "appName": "Gilam yuvish",
+  "devBadge": "DEV",
+  "retry": "Qayta urinib koʻrish",
+  "cancel": "Bekor qilish",
+  "save": "Saqlash",
+  "close": "Yopish",
+  "continueAction": "Davom etish",
+  "back": "Orqaga",
+  "done": "Tayyor",
+  "edit": "Tahrirlash",
+  "delete": "Oʻchirish",
+  "yes": "Ha",
+  "no": "Yoʻq",
+  "seeAll": "Barchasi",
+  "requiredField": "Toʻldirish shart.",
+  "money": "{amount} soʻm",
+  "@money": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "perSqm": "{price} / m²",
+  "@perSqm": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "perPiece": "{price} / dona",
+  "@perPiece": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "unitSqm": "m²",
+  "unitPiece": "dona",
+  "unitMetre": "m",
+  "lineFormula": "{quantity} {unit} × {price}",
+  "@lineFormula": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNetwork": "Internet aloqasi mavjud emas.",
+  "errorTimeout": "Server javob bermadi. Qayta urinib koʻring.",
+  "errorServer": "Serverda xatolik. Keyinroq urinib koʻring.",
+  "errorForbidden": "Bu amalga ruxsat yoʻq.",
+  "errorNotFound": "Maʼlumot topilmadi.",
+  "errorValidation": "Maʼlumotlarni tekshiring.",
+  "errorRateLimited": "Juda koʻp urinish. Biroz kuting.",
+  "errorRule": "Amalni bajarib boʻlmadi.",
+  "errorUnknown": "Nimadir xato ketdi.",
+  "errorFactoryUnavailable": "Ushbu xizmat hozircha buyurtma qabul qilmayapti.",
+  "errorCustomerBlocked": "Buyurtma berish hozircha mavjud emas.",
+  "errorDetail": "Tafsilot: {detail}",
+  "@errorDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionExpired": "Sessiya tugadi. Qaytadan kiring.",
+  "accountSuspended": "Hisobingiz bloklangan.",
+  "offlineBanner": "Internet yoʻq — maʼlumotlar yangilanmagan boʻlishi mumkin.",
+  "offlineAction": "Bu amal uchun internet kerak.",
+  "configErrorTitle": "Ilova notoʻgʻri sozlangan",
+  "welcomeTitle": "Gilamlaringizni tozalashning qulay usuli",
+  "welcomeSubtitle": "Yaqin atrofdagi gilam yuvish xizmatlarini toping, narxni oldindan biling va buyurtmani kuzatib boring.",
+  "signIn": "Kirish",
+  "signUp": "Roʻyxatdan oʻtish",
+  "signInTitle": "Hisobingizga kiring",
+  "signUpTitle": "Roʻyxatdan oʻting",
+  "phone": "Telefon raqam",
+  "email": "E-mail",
+  "emailOptional": "E-mail (ixtiyoriy)",
+  "password": "Parol",
+  "passwordConfirm": "Parolni takrorlang",
+  "name": "Ism",
+  "loginWithEmail": "E-mail bilan kirish",
+  "loginWithPhone": "Telefon raqam bilan kirish",
+  "invalidCredentials": "Telefon raqam yoki parol notoʻgʻri.",
+  "phoneHint": "XX XXX XX XX",
+  "unreadLabel": "Yangi",
+  "phoneInvalid": "Raqamni toʻliq kiriting: +998 XX XXX XX XX",
+  "passwordRules": "Kamida 8 ta belgi, harf va raqam.",
+  "passwordsDontMatch": "Parollar mos emas.",
+  "nameRequired": "Ismingizni kiriting.",
+  "emailInvalid": "E-mail notoʻgʻri.",
+  "haveAccount": "Hisobingiz bormi? Kirish",
+  "noAccount": "Hisobingiz yoʻqmi? Roʻyxatdan oʻting",
+  "phoneVerificationLater": "Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.",
+  "navHome": "Bosh sahifa",
+  "navFactories": "Xizmatlar",
+  "navOrders": "Buyurtmalar",
+  "navNotifications": "Bildirishnomalar",
+  "navNotificationsTab": "Xabarlar",
+  "closeWizard": "Buyurtmani yopish",
+  "navProfile": "Profil",
+  "homeGreeting": "Salom, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHeadline": "Gilamlaringizni tozalashning qulay usuli",
+  "placeOrder": "Buyurtma berish",
+  "nearbyServices": "Yaqin atrofdagi xizmatlar",
+  "popularServices": "Xizmatlar",
+  "activeOrder": "Faol buyurtma",
+  "viewOrder": "Buyurtmani koʻrish",
+  "recentOrders": "Oxirgi buyurtmalar",
+  "finalPriceBanner": "{number}: yakuniy narx tayyor — tasdiqlang",
+  "@finalPriceBanner": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "noOrdersYet": "Hali buyurtmalar yoʻq",
+  "noOrdersHint": "Birinchi buyurtmangizni bering — gilamlaringizni oʻzimiz olib ketamiz.",
+  "searchFactories": "Nomi, shahar yoki tuman",
+  "nearby": "Yaqin atrofda",
+  "allFactories": "Barcha xizmatlar",
+  "listView": "Roʻyxat",
+  "mapView": "Xarita",
+  "useMyLocation": "Joylashuvimni aniqlash",
+  "locationDenied": "Joylashuvga ruxsat berilmadi. Roʻyxatdan tanlang.",
+  "locationUnavailable": "Joylashuvni aniqlab boʻlmadi.",
+  "noFactories": "Hech narsa topilmadi",
+  "noFactoriesHint": "Boshqa soʻz bilan qidirib koʻring.",
+  "noNearbyFactories": "Yaqin atrofda xizmat topilmadi.",
+  "openNow": "Hozir ochiq",
+  "closedNow": "Hozir yopiq",
+  "hoursUnknown": "Ish vaqti koʻrsatilmagan",
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupAvailable": "Olib ketish",
+  "deliveryAvailable": "Yetkazib berish",
+  "minimumOrder": "Minimal buyurtma: {amount}",
+  "@minimumOrder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notAcceptingOrders": "Hozircha buyurtma qabul qilmayapti",
+  "services": "Xizmatlar va narxlar",
+  "workingHours": "Ish vaqti",
+  "contacts": "Aloqa",
+  "call": "Qoʻngʻiroq qilish",
+  "dayOff": "Dam olish kuni",
+  "weekday1": "Dushanba",
+  "weekday2": "Seshanba",
+  "weekday3": "Chorshanba",
+  "weekday4": "Payshanba",
+  "weekday5": "Juma",
+  "weekday6": "Shanba",
+  "weekday7": "Yakshanba",
+  "servicesMain": "Tozalash",
+  "servicesExtra": "Qoʻshimcha xizmatlar",
+  "servicesDelivery": "Olib ketish va yetkazib berish",
+  "fulfilmentOffered": "Olib ketish va yetkazib berish",
+  "noServices": "Xizmatlar hali qoʻshilmagan.",
+  "statusPending": "Kutilmoqda",
+  "statusAccepted": "Tasdiqlandi",
+  "statusRejected": "Rad etildi",
+  "statusPickup": "Olib ketilmoqda",
+  "statusReceived": "Korxonada",
+  "statusMeasuring": "Oʻlchanmoqda",
+  "statusWashing": "Yuvilmoqda",
+  "statusDrying": "Quritilmoqda",
+  "statusReady": "Tayyor",
+  "statusDelivering": "Yetkazilmoqda",
+  "statusCompleted": "Yakunlandi",
+  "statusCancelled": "Bekor qilindi",
+  "statusUnknown": "Holat yangilandi",
+  "awaitingConfirmation": "Narx tasdiqlanishi kutilmoqda",
+  "priceConfirmed": "Narx tasdiqlandi",
+  "finalPriced": "Yakuniy narx aniqlandi",
+  "paymentUnpaid": "Toʻlanmagan",
+  "paymentPartial": "Qisman toʻlangan",
+  "paymentPaid": "Toʻlangan",
+  "paymentOverpaid": "Ortiqcha toʻlangan",
+  "paymentTitle": "Toʻlov",
+  "payableTotal": "Toʻlov summasi",
+  "paidAmount": "Toʻlangan",
+  "remainingAmount": "Qolgan",
+  "creditAmount": "Sizga qaytariladi",
+  "paymentNote": "Toʻlov korxonaning oʻzida qabul qilinadi (naqd yoki karta).",
+  "ordersActive": "Faol",
+  "ordersHistory": "Tarix",
+  "noActiveOrders": "Faol buyurtmalar yoʻq",
+  "noClosedOrders": "Yakunlangan buyurtmalar yoʻq",
+  "orderTitle": "Buyurtma {number}",
+  "@orderTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timeline": "Buyurtma holati",
+  "orderItems": "Xizmatlar",
+  "estimatedSize": "Taxminiy: {size}",
+  "@estimatedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "finalSize": "Yakuniy oʻlcham",
+  "subtotalCleaning": "Tozalash",
+  "additionalServices": "Qoʻshimcha xizmatlar",
+  "deliveryCharge": "Olib ketish / yetkazib berish",
+  "discount": "Chegirma",
+  "minimumTopUp": "Minimal buyurtma uchun qoʻshimcha",
+  "minimumOrderLabel": "Minimal buyurtma",
+  "orderValue": "Buyurtma qiymati",
+  "total": "Jami",
+  "estimatedPrice": "Taxminiy narx",
+  "finalPrice": "Yakuniy narx",
+  "difference": "Farq",
+  "estimateNote": "Yakuniy narx oʻlchovdan keyin aniqlanadi.",
+  "pickupAddress": "Olib ketish manzili",
+  "deliveryAddress": "Yetkazib berish manzili",
+  "selfDropoffLabel": "Gilamlarni oʻzingiz olib borasiz va olib ketasiz",
+  "yourNote": "Izohingiz",
+  "cancelOrder": "Buyurtmani bekor qilish",
+  "callFactory": "Korxonaga qoʻngʻiroq",
+  "cancelReason": "Bekor qilish sababi",
+  "reasonHint": "Sababini qisqacha yozing",
+  "reasonTooShort": "Kamida 3 ta belgi yozing.",
+  "cancellationReason": "Sabab: {reason}",
+  "@cancellationReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCancelled": "Buyurtma bekor qilindi",
+  "createdAtLabel": "Yaratilgan: {date}",
+  "@createdAtLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotCancelHint": "Bekor qilish uchun korxonaga qoʻngʻiroq qiling.",
+  "finalPriceReady": "Yakuniy narx tayyor",
+  "finalPriceExplain": "Gilamlaringiz oʻlchandi. Narxni tasdiqlasangiz, yuvish boshlanadi.",
+  "confirmPrice": "Narxni tasdiqlash",
+  "declinePrice": "Rad etish",
+  "confirmPriceQuestion": "Yakuniy narx {amount}. Tasdiqlaysizmi?",
+  "@confirmPriceQuestion": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "declineTitle": "Narxni rad etish",
+  "declineExplain": "Rad etsangiz, buyurtma bekor qilinadi. Gilamlarni qaytarish boʻyicha korxona siz bilan bogʻlanadi.",
+  "priceConfirmedToast": "Narx tasdiqlandi. Yuvish tez orada boshlanadi.",
+  "wizardTitle": "Yangi buyurtma",
+  "stepServices": "Xizmatlar",
+  "stepFulfilment": "Topshirish",
+  "stepReview": "Tasdiqlash",
+  "addService": "Qoʻshish",
+  "length": "Uzunligi",
+  "width": "Eni",
+  "area": "Maydon",
+  "quantity": "Miqdor",
+  "removeLine": "Olib tashlash",
+  "needMainService": "Kamida bitta tozalash xizmatini tanlang.",
+  "sizeInvalid": "Metrda kiriting, masalan 3.60",
+  "quantityInvalid": "Butun son kiriting.",
+  "fulfilmentTitle": "Gilamlarni qanday topshirasiz?",
+  "pickupOption": "Uydan olib ketish",
+  "pickupOptionHint": "Korxona gilamlarni uyingizdan olib ketadi",
+  "deliveryOption": "Uyga yetkazib berish",
+  "deliveryOptionHint": "Tayyor gilamlar uyingizga keltiriladi",
+  "fulfilmentNotOffered": "Bu korxona olib ketish va yetkazib berish xizmatini koʻrsatmaydi — gilamlarni oʻzingiz olib borasiz.",
+  "chooseAddress": "Manzilni tanlang",
+  "addAddress": "Manzil qoʻshish",
+  "deliveryChargeNote": "Korxonaning olib ketish / yetkazish xizmati narxi hisobga qoʻshiladi.",
+  "noteToFactory": "Korxonaga izoh (ixtiyoriy)",
+  "orderPlaced": "Buyurtma yuborildi!",
+  "orderPlacedExplain": "Korxona buyurtmani koʻrib chiqadi. Holatini shu yerda kuzatib borasiz.",
+  "estimateUpdating": "Hisoblanmoqda…",
+  "estimateTitle": "Taxminiy hisob",
+  "estimateUnavailable": "Hozircha hisoblab boʻlmadi.",
+  "estimateEmpty": "Xizmat qoʻshing — narx shu yerda hisoblanadi.",
+  "chooseFactoryFirst": "Avval xizmat koʻrsatuvchi korxonani tanlang.",
+  "addresses": "Manzillar",
+  "addressNew": "Yangi manzil",
+  "addressEdit": "Manzilni tahrirlash",
+  "addressTitle": "Nomi",
+  "titleHome": "Uy",
+  "titleWork": "Ish",
+  "titleOther": "Boshqa",
+  "addressLine": "Manzil",
+  "addressLineHint": "Shahar, tuman, koʻcha, uy",
+  "apartment": "Xonadon",
+  "entrance": "Podʼezd",
+  "floor": "Qavat",
+  "deliveryNotes": "Kuryer uchun izoh",
+  "pickOnMap": "Xaritada belgilang",
+  "mapHint": "Xaritani suring — belgi markazda turadi",
+  "defaultBadge": "Asosiy",
+  "makeDefault": "Asosiy qilish",
+  "deleteAddress": "Manzilni oʻchirish",
+  "deleteAddressConfirm": "Bu manzil oʻchirilsinmi? Avvalgi buyurtmalardagi manzil saqlanib qoladi.",
+  "noAddresses": "Manzillar yoʻq",
+  "noAddressesHint": "Olib ketish yoki yetkazib berish uchun manzil qoʻshing.",
+  "addressSaved": "Manzil saqlandi",
+  "addressDeleted": "Manzil oʻchirildi",
+  "editProfile": "Profilni tahrirlash",
+  "firstName": "Ism",
+  "lastName": "Familiya",
+  "displayName": "Koʻrinadigan ism",
+  "language": "Til",
+  "languageUz": "Oʻzbekcha",
+  "languageRu": "Русский",
+  "privacy": "Maxfiylik",
+  "account": "Hisob",
+  "changePassword": "Parolni oʻzgartirish",
+  "currentPassword": "Joriy parol",
+  "newPassword": "Yangi parol",
+  "passwordChanged": "Parol oʻzgartirildi. Boshqa qurilmalardan chiqildi.",
+  "logout": "Chiqish",
+  "logoutConfirm": "Hisobdan chiqasizmi?",
+  "phoneVerified": "Tasdiqlangan",
+  "phoneNotVerified": "Tasdiqlanmagan",
+  "phoneChangeNotice": "Telefon raqamni oʻzgartirish SMS tasdiqlash qoʻshilgach mumkin boʻladi.",
+  "emailChangeNeedsPassword": "E-mailni oʻzgartirish uchun joriy parolni kiriting.",
+  "memberSince": "{date} dan beri mijoz",
+  "@memberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "avatarCamera": "Suratga olish",
+  "avatarGallery": "Galereyadan tanlash",
+  "avatarRemove": "Rasmni olib tashlash",
+  "avatarUploading": "Yuklanmoqda… {percent}%",
+  "@avatarUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "avatarFailed": "Rasm yuklanmadi.",
+  "avatarUpdated": "Rasm yangilandi",
+  "avatarRemoved": "Rasm olib tashlandi",
+  "profileSaved": "Saqlandi",
+  "privacyText": "Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz. Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi. Parolingiz shifrlangan holda saqlanadi, kirish kaliti esa faqat shu qurilmaning himoyalangan xotirasida turadi. Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.",
+  "version": "Versiya {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsEmpty": "Hozircha bildirishnomalar yoʻq",
+  "notificationsHint": "Buyurtmangiz holati oʻzgarganda shu yerda koʻrasiz.",
+  "notifCreated": "Buyurtma yuborildi",
+  "notifFinalPriced": "Yakuniy narx aniqlandi: {amount}",
+  "@notifFinalPriced": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifConfirmed": "Siz narxni tasdiqladingiz",
+  "notifDeclined": "Siz narxni rad etdingiz — buyurtma bekor qilindi",
+  "notifStatus": "Holat: {status}",
+  "@notifStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "pushComingLater": "Push-bildirishnomalar keyingi versiyada qoʻshiladi. Hozircha yangilanishlar ilova ochilganda koʻrinadi."
+}

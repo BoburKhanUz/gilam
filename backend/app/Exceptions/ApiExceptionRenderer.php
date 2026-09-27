@@ -28,7 +28,7 @@ final class ApiExceptionRenderer
         }
 
         if ($e instanceof DomainRuleViolation) {
-            return ApiResponse::error($e->getMessage(), 422);
+            return ApiResponse::error($e->getMessage(), 422, extra: $e->rule === null ? [] : ['code' => $e->rule]);
         }
 
         if ($e instanceof ValidationException) {

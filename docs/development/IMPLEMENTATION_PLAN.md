@@ -212,13 +212,29 @@ Delivered:
 - Deferred: item photo upload (not in the Phase 7 instructions; `media`
   already supports order items), refunds (Phase 10).
 
-## PHASE 8 — Customer Mobile Application (Flutter)
+## PHASE 8 — Customer Mobile Application (Flutter) — STATUS: COMPLETED
 
-Tasks: connect all customer-facing screens (§50 of the prompt) to the now-
-stable Phase 2–7 APIs. No fake/static data once the corresponding endpoint
-exists.
-Verify: full customer journey (register → find factory → estimate → order →
-track → pay → review) works against real API + real database.
+Design: `docs/architecture/CUSTOMER_MOBILE_APP.md` (contradictions C1–C8
+resolved; e.g. "pay → review" of the original plan: payment state only,
+no reviews — gateways are Phase 13, reviews have no backend). Guides:
+`docs/mobile/`. Delivered:
+- `mobile-app-customer/`: Flutter 3.47, Riverpod 3, go_router, dio; Uzbek
+  (Latin) + Russian; UZS and +998 formatting; Material 3 design system.
+- Screens: splash, welcome, login, register; home; factory directory
+  (search, nearby, map) and profile; orders (active / history), order
+  detail with timeline, final-price confirmation / decline, cancellation;
+  3-step order wizard with the live server estimate; addresses with a map
+  picker; profile, avatar, language, password, privacy; activity feed.
+- Minimal backend additions G1–G6 (factory browse/search, order-list
+  payment state + open/closed filter, `customer_actions`, notifications
+  feed, error codes, factory phone on orders) + `final_priced` history
+  event + local demo order scenarios. No new migrations.
+- Tests: 68 Flutter (unit, widget, full-app journeys on real API
+  fixtures) + a live contract test; 9 new backend tests; 14/14 backend
+  mutants. Release APK built.
+- Deferred with reasons: push and stored notifications (Phase 13), in-app
+  payment (D3 / Phase 13), OTP and password reset (D4), reviews,
+  Telegram / WhatsApp contacts, crop editor.
 
 ## PHASE 9 — Organization Mobile Application (Flutter)
 

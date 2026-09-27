@@ -206,6 +206,59 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /factories:
+    get:
+      operationId: listFactories
+      tags:
+      - Directory
+      summary: Browse and search active factories (no coordinates needed)
+      description: Public (no login). Only active, non-deleted factories with coordinates, ordered by name. `search` matches display name, city or district (case-insensitive; `%` and `_` are literal); `city` filters by city. For customers who do not share their location (Phase 8).
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Search'
+      - name: city
+        in: query
+        required: false
+        description: City (case-insensitive exact match)
+        schema:
+          type: string
+          maxLength: 100
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of factories
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/PublicFactory'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /factories/nearby:
     get:
       operationId: listNearbyFactories
@@ -2425,8 +2478,17 @@ paths:
       tags:
       - Customer
       summary: Own order history across factories, newest first
-      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Read-only. Orders placed through any factory record linked to the account; never the factory''s internal note. Placing and managing orders: placeOwnOrder, getOwnOrder, cancelOwnOrder, confirmOwnFinalPrice.'
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Read-only. Orders placed through any factory record linked to the account; never the factory''s internal note. Placing and managing orders: placeOwnOrder, getOwnOrder, cancelOwnOrder, confirmOwnFinalPrice. `state=open` = not completed / cancelled / rejected; `state=closed` = those three.'
       parameters:
+      - name: state
+        in: query
+        required: false
+        description: open (in progress) or closed (completed, cancelled, rejected)
+        schema:
+          type: string
+          enum:
+          - open
+          - closed
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
@@ -2760,6 +2822,48 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /customer/notifications:
+    get:
+      operationId: listOwnNotifications
+      tags:
+      - Customer
+      summary: Activity feed of my orders, newest first
+      description: 'CUSTOMER only. Derived from the status history of the customer''s own orders (walk-in orders not linked to the account are excluded): creation, every status change, `final_priced` (the final price is ready), `final_price_confirmed`, `final_price_declined`. No actors; `reason` only for cancelled / rejected. Read-only: push delivery and stored read state arrive in Phase 13.'
+      parameters:
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/CustomerNotification'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /customer/orders/{order}/calculation:
     get:
       operationId: getOwnOrderCalculation
@@ -3925,6 +4029,10 @@ components:
           additionalProperties:
             type: array
             items: { type: string }
+        code:
+          type: string
+          enum: [customer_blocked, factory_not_accepting_orders]
+          description: Present only on business-rule refusals a client must explain specifically (Phase 8).
     User:
       type: object
       required: [id, name, phone, email, role, status, phone_verified_at, email_verified_at, created_at]
@@ -5259,6 +5367,17 @@ components:
         credit_amount:
           type: integer
           description: 'Owed back to the customer: max(paid − payable, 0)'
+        payment_state:
+          type: string
+          enum:
+          - unpaid
+          - partially_paid
+          - paid
+          - overpaid
+          description: Derived by the server (a cancelled / rejected order owes nothing)
+        awaiting_final_confirmation:
+          type: boolean
+          description: Finally priced and waiting for the customer to confirm or decline
         customer_note:
           type:
           - string
@@ -5795,6 +5914,9 @@ components:
               type: integer
             display_name:
               type: string
+            phone:
+              type: string
+              description: The factory's public phone (to call about this order)
         customer:
           type: object
           description: Staff view only
@@ -5988,6 +6110,17 @@ components:
           format: date-time
         awaiting_final_confirmation:
           type: boolean
+        customer_actions:
+          type: object
+          description: Customer view only — what the signed-in customer may do now, decided by the server's workflow rules
+          properties:
+            can_cancel:
+              type: boolean
+            cancel_declines_final_price:
+              type: boolean
+              description: Cancelling now means declining the final price
+            can_confirm_final:
+              type: boolean
         payment:
           type: object
           properties:
@@ -6494,3 +6627,62 @@ components:
           - string
           - 'null'
           maxLength: 500
+    CustomerNotification:
+      type: object
+      properties:
+        id:
+          type: integer
+        event:
+          type: string
+          enum:
+          - created
+          - status_changed
+          - final_priced
+          - final_price_confirmed
+          - final_price_declined
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+        previous_status:
+          type:
+          - string
+          - 'null'
+        reason:
+          type:
+          - string
+          - 'null'
+          description: Only for cancelled / rejected
+        final_total:
+          type:
+          - integer
+          - 'null'
+          description: Whole UZS; only on final-price events
+        order:
+          type: object
+          properties:
+            id:
+              type: integer
+            order_number:
+              type: string
+            factory:
+              type: object
+              properties:
+                id:
+                  type: integer
+                display_name:
+                  type: string
+        created_at:
+          type: string
+          format: date-time

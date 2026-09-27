@@ -1,0 +1,12 @@
+{
+ "success": false,
+ "message": "The given data was invalid.",
+ "errors": {
+  "total": [
+   "The total is calculated by the server and cannot be sent."
+  ],
+  "items.0.length": [
+   "The items.0.length must be a positive decimal (sides ≤ 2 decimals, quantity ≤ 4)."
+  ]
+ }
+}

@@ -147,6 +147,12 @@ Conventions:
   `UpdateOrderDetails`, `UpdateItemEstimate`, `RemoveOrderItem`; order
   history is append-only in PostgreSQL. Staff and customer views of an
   order are separate allow-lists (`OrderDetailResource`).
+- Phase 8 adds the first client, `mobile-app-customer/` (Flutter,
+  Riverpod, go_router, dio): a pure API client — it formats what the API
+  returns and asks the API what the customer may do (`customer_actions`).
+  Client layout: `lib/core` (config, network, storage, l10n, routing,
+  theme), `lib/features/<feature>/{data,application,presentation}`,
+  `lib/shared`. See CUSTOMER_MOBILE_APP.md and `docs/mobile/`.
 
 ## 6. API Conventions
 
@@ -301,9 +307,10 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–7 are complete (see `docs/development/PROJECT_STATE.md`).
+Phases 1–8 are complete (see `docs/development/PROJECT_STATE.md`).
 Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
 [`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6),
-[`ORDER_MANAGEMENT.md`](ORDER_MANAGEMENT.md) (7). Next: Phase 8 — Customer
-Mobile Application, on the stable Phase 2–7 APIs.
+[`ORDER_MANAGEMENT.md`](ORDER_MANAGEMENT.md) (7),
+[`CUSTOMER_MOBILE_APP.md`](CUSTOMER_MOBILE_APP.md) (8, with `docs/mobile/`).
+Next: Phase 9 — Organization Mobile Application.

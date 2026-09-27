@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Orders\OrderWorkflow;
 use App\Enums\OrderPaymentState;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class OrderDetailResource extends JsonResource
             'order_number' => $this->order_number,
             'status' => $this->status->value,
             'source' => $this->source->value,
-            'factory' => ['id' => $this->factory->id, 'display_name' => $this->factory->display_name],
+            'factory' => ['id' => $this->factory->id, 'display_name' => $this->factory->display_name, 'phone' => $this->factory->phone],
             'customer' => $this->when($this->forStaff, fn () => [
                 'id' => $this->factoryCustomer->id,
                 'name' => $this->factoryCustomer->name,
@@ -57,7 +58,12 @@ class OrderDetailResource extends JsonResource
             'difference' => $this->final_total === null ? null : $this->final_total - $this->estimated_total,
             'final_priced_at' => $this->final_priced_at?->toIso8601String(),
             'final_confirmed_at' => $this->final_confirmed_at?->toIso8601String(),
-            'awaiting_final_confirmation' => $this->isFinallyPriced() && ! $this->isFinalConfirmed() && $this->status->value === 'measuring',
+            'awaiting_final_confirmation' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
+            'customer_actions' => $this->when(! $this->forStaff, fn () => [
+                'can_cancel' => OrderWorkflow::customerMayCancel($this->resource),
+                'cancel_declines_final_price' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
+                'can_confirm_final' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
+            ]),
             'payment' => [
                 'payable_total' => $this->payableTotal(),
                 'paid_amount' => $this->paid_amount,

@@ -76,7 +76,7 @@ class StaffOrderWorkflowTest extends TestCase
         $this->assertSame([], $done['allowed_transitions']);
 
         $history = OrderStatusHistory::withoutGlobalScopes()->where('order_id', $order->id)->orderBy('id')->get();
-        $this->assertSame(['pending', 'accepted', 'received', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering', 'completed'],
+        $this->assertSame(['pending', 'accepted', 'received', 'measuring', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering', 'completed'],
             $history->map(fn ($h) => $h->to_status->value)->all());
         $this->assertTrue($history->every(fn ($h) => $h->factory_id === $f->id));
 

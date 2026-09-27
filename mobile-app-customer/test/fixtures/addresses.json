@@ -1,0 +1,22 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "addresses": [
+   {
+    "id": 1,
+    "title": "Home",
+    "address_line": "Tashkent, Yunusobod 4, house 12",
+    "apartment": "34",
+    "entrance": "2",
+    "floor": "5",
+    "latitude": 41.366,
+    "longitude": 69.289,
+    "delivery_notes": null,
+    "is_default": true,
+    "created_at": "2026-09-27T06:31:09+00:00",
+    "updated_at": "2026-09-27T06:31:09+00:00"
+   }
+  ]
+ }
+}

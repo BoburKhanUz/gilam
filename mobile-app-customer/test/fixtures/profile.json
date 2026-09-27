@@ -1,0 +1,23 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "profile": {
+   "name": "Demo Customer",
+   "first_name": null,
+   "last_name": null,
+   "phone": "+998900000021",
+   "email": "customer@demo.local",
+   "verification": {
+    "phone_verified": false,
+    "phone_verified_at": null,
+    "email_verified": false,
+    "email_verified_at": null
+   },
+   "preferred_locale": "uz",
+   "avatar_url": null,
+   "status": "active",
+   "member_since": "2026-09-27T06:31:09+00:00"
+  }
+ }
+}

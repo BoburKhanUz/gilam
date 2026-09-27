@@ -1,0 +1,165 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "items": [
+   {
+    "id": 2,
+    "display_name": "Phase 4 Smoke Wash",
+    "description": null,
+    "logo_url": null,
+    "phone": "+998715550044",
+    "secondary_phone": null,
+    "email": null,
+    "address_line": null,
+    "city": "Tashkent",
+    "district": null,
+    "latitude": 41.32,
+    "longitude": 69.28,
+    "accepts_orders": true,
+    "accepts_pickup": false,
+    "accepts_delivery": false,
+    "minimum_order_amount": 0,
+    "open_now": false,
+    "working_hours": [
+     {
+      "day_of_week": 1,
+      "opens_at": "08:00",
+      "closes_at": "20:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 2,
+      "opens_at": "08:00",
+      "closes_at": "20:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 3,
+      "opens_at": "08:00",
+      "closes_at": "20:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 4,
+      "opens_at": "08:00",
+      "closes_at": "20:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 5,
+      "opens_at": "08:00",
+      "closes_at": "20:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 6,
+      "opens_at": "09:00",
+      "closes_at": "18:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 7,
+      "opens_at": null,
+      "closes_at": null,
+      "is_closed": true
+     }
+    ],
+    "rating": null
+   },
+   {
+    "id": 3,
+    "display_name": "Phase 5 Smoke Wash",
+    "description": null,
+    "logo_url": null,
+    "phone": "+998715550055",
+    "secondary_phone": null,
+    "email": null,
+    "address_line": null,
+    "city": null,
+    "district": null,
+    "latitude": 41.3,
+    "longitude": 69.25,
+    "accepts_orders": true,
+    "accepts_pickup": false,
+    "accepts_delivery": true,
+    "minimum_order_amount": 100000,
+    "open_now": null,
+    "working_hours": [],
+    "rating": null
+   },
+   {
+    "id": 1,
+    "display_name": "Toza Gilam",
+    "description": "Demo carpet-washing factory.",
+    "logo_url": null,
+    "phone": "+998712000001",
+    "secondary_phone": null,
+    "email": "info@toza-gilam.demo",
+    "address_line": "Tashkent, Chilonzor 7",
+    "city": null,
+    "district": null,
+    "latitude": 41.285,
+    "longitude": 69.203,
+    "accepts_orders": true,
+    "accepts_pickup": true,
+    "accepts_delivery": true,
+    "minimum_order_amount": 50000,
+    "open_now": false,
+    "working_hours": [
+     {
+      "day_of_week": 1,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 2,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 3,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 4,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 5,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 6,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": false
+     },
+     {
+      "day_of_week": 7,
+      "opens_at": "09:00",
+      "closes_at": "19:00",
+      "is_closed": true
+     }
+    ],
+    "rating": null
+   }
+  ]
+ },
+ "meta": {
+  "pagination": {
+   "current_page": 1,
+   "per_page": 5,
+   "total": 3,
+   "last_page": 1
+  }
+ }
+}

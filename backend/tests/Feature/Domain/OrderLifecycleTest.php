@@ -45,16 +45,17 @@ class OrderLifecycleTest extends TestCase
         $this->move($order, OrderStatus::WASHING, OrderStatus::DRYING, OrderStatus::READY, OrderStatus::DELIVERING, OrderStatus::COMPLETED);
 
         $history = $order->statusHistory()->get();
-        // The final-price confirmation (Phase 7) is recorded as a measuring → measuring event.
+        // Final pricing (Phase 8 feed) and the final-price confirmation (Phase 7) are measuring → measuring events.
         $this->assertSame(
-            [null, 'pending', 'accepted', 'pickup', 'received', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering'],
+            [null, 'pending', 'accepted', 'pickup', 'received', 'measuring', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering'],
             $history->map(fn ($h) => $h->from_status?->value)->all(),
         );
         $this->assertSame(
-            ['pending', 'accepted', 'pickup', 'received', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering', 'completed'],
+            ['pending', 'accepted', 'pickup', 'received', 'measuring', 'measuring', 'measuring', 'washing', 'drying', 'ready', 'delivering', 'completed'],
             $history->map(fn ($h) => $h->to_status->value)->all(),
         );
-        $this->assertSame('final_price_confirmed', $history[5]->metadata['event']);
+        $this->assertSame(['final_priced', 'final_price_confirmed'], [$history[5]->metadata['event'], $history[6]->metadata['event']]);
+        $this->assertSame($order->fresh()->final_total, $history[5]->metadata['final_total']);
         $this->assertTrue($history->skip(1)->every(fn ($h) => $h->changed_by === $factory->owner_id && $h->created_at !== null));
         $this->assertSame(OrderStatus::COMPLETED, $order->fresh()->status);
         $this->assertNotNull($order->fresh()->completed_at);

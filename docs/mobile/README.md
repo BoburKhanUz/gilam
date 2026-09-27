@@ -1,0 +1,116 @@
+# Customer mobile app (`mobile-app-customer/`)
+
+Flutter client of the Laravel API for customers in Uzbekistan (Phase 8).
+Design and decisions: [`../architecture/CUSTOMER_MOBILE_APP.md`](../architecture/CUSTOMER_MOBILE_APP.md).
+Also: [UX_FLOW](UX_FLOW.md) · [API_INTEGRATION](API_INTEGRATION.md) ·
+[LOCALIZATION](LOCALIZATION.md) · [TESTING](TESTING.md).
+
+The app never computes money, statuses or permissions: it shows what the
+API returns and sends only what the API accepts.
+
+## Screens (development API, demo data)
+
+| Home | Factory | Wizard + live estimate | Final price |
+|---|---|---|---|
+| ![](screenshots/03-home.png) | ![](screenshots/05-factory.png) | ![](screenshots/13-wizard-estimate.png) | ![](screenshots/07-final-price.png) |
+| **Payment / credit** | **Activity feed** | **Final price (ru)** | **Home (ru)** |
+| ![](screenshots/11-overpaid-payment.png) | ![](screenshots/15-notifications.png) | ![](screenshots/19-final-price-ru.png) | ![](screenshots/20-home-ru.png) |
+
+## Toolchain
+
+| | Version |
+|---|---|
+| Flutter | 3.47 (stable), Dart 3.13 |
+| Android | compile/target SDK from Flutter (36), min SDK from Flutter; JDK 17+ |
+| iOS | architecture-ready (permissions and localizations in `Info.plist`); not built in CI yet |
+
+## Run against the local stack
+
+1. Start the backend (`docker compose up -d` in the repository root) with
+   demo data: `php artisan db:seed --class=DemoDataSeeder` (local only;
+   needs `DEMO_USER_PASSWORD` in the environment — the password is never
+   written in docs or code). `DemoOrderScenariosSeeder` adds orders in the
+   states the app shows (awaiting final-price confirmation, washing +
+   partially paid, ready + overpaid).
+2. `cd mobile-app-customer && flutter pub get`
+3. Android emulator: `flutter run` (development default API:
+   `http://10.0.2.2:8080/api/v1`). Physical phone on the same Wi-Fi:
+   `flutter run --dart-define=API_BASE_URL=http://<your-LAN-IP>:8080/api/v1`
+   (nginx listens on all interfaces in development). Web:
+   `flutter run -d chrome` (default `http://localhost:8080/api/v1`).
+4. Sign in as the demo customer (`customer@demo.local` or `+998 90 000 00 21`).
+
+## Configuration (`--dart-define`, never secrets)
+
+| Key | development | staging / production |
+|---|---|---|
+| `APP_ENV` | `development` (default) — shows a DEV banner, debug analytics log | `staging` / `production` |
+| `API_BASE_URL` | defaults to the local stack | **required**, must be `https://…/api/v1` |
+| `MAP_TILE_URL` | public OpenStreetMap tiles | **required** — a tile provider allowed for production traffic (`{z}/{x}/{y}`) |
+
+An invalid configuration shows a "misconfigured" screen instead of starting.
+No production URL exists in the source.
+
+## Builds
+
+```bash
+flutter build apk --debug                                   # development (local stack)
+flutter build apk --release \
+  --dart-define=APP_ENV=production \
+  --dart-define=API_BASE_URL=https://<api-host>/api/v1 \
+  --dart-define=MAP_TILE_URL=https://<tiles-host>/{z}/{x}/{y}.png
+```
+
+Release builds are HTTPS-only (`usesCleartextTraffic="false"`); cleartext is
+enabled only in the debug/profile manifests for the local stack.
+
+**Signing:** create `android/key.properties` (git-ignored):
+
+```properties
+storeFile=/secure/path/upload-keystore.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+Without it, release builds are signed with the debug key and must not be
+published. Application id: `uz.carpetplatform.customer`.
+
+## Structure
+
+```
+lib/
+├── core/         config, errors, network (ApiClient), storage, localization,
+│                 routing (go_router), theme, utils (money, phone, time), analytics
+├── features/     auth · home · factories · estimates · orders · addresses ·
+│   └── <feature>/{data (DTOs + repositories), application (providers), presentation}
+├── shared/       widgets (state views, badges, form fields, map), models (json, paged)
+├── l10n/         app_uz.arb (template), app_ru.arb + generated localizations
+├── app.dart      MaterialApp.router
+└── main.dart     configuration, ProviderScope
+```
+
+## State management: Riverpod 3 (no code generation)
+
+Chosen after the audit (no existing Flutter code or conventions): providers
+give dependency injection and `AsyncValue` (loading / error / data) per
+screen, are overridden in tests without mocks frameworks, and avoid global
+mutable singletons. Automatic retry is off (errors surface immediately with
+a retry button). Screen data providers are `autoDispose`; the session is the
+only long-lived state.
+
+## Dependencies (each justified)
+
+`flutter_riverpod` (state/DI), `go_router` (navigation, deep links, auth
+redirect), `dio` (interceptors, timeouts, upload progress),
+`flutter_secure_storage` (token in Keystore/Keychain), `shared_preferences`
+(read-only cache, language, notification marker), `intl` (dates),
+`url_launcher` (call a factory), `image_picker` (avatar), `geolocator`
+("use my location"), `flutter_map` + `latlong2` (OpenStreetMap, D6 — no
+API key). No analytics, crash-reporting, payment or push SDK yet.
+
+## Demo mode
+
+Demo = the development build against the development backend seeded with
+the demo data above; nothing fake is compiled into the app. Staging and
+production builds show no DEV banner and never contain demo data.

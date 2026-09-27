@@ -1,0 +1,17 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "user": {
+   "id": 7,
+   "name": "Demo Customer",
+   "phone": "+998900000021",
+   "email": "customer@demo.local",
+   "role": "customer",
+   "status": "active",
+   "phone_verified_at": null,
+   "email_verified_at": null,
+   "created_at": "2026-09-27T06:31:09+00:00"
+  }
+ }
+}

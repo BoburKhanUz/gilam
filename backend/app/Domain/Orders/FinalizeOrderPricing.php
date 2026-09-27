@@ -12,6 +12,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PricingUnit;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderStatusHistory;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -55,6 +56,11 @@ final class FinalizeOrderPricing
                 'final_priced_by' => $by->id,
             ])->save();
             $order->refresh();
+
+            // Not a status change, but the moment the customer must act (Phase 8 feed, CUSTOMER_MOBILE_APP.md §15).
+            OrderStatusHistory::record($order, $order->status, $order->status, $by, null, [
+                'event' => 'final_priced', 'estimated_total' => $order->estimated_total, 'final_total' => $order->final_total,
+            ]);
 
             app(AuditLogger::class)->record($by, AuditAction::ORDER_FINAL_PRICED, $order, [
                 'estimated_total' => $order->estimated_total,

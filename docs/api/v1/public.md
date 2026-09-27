@@ -12,6 +12,21 @@ flags, minimum order, active services with current prices, `rating: null`.
 Never: legal name, owner, employees, finances, permissions, audit log,
 subscription (tested).
 
+## GET /api/v1/factories
+
+Browse and search without coordinates (Phase 8, for customers who do not
+share their location). Active factories with coordinates, ordered by name,
+paginated (`data.items` + `meta.pagination`).
+
+| Query | Rules |
+|---|---|
+| `search` | optional, ≤ 100 — display name, city or district, case-insensitive; `%` / `_` are literal |
+| `city` | optional, ≤ 100 — city, case-insensitive exact match |
+| `per_page`, `page` | 1–100 (default 20), ≥ 1 |
+
+Items: the same public fields as below (without `services` and
+`distance_km`). **Errors:** 422 (invalid paging / too long filters), 429.
+
 ## GET /api/v1/factories/nearby
 
 Factories within `radius_km` of a point, nearest first.
