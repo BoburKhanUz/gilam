@@ -7,13 +7,12 @@ logic, pricing, and financial calculations.
 
 ## Status
 
-Greenfield project. Phase 0 (Repository Audit & Architecture) and Phase 1
-(Infrastructure & Docker) are complete — see
-`docs/development/PROJECT_STATE.md` for current phase and
-`docs/development/IMPLEMENTATION_PLAN.md` for the full phase-by-phase plan.
-Phase 2 (Backend Foundation: auth, roles, policies) is next; no application
-business logic exists yet — the backend is currently the stock Laravel 12
-skeleton wired to Postgres/Redis/MinIO.
+Phases 0–2 are complete: architecture, Docker infrastructure, and the API
+foundation (Sanctum authentication, roles, permissions, tenant-context
+foundation, response/error conventions, rate limiting, security logging).
+Phase 3 (Database & Domain Model) is next — no business domain (factories,
+orders, pricing, ...) exists yet. See `docs/development/PROJECT_STATE.md` and
+`docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout
 
@@ -25,20 +24,23 @@ carpet-platform/ (this repo)
 ├── mobile-app-customer/        # Flutter customer app
 ├── mobile-app-organization/    # Flutter owner/employee app
 └── docs/
-    ├── architecture/           # MASTER_ARCHITECTURE.md
+    ├── architecture/           # MASTER_ARCHITECTURE.md, AUTHENTICATION.md
     ├── business/                # BUSINESS_RULES.md
     ├── database/                 # DATABASE_DESIGN.md
-    ├── api/                       # OpenAPI/endpoint docs (added per phase)
+    ├── api/                       # README.md (conventions), openapi.yaml, v1/*.md
     └── development/                # IMPLEMENTATION_PLAN.md, PROJECT_STATE.md
 ```
 
 ## Where to Start Reading
 
 1. `docs/architecture/MASTER_ARCHITECTURE.md` — system design, tech stack,
-   multi-tenancy model, open decisions requiring confirmation.
+   multi-tenancy model, official decisions D1–D7.
+   `docs/architecture/AUTHENTICATION.md` — users, roles, permissions,
+   tenant context.
 2. `docs/business/BUSINESS_RULES.md` — pricing, money handling, order
    lifecycle, subscription rules.
-3. `docs/database/DATABASE_DESIGN.md` — proposed schema.
+3. `docs/database/DATABASE_DESIGN.md` — schema (implemented + planned).
+   `docs/api/README.md` — API conventions; `docs/api/openapi.yaml` — contract.
 4. `docs/development/IMPLEMENTATION_PLAN.md` — phase-by-phase plan and gates.
 5. `docs/development/PROJECT_STATE.md` — current status, checkpoints,
    pending decisions.
@@ -55,10 +57,10 @@ Prerequisites: Docker Engine + Docker Compose v2.
    Edit `.env` (repo root) and set real values for `POSTGRES_PASSWORD` and
    `MINIO_ROOT_PASSWORD` at minimum. On Linux, set `HOST_UID` / `HOST_GID`
    to the output of `id -u` / `id -g` so the containers can write to
-   `backend/storage` and `backend/bootstrap/cache`. Leave
-   `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` blank until Phase 3, when
-   you'll set them before running the database seeder — see decision D7 in
-   `docs/architecture/MASTER_ARCHITECTURE.md`.
+   `backend/storage` and `backend/bootstrap/cache`. To get an initial Super
+   Admin, set `SUPER_ADMIN_EMAIL` and a strong `SUPER_ADMIN_PASSWORD` (12+
+   characters, upper/lower case, numbers, symbols) before step 4, and remove
+   the password from `.env` afterwards — see decision D7.
 
 2. **Install PHP dependencies and generate the app key** (one-time, or after
    `composer.json` changes). This runs against `backend/` using your host's
@@ -83,10 +85,19 @@ Prerequisites: Docker Engine + Docker Compose v2.
    (S3-compatible storage; creates the app's private bucket on first start),
    `queue` (queue worker), and `scheduler` (`php artisan schedule:work`).
 
-4. **Run database migrations:**
+4. **Create the database schema and seed catalogs (+ Super Admin):**
    ```bash
-   docker compose exec app php artisan migrate
+   docker compose exec app php artisan migrate --seed
    ```
+   Seeding is idempotent: it syncs the roles/permissions catalogs and creates
+   the Super Admin only if that email doesn't exist yet (an existing account
+   is never modified). Without `SUPER_ADMIN_EMAIL` the Super Admin step is
+   skipped with a warning.
+
+   *Upgrading a Phase 1 database:* Phase 2 reshaped the stock `users`
+   migration (announced in Phase 1, before any shared database existed), so
+   run `docker compose exec app php artisan migrate:fresh --seed` once. From
+   Phase 2 on, migrations are append-only.
 
 5. **Verify:**
    - Container health: `docker compose ps` — every service should be

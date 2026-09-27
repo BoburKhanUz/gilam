@@ -1,0 +1,336 @@
+openapi: 3.1.0
+info:
+  title: Carpet Platform API
+  version: 1.0.0
+  description: |
+    REST API for the Carpet Platform (Customer app, Organization app, Super Admin web).
+    Conventions (envelope, errors, auth, rate limits): docs/api/README.md.
+    Every route under /api/v1 must be documented here — enforced by
+    backend/tests/Feature/Docs/ApiDocumentationTest.php.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local Docker development
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+    description: Registration (customers only), login, logout, profile, password change.
+  - name: Admin
+    description: SUPER_ADMIN platform endpoints.
+  - name: Organization
+    description: FACTORY_OWNER / EMPLOYEE endpoints, scoped to the caller's own factory.
+
+paths:
+  /auth/register:
+    post:
+      operationId: register
+      tags: [Auth]
+      summary: Register a customer account
+      description: |
+        Public. Always creates a CUSTOMER. Sending any privileged field
+        (role, status, permissions, factory_id, owner_id, employee_id,
+        is_admin) is rejected with 422.
+      security: []
+      x-rate-limit: 5/minute and 30/hour per IP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            example:
+              name: Aziz Karimov
+              phone: "+998 90 111 22 33"
+              email: aziz@example.com
+              password: secret123
+              password_confirmation: secret123
+              device_name: iPhone 15
+      responses:
+        '201':
+          description: Registered and signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSuccess' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [Auth]
+      summary: Log in with phone or email
+      security: []
+      x-rate-limit: 5/minute per account+IP, 30/minute per IP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { login: "+998901112233", password: secret123, device_name: Pixel 8 }
+      responses:
+        '200':
+          description: Signed in; a new token for this device
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSuccess' }
+        '401':
+          description: Invalid credentials (unknown account and wrong password are indistinguishable)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: Invalid credentials., errors: {} }
+        '403':
+          description: Account suspended (only after a correct password)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: Your account is suspended., errors: {} }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Revoke the current token (other devices stay signed in)
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptySuccess' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [Auth]
+      summary: The authenticated user's own profile
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [user]
+                        properties:
+                          user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [Auth]
+      summary: Change password; signs out all other devices
+      x-rate-limit: 5/minute per user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '200':
+          description: Password changed; every other token revoked, this one stays valid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptySuccess' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/permissions:
+    get:
+      operationId: listPermissions
+      tags: [Admin]
+      summary: Permission catalog
+      description: SUPER_ADMIN only.
+      responses:
+        '200':
+          description: All factory-scoped permissions
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [permissions]
+                        properties:
+                          permissions:
+                            type: array
+                            items: { $ref: '#/components/schemas/PermissionDefinition' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /organization/context:
+    get:
+      operationId: getOrganizationContext
+      tags: [Organization]
+      summary: The factory the user acts for, and their effective permissions
+      description: |
+        FACTORY_OWNER / EMPLOYEE only. The factory is resolved server-side from
+        the user's membership; any factory id sent by the client is ignored.
+        Permissions are UI hints — every endpoint enforces them itself.
+        Until the Factory domain exists (Phase 3) no user has a membership,
+        so this returns 403 for everyone.
+      responses:
+        '200':
+          description: Tenant context
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OrganizationContext' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Sanctum personal access token from /auth/login or /auth/register.
+
+  responses:
+    Unauthenticated:
+      description: Missing, invalid or expired token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, message: Unauthenticated., errors: {} }
+    Forbidden:
+      description: Authenticated but not allowed (wrong role, missing permission, suspended account, no factory membership)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, message: This action is unauthorized., errors: {} }
+    ValidationError:
+      description: Invalid input; errors keyed by field
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            message: The given data was invalid.
+            errors: { phone: ["The phone has already been taken."] }
+    TooManyRequests:
+      description: Rate limit exceeded; see the Retry-After header
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds until the limit resets
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, message: Too many requests. Please try again later., errors: {} }
+
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [success, message, data]
+      properties:
+        success: { type: boolean, const: true }
+        message: { type: string }
+        data: { type: object }
+    EmptySuccess:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+      example: { success: true, message: Logged out., data: {} }
+    Error:
+      type: object
+      required: [success, message, errors]
+      properties:
+        success: { type: boolean, const: false }
+        message: { type: string }
+        errors:
+          type: object
+          description: Field => list of messages for 422; empty object otherwise.
+          additionalProperties:
+            type: array
+            items: { type: string }
+    User:
+      type: object
+      required: [id, name, phone, email, role, status, phone_verified_at, email_verified_at, created_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: [string, 'null'], description: 'E.164, e.g. +998901112233' }
+        email: { type: [string, 'null'], format: email }
+        role: { type: string, enum: [super_admin, factory_owner, employee, customer] }
+        status: { type: string, enum: [active, suspended] }
+        phone_verified_at: { type: [string, 'null'], format: date-time }
+        email_verified_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    Token:
+      type: object
+      required: [type, access_token, expires_at]
+      properties:
+        type: { type: string, const: Bearer }
+        access_token: { type: string, description: 'Send as "Authorization: Bearer <token>". Shown only once.' }
+        expires_at: { type: string, format: date-time }
+    AuthSuccess:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [user, token]
+              properties:
+                user: { $ref: '#/components/schemas/User' }
+                token: { $ref: '#/components/schemas/Token' }
+    RegisterRequest:
+      type: object
+      required: [name, phone, password, password_confirmation]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        phone: { type: string, description: 'International number; spaces, dashes, parentheses and a 00 prefix are accepted and normalized to E.164. Unique.' }
+        email: { type: [string, 'null'], format: email, maxLength: 255, description: Optional. Lower-cased. Unique. }
+        password: { type: string, minLength: 8, maxLength: 72, description: 'At least one letter and one number.' }
+        password_confirmation: { type: string }
+        device_name: { type: string, maxLength: 100, description: 'Labels the issued token, e.g. "iPhone 15".' }
+    LoginRequest:
+      type: object
+      required: [login, password]
+      properties:
+        login: { type: string, maxLength: 255, description: Phone number (any common formatting) or email address. }
+        password: { type: string, maxLength: 255 }
+        device_name: { type: string, maxLength: 100 }
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, password, password_confirmation]
+      properties:
+        current_password: { type: string }
+        password: { type: string, minLength: 8, maxLength: 72, description: 'Must differ from current_password; at least one letter and one number.' }
+        password_confirmation: { type: string }
+    PermissionDefinition:
+      type: object
+      required: [key, group, label, owner_only]
+      properties:
+        key: { type: string, example: orders.view }
+        group: { type: string, example: orders }
+        label: { type: string, example: Orders view }
+        owner_only: { type: boolean, description: Can never be granted to an employee. }
+    OrganizationContext:
+      type: object
+      required: [factory_id, is_owner, permissions]
+      properties:
+        factory_id: { type: integer }
+        is_owner: { type: boolean }
+        permissions:
+          type: array
+          items: { type: string, example: orders.view }

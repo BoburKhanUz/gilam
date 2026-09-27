@@ -15,3 +15,6 @@ Schedule::call(fn () => Cache::put(InfrastructureCheck::SCHEDULER_HEARTBEAT_KEY,
     ->everyMinute()
     ->name('infrastructure-heartbeat')
     ->withoutOverlapping();
+
+// Expired API tokens are already rejected; this just removes the rows.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

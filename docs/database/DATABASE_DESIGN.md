@@ -1,4 +1,8 @@
-# Carpet Platform — Database Design (Phase 0 Proposal)
+# Carpet Platform — Database Design
+
+Status: §1 (identity & access) is implemented as of Phase 2; everything else
+is the Phase 0 proposal for Phase 3+. Migration policy from Phase 2 onward:
+migrations are append-only — never edit one that has been committed.
 
 Target: PostgreSQL. This is the proposed normalized schema for Phase 3
 implementation — subject to refinement as each phase is implemented, but the
@@ -12,30 +16,46 @@ table has an indexed `factory_id`. Money columns are `bigint` (whole UZS, no
 floats — see D2 in `MASTER_ARCHITECTURE.md`). Area/measurement columns are
 `numeric(10,3)`.
 
-## 1. Identity & Access
+## 1. Identity & Access — IMPLEMENTED (Phase 2)
 
-**users**
-`id, name, email (nullable, unique), phone (unique), password_hash, role
-(enum: super_admin|factory_owner|employee|customer), status
-(active|suspended), last_login_at, timestamps, deleted_at`
-- One table for all principal types; role-specific data lives in the
-  profile tables below rather than duplicating auth logic per role.
+Rationale and rules: `docs/architecture/AUTHENTICATION.md`.
 
-**employees**
-`id, user_id (FK users), factory_id (FK factories, indexed), position,
-permissions_overrides (nullable json — for rare per-employee grants beyond
-their role default), status (active|inactive), created_by (FK users),
-timestamps`
+**roles** (catalog; rows ship with the migration, labels synced by `RoleSeeder`)
+`key varchar(32) PK (super_admin|factory_owner|employee|customer), label, timestamps`
 
-**permissions**
-`id, key (unique, e.g. "orders.view"), label, group`
+**users** — identity only, no factory/profile data
+`id, name, phone varchar(16) nullable unique (E.164), email nullable unique
+(lower-cased), password (bcrypt), role varchar(32) indexed FK → roles.key
+(on update cascade, on delete restrict), status varchar(16) indexed
+(active|suspended), email_verified_at, phone_verified_at, last_login_at,
+remember_token, timestamps`
 
-**role_permissions** (default permission set per role, seed data)
-`role, permission_id`
+**permissions** (catalog synced from `App\Enums\Permission` by `PermissionSeeder`)
+`id, key varchar(64) unique ("orders.view"), group varchar(32) indexed,
+label, owner_only bool, timestamps`
 
-**employee_permissions** (explicit per-employee grants, if a factory needs to
-diverge from role defaults)
-`employee_id, permission_id`
+**personal_access_tokens** (Laravel Sanctum)
+`id, tokenable (morph → users), name (device), token (sha256, unique),
+abilities, last_used_at, expires_at, timestamps`
+
+**password_reset_tokens** (Laravel; used when password reset ships)
+`email PK, token, created_at`
+
+Removed from the Phase 0 proposal: `role_permissions` — owners implicitly
+hold every permission and super admins are platform-wide, so role default
+sets would be dead data. A per-role default template can be added in Phase 5
+if the owner-facing employee editor needs one.
+
+### Planned (Phase 3 / 5)
+
+**factory_memberships** (replaces the proposed `employees` table as the
+user ↔ factory link; employee profile fields such as position live here or
+in an `employee_profiles` table decided in Phase 3)
+`id, user_id FK users, factory_id FK factories indexed, is_owner bool,
+status (active|inactive), created_by FK users, timestamps`
+
+**membership_permissions** (Phase 5; per-employee grants)
+`membership_id FK, permission_id FK permissions, PK(membership_id, permission_id)`
 
 ## 2. Factories (Tenants)
 

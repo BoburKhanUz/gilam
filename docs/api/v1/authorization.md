@@ -1,0 +1,46 @@
+# Admin & Organization endpoints (v1)
+
+## GET /api/v1/admin/permissions
+
+The permission catalog: every factory-scoped permission, its group, label and
+whether it is owner-only (never grantable to an employee).
+
+- **Authentication:** Bearer token — **SUPER_ADMIN only**
+- **200**
+
+```json
+{
+  "success": true, "message": "OK",
+  "data": { "permissions": [
+    { "key": "orders.view", "group": "orders", "label": "Orders view", "owner_only": false },
+    { "key": "employees.create", "group": "employees", "label": "Employees create", "owner_only": true }
+  ] }
+}
+```
+
+- **Errors:** 401; 403 for every other role.
+
+## GET /api/v1/organization/context
+
+What the Organization app loads after login: the factory the user acts for
+and their effective permissions.
+
+- **Authentication:** Bearer token — **FACTORY_OWNER or EMPLOYEE** with an
+  active factory membership.
+- The factory is resolved **server-side** from the user's membership. A
+  `factory_id` query parameter, body field or header sent by the client is
+  ignored (tested).
+- The permission list is a UI hint only; every organization endpoint enforces
+  its permission itself.
+- **200**
+
+```json
+{ "success": true, "message": "OK",
+  "data": { "factory_id": 7, "is_owner": false, "permissions": ["orders.view", "orders.measure"] } }
+```
+
+- **Errors:** 401; 403 for SUPER_ADMIN, CUSTOMER, and any owner/employee
+  without an active membership (`You do not have an active factory
+  membership.`).
+- **Current state:** the Factory domain arrives in Phase 3. Until then no
+  user has a membership, so this endpoint returns 403 for everyone.

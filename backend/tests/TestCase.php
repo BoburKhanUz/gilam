@@ -2,9 +2,73 @@
 
 namespace Tests;
 
+use App\Enums\Permission;
+use App\Models\User;
+use App\Tenancy\FactoryMembership;
+use App\Tenancy\FactoryMembershipResolver;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\FakeFactoryMembershipResolver;
 
 abstract class TestCase extends BaseTestCase
 {
-    //
+    /** Asserts the standard success envelope and returns `data`. */
+    protected function assertApiSuccess(TestResponse $response, int $status = 200): array
+    {
+        $response->assertStatus($status)
+            ->assertJsonStructure(['success', 'message', 'data'])
+            ->assertJsonPath('success', true);
+
+        $this->assertIsString($response->json('message'));
+        $this->assertIsArray($response->json('data'));
+        $this->assertArrayNotHasKey('errors', $response->json());
+
+        return $response->json('data');
+    }
+
+    /** Asserts the standard error envelope: success=false, message, errors object. */
+    protected function assertApiError(TestResponse $response, int $status): TestResponse
+    {
+        $response->assertStatus($status)
+            ->assertJsonStructure(['success', 'message', 'errors'])
+            ->assertJsonPath('success', false);
+
+        $this->assertIsString($response->json('message'));
+        $this->assertNotSame('', $response->json('message'));
+        $this->assertArrayNotHasKey('data', $response->json());
+        // Always a JSON object, never [] or null.
+        $this->assertMatchesRegularExpression('/"errors":\{/', $response->getContent());
+
+        return $response;
+    }
+
+    /** Issues a real Sanctum token (not actingAs) so the full auth stack is exercised. */
+    protected function tokenFor(User $user, string $device = 'test-device'): string
+    {
+        return $user->issueAccessToken($device)->plainTextToken;
+    }
+
+    /** Sanctum caches the resolved user per app instance; reset between requests in one test. */
+    protected function forgetAuthenticatedUser(): void
+    {
+        $this->app['auth']->forgetGuards();
+    }
+
+    /**
+     * Simulates a factory membership (the Factory domain arrives in Phase 3)
+     * through the same resolver seam the real implementation will use.
+     *
+     * @param  list<Permission>  $permissions
+     */
+    protected function givenMembership(User $user, int $factoryId, bool $isOwner, array $permissions = []): void
+    {
+        $resolver = $this->app->make(FactoryMembershipResolver::class);
+
+        if (! $resolver instanceof FakeFactoryMembershipResolver) {
+            $resolver = new FakeFactoryMembershipResolver;
+            $this->app->instance(FactoryMembershipResolver::class, $resolver);
+        }
+
+        $resolver->add(new FactoryMembership($user->getKey(), $factoryId, $isOwner, $permissions));
+    }
 }

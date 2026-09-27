@@ -17,12 +17,22 @@ Invariants:
 - No endpoint accepts `role`, `factory_id`, or `owner_id` from client input to
   determine identity/relationship. These are always derived server-side from
   the authenticated principal.
-- An Employee can never create another Employee, regardless of any permission
-  flag — employee creation is an Owner-only action by design, not a
-  permission that could accidentally be granted.
-- A Factory Owner implicitly has every Employee permission — implemented as
-  "owner bypasses permission checks for their own factory," not as duplicated
-  grants or duplicated account records.
+- An Employee can never create, update or delete Employees, regardless of
+  any permission flag: `employees.create/update/delete` are owner-only and
+  never take effect for an employee (implemented in Phase 2 —
+  `Permission::isOwnerOnly()`). This follows master spec §33; the looser
+  wording of §79.14 was not adopted (least privilege). Changing it requires
+  an explicit owner decision.
+- A Factory Owner implicitly has every permission, but only inside their own
+  factory — implemented as "owner is allowed every permission in their own
+  tenant context," not as duplicated grants or duplicated account records.
+- Employees have exactly the permissions granted to them; proposed default
+  for Phase 5: a new employee starts with none.
+- Accounts can be suspended; a suspended account cannot log in and its
+  existing tokens stop working immediately. Data is never deleted by
+  suspension.
+- The full permission list and resolution rules:
+  `docs/architecture/AUTHENTICATION.md` §3.
 
 ## 2. Multi-Tenancy Rules
 

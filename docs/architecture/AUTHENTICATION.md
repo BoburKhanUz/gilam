@@ -1,0 +1,172 @@
+# Authentication, Roles, Permissions & Tenant Context
+
+Established in Phase 2. Companion to `MASTER_ARCHITECTURE.md`; API-level
+details are in `docs/api/`.
+
+## 1. User model: identity only
+
+`users` holds identity and authentication data only: `name`, `phone`
+(E.164), `email` (optional, lower-cased), `password` (bcrypt), `role`,
+`status`, `email_verified_at`, `phone_verified_at`, `last_login_at`.
+
+**Decision:** no factory, customer or employee data lives on `users`. Those
+are separate domain models related to a user (Phase 3+):
+
+```
+users (identity) ──1:1── customer profile data    (customers)
+      │          ──1:N── factory memberships      (owner / employees)  ──N:1── factories
+      └─ role: account type, decides which API surface a user may use
+```
+
+Why: one person can later be a customer at one factory and staff at
+another; memberships can gain history (hired/left); tenant isolation must
+come from relationships, never from columns a user could influence; and
+authentication code stays independent of the business domain.
+
+**Phone is the primary identifier** (mobile-first market; factories take
+orders by phone). Email is optional for customers and used by Super Admins.
+Both are unique; login accepts either.
+
+## 2. Roles
+
+`App\Enums\UserRole`: `super_admin`, `factory_owner`, `employee`, `customer`.
+One role per user. Stored in `users.role` with a foreign key to the `roles`
+catalog table, so the database rejects unknown roles. The catalog rows ship
+with the migration (users can't exist without them); `RoleSeeder` keeps
+labels in sync with the enum.
+
+| Role | Created by | How |
+|---|---|---|
+| CUSTOMER | themselves | `POST /api/v1/auth/register` — the only public account creation |
+| FACTORY_OWNER | SUPER_ADMIN | admin API (Phase 4) |
+| EMPLOYEE | their FACTORY_OWNER | organization API (Phase 5) |
+| SUPER_ADMIN | platform operator | `SuperAdminSeeder` from `SUPER_ADMIN_*` env (D7) |
+
+Roles are never accepted from client input: registration rejects `role`
+(and other privileged fields) with 422, and `role`/`status` are not
+mass-assignable on the model — they are only set with `forceFill` by
+server-side provisioning code.
+
+## 3. Permissions
+
+`App\Enums\Permission` — 33 factory-scoped permissions, string values used as
+Gate abilities (`orders.view`, `employees.create`, …). Mirrored into the
+`permissions` table by `PermissionSeeder`; Phase 5's per-employee grants will
+reference `permissions.id`.
+
+Resolution (`AppServiceProvider` → `Gate::before`):
+
+| Role | Result for a permission ability |
+|---|---|
+| SUPER_ADMIN | allowed (platform-wide) |
+| FACTORY_OWNER | allowed — only inside their own factory's tenant context |
+| EMPLOYEE | allowed only if granted on their membership, and never for owner-only permissions |
+| CUSTOMER | denied |
+
+Non-permission abilities fall through to Laravel policies (added with each
+domain model from Phase 3).
+
+**Owner-only permissions:** `employees.create`, `employees.update`,
+`employees.delete` can never take effect for an employee, whatever is stored.
+This follows master spec §33 ("Only Factory Owner can create/update/
+deactivate employees"; "Employee cannot create another employee"). §79.14's
+wording ("unless permission explicitly allows it") conflicts with that; the
+stricter rule was chosen as the least-privilege default. Allowing delegation
+later is a one-line change in `Permission::isOwnerOnly()` plus a business
+decision.
+
+Proposed default for Phase 5 (to confirm then): a new employee starts with
+**no** permissions; the owner grants them explicitly.
+
+## 4. Enforcement layers
+
+Every protected operation is enforced server-side; client-side hiding is a
+convenience only.
+
+1. **`auth:sanctum`** — valid, unexpired token → otherwise 401.
+2. **`active`** — suspended accounts are refused (403) even with a valid token.
+3. **`role:<roles>`** — which API surface: `/admin` (super_admin),
+   `/organization` (factory_owner, employee), `/customer` (customer, later).
+4. **`tenant`** — resolves the factory membership (below) → otherwise 403.
+5. **`can:<permission>`** or a policy — the specific action.
+
+Tests assert every non-public route carries `auth:sanctum` + `active`.
+
+## 5. Tenant context (D1 foundation)
+
+```
+authenticated user
+   → FactoryMembershipResolver::resolve(user)     (the ONLY place membership is decided)
+   → FactoryMembership {userId, factoryId, isOwner, grantedPermissions}
+   → TenantContext (request-scoped)               (the ONLY place tenant code reads factoryId from)
+   → Gate / policies / (Phase 3) query scopes
+```
+
+- The `tenant` middleware (`ResolveFactoryContext`) runs on organization
+  routes. Client-supplied `factory_id` / `owner_id` / `employee_id` never
+  influence it (tested).
+- `TenantContext::allows()` only authorizes the user the context was
+  resolved for, so it can't be used to authorize someone else.
+- `TenantContext::factoryId()` throws if called outside a tenant context —
+  missing middleware fails loudly instead of leaking data.
+- Current binding: `NullFactoryMembershipResolver` — no factories exist yet,
+  so every organization request is correctly denied. Tests bind a fake
+  resolver to exercise the full pipeline.
+
+### How Phase 3 implements the Factory/Tenant domain
+
+1. Migrations for `factories` and `factory_memberships`
+   (`user_id`, `factory_id`, `is_owner`, `status`, timestamps; unique
+   `user_id` while an employee may belong to one factory only), plus the
+   employee permission grants table (Phase 5), referencing `permissions.id`.
+2. `EloquentFactoryMembershipResolver` implementing
+   `FactoryMembershipResolver`; swap the binding in `AppServiceProvider`.
+   Nothing else in the authorization pipeline changes.
+3. A `BelongsToFactory` model trait: a global scope filtering by
+   `TenantContext::factoryId()` on reads, and setting `factory_id` from the
+   context on create — the only way tenant-scoped models get a factory id.
+4. Cross-tenant API tests for every organization resource (spec §79.13).
+
+Evolving the isolation strategy later (e.g. database-per-tenant for very
+large tenants) means changing the resolver and the scope trait, not
+controllers or queries.
+
+## 6. Tokens
+
+Sanctum personal access tokens, one per device (`device_name`). Explicit
+`expires_at` = issue time + `AUTH_TOKEN_TTL_MINUTES` (default 30 days),
+returned to the client. `cp_` prefix for secret scanning. Expired rows are
+pruned daily by the scheduler. Logout revokes the current token; password
+change revokes all others.
+
+## 7. Password handling
+
+bcrypt via Laravel's `hashed` cast (`BCRYPT_ROUNDS`, default 12). Rules:
+8–72 characters (72 = bcrypt's input limit), at least one letter and one
+number; Super Admin seed passwords need 12+ with upper/lower case, numbers
+and symbols. Plain-text passwords are never stored, returned or logged
+(`dontFlash`, explicit resource allow-lists, tested log content).
+
+Login hashes a dummy value when the account doesn't exist, and returns the
+same 401 for "unknown account" and "wrong password", so phone numbers can't
+be enumerated. Suspension is revealed only after a correct password.
+
+## 8. Prepared for later (not exposed yet)
+
+| Capability | Already in place | To add with the feature |
+|---|---|---|
+| Password reset | `password_reset_tokens` table; Laravel password broker | `POST /auth/password/forgot` + `/reset` (email first); a phone-keyed token store for SMS resets |
+| Email verification | `email_verified_at` | verification notification + endpoint |
+| Phone verification / OTP | `phone_verified_at`; `auth-password`-style named limiters | a `VerificationCodeSender` contract with an SMS driver (none in development, per D4), code storage with expiry/attempt limits, and a config switch to require verified phones |
+
+## 9. Security events & logging
+
+Auth actions dispatch events implementing `App\Events\Auth\SecurityEvent`
+(`auth.registered`, `auth.login.succeeded`, `auth.login.failed`,
+`auth.logout`, `auth.password.changed`). `LogSecurityEvent` writes them as
+JSON to `storage/logs/security-*.log` (90-day retention); the domain audit
+log (later phase) will subscribe to the same events. Failed logins record a
+keyed HMAC of the identifier — attempts on one account correlate without
+storing the phone number/email. Every log line carries `request_id` (and
+`user_id` / `factory_id` when known) from Laravel's `Context`. In Docker,
+application logs are JSON on stderr (`docker compose logs`).

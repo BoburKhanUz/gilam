@@ -68,25 +68,35 @@ Delivered:
 
 Verified: see the Phase 1 checkpoint in `PROJECT_STATE.md`.
 
-## PHASE 2 — Backend Foundation
+## PHASE 2 — Backend Foundation — STATUS: COMPLETED
 
-Tasks: API versioning skeleton (`/api/v1`), Sanctum auth, roles/permissions
-tables + policies, base API response conventions (success/error envelope),
-exception handler mapping to that envelope, structured logging, PHPUnit/Pest
-test scaffolding, CI-ready test command.
-Carried over from Phase 1:
-- Decide whether the test suite (at least for DB-sensitive tests) runs on a
-  dedicated PostgreSQL test database instead of in-memory SQLite, since
-  numeric/money and constraint behaviour differs between the two. Needed
-  before Phase 3/6.
-- Trim the web/Vite front-end scaffolding Laravel ships by default
-  (`package.json`, `vite.config.js`, welcome view) — the backend is API-only.
-- The stock Laravel `users` migration has been applied only to local
-  development databases; it will be reshaped for the role/phone model in
-  Phase 2/3 before any shared or production database exists.
-Verify: register/login/logout/me work for CUSTOMER; Factory Owner/Employee/
-Super Admin creation endpoints are rejected for public/self-registration;
-authorization tests exist and pass.
+Delivered (details: `docs/architecture/AUTHENTICATION.md`, `docs/api/`):
+- Sanctum token auth: register (customers only), login (phone or email),
+  logout, me, change-password; per-device tokens with explicit expiry.
+- `UserRole` / `UserStatus` / `Permission` enums; `roles` + `permissions`
+  catalog tables; identity-only `users` table.
+- Authorization: `role`, `active`, `tenant` middleware; `Gate::before`
+  permission resolution from a server-resolved tenant context;
+  `FactoryMembershipResolver` seam for Phase 3.
+- `/api/v1` routing; one success and one error envelope; central exception
+  rendering (401/403/404/405/422/429/500) with no leaks in production.
+- Named rate limiters for login, registration, password change, general API.
+- Security headers, request ids, JSON logging, security-event log.
+- Env-driven Super Admin seeder; catalog seeders.
+- OpenAPI 3.1 contract + markdown reference, kept in sync by tests.
+- Phase 1 carry-overs done: web/Vite scaffolding removed; stock `users`
+  migration reshaped (last in-place migration edit — append-only from now).
+
+## Carried into PHASE 3
+
+- **Decision needed at the start of Phase 3:** run the test suite on a
+  dedicated PostgreSQL test database (recommended — money/`numeric`, FK and
+  constraint behaviour differs from SQLite, and Phase 3 introduces the
+  domain schema).
+- Add Larastan/PHPStan static analysis where GitHub archives are reachable
+  (blocked in the Phase 2 build environment).
+- Swap `NullFactoryMembershipResolver` for the database-backed resolver and
+  add the `BelongsToFactory` scope (AUTHENTICATION.md §5).
 
 ## PHASE 3 — Database & Domain Model
 

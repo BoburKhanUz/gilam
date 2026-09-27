@@ -5,8 +5,179 @@ Living document. Update after every completed phase / major milestone.
 ## Current Phase
 
 - Phase 0 — Repository Audit & Architecture: **COMPLETED**
-- Phase 1 — Infrastructure & Docker: **COMPLETED**
-- Phase 2 — Backend Foundation: **NEXT** (not started)
+- Phase 1 — Infrastructure & Docker: **COMPLETED** (approved)
+- Phase 2 — Backend Foundation: **COMPLETED** (awaiting approval)
+- Phase 3 — Database & Domain Model: **NEXT** (not started)
+
+## Phase 2 Checkpoint
+
+```
+PHASE: 2
+STATUS: COMPLETED
+
+COMPLETED:
+- Laravel 12 REST API foundation under /api/v1 with Sanctum.
+- Customer registration, login, logout, me, change-password — working
+  end to end through nginx on PostgreSQL.
+- Role, permission, authorization and tenant-context foundations.
+- Uniform response envelope and exception handling; rate limiting;
+  security headers; request ids; structured JSON + security-event logging.
+- Env-driven Super Admin seeding; catalog seeders.
+- API docs (OpenAPI 3.1 + markdown) enforced in sync by tests.
+- Architecture docs: AUTHENTICATION.md (new), MASTER_ARCHITECTURE,
+  BUSINESS_RULES, DATABASE_DESIGN, IMPLEMENTATION_PLAN, README updated.
+- Phase 1 still fully working: 7/7 services healthy, /up 200, infra:check
+  5/5 (PostgreSQL, Redis, queue round trip, fresh scheduler heartbeat,
+  private MinIO bucket).
+
+AUTHENTICATION:
+- Sanctum bearer tokens, one per device, explicit expires_at (30 days,
+  AUTH_TOKEN_TTL_MINUTES), `cp_` prefix, daily pruning of expired tokens.
+- POST register (always CUSTOMER), POST login (phone in any common format
+  or email), POST logout (current token only), GET me, POST change-password
+  (revokes all other tokens, keeps the current one).
+- Login: same 401 + same hashing work for unknown account and wrong
+  password (no enumeration); suspension revealed only after a correct
+  password; suspended users' existing tokens stop working immediately.
+- Prepared, not exposed: password reset, email verification, phone
+  verification/OTP (columns + documented design; no SMS provider — D4).
+
+ROLES:
+- UserRole enum: super_admin, factory_owner, employee, customer; stored on
+  users.role with FK to the roles catalog (DB rejects unknown roles).
+- Only CUSTOMER self-registers. role/status/permissions/factory_id/owner_id/
+  employee_id/is_admin in registration -> 422; role/status not
+  mass-assignable; set only via forceFill by server-side code.
+- Surfaces: /admin (super_admin), /organization (factory_owner, employee +
+  tenant context), /customer (from Phase 7).
+
+PERMISSIONS:
+- All 33 requested permissions as the Permission enum (dot keys, e.g.
+  orders.view), mirrored in the permissions table.
+- Resolution: SUPER_ADMIN all; FACTORY_OWNER all, only inside own factory;
+  EMPLOYEE only granted ones; CUSTOMER none. Owner-only (never grantable to
+  employees): employees.create/update/delete.
+- Tenant context: FactoryMembershipResolver -> FactoryMembership ->
+  request-scoped TenantContext -> Gate. Client-supplied factory ids ignored
+  (tested). Null resolver until Phase 3 (organization endpoints return 403).
+
+SECURITY:
+- bcrypt passwords (8–72 chars, letter + number; admin seed 12+ complex);
+  never returned or logged (tested against response bodies and log records).
+- Rate limits: login 5/min per account+IP and 30/min per IP (CGNAT-safe,
+  tested); register 5/min + 30/h per IP; change-password 5/min per user;
+  API 120/min per user, 60/min per guest IP.
+- Errors: 401/403/404/405/422/429/500 in one envelope; 404 never names
+  models/routes; 500 with APP_DEBUG=false exposes no SQL, paths, secrets or
+  traces (tested).
+- Headers: nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer,
+  Cache-Control no-store; no X-Powered-By (expose_php=Off + nginx);
+  exactly one copy of each through nginx.
+- Security events (registered, login succeeded/failed, logout, password
+  changed) -> JSON security log; failed logins store an HMAC fingerprint,
+  not the phone/email.
+- Mutation check: 12/12 deliberately broken security controls were caught
+  by the test suite.
+
+API:
+- 7 endpoints: POST auth/register, POST auth/login, POST auth/logout,
+  GET auth/me, POST auth/change-password, GET admin/permissions,
+  GET organization/context.
+- OpenAPI 3.1 validated with Redocly (0 errors); ApiDocumentationTest keeps
+  openapi.yaml and docs/api/v1/*.md equal to the implemented routes.
+- Tests assert: every API route is under /api/v1; the only self-registration
+  route is auth/register; every non-public route has auth:sanctum + active.
+
+DATABASE:
+- roles (catalog, rows shipped in migration), permissions (catalog),
+  users reshaped to identity-only (phone E.164 unique, email nullable
+  unique, role FK, status, phone/email verified_at, last_login_at),
+  personal_access_tokens (Sanctum). sessions table removed (stateless API).
+- Stock users migration edited in place (announced in Phase 1, local dev
+  DBs only; run migrate:fresh --seed once). Migrations are append-only from
+  now on.
+- Verified on PostgreSQL 16: migrate:fresh --seed -> 4 roles,
+  33 permissions, 1 Super Admin from env.
+
+TESTS:
+Passed: 117
+Failed: 0
+(1152 assertions; identical in the app container on PHP 8.4.26 and on the
+host on PHP 8.4.19. 108 new in Phase 2: auth 53, authorization 18, API
+contract/routing 12, security 5, seeders 7, docs sync 3, units 10 — plus
+Phase 1's 9 infrastructure tests (Laravel's 2 placeholder example tests
+were removed). Static checks: Pint passes; php -l on 88 files;
+config:cache and route:cache succeed.)
+
+FILES CREATED:
+- backend/app/Enums/{UserRole,UserStatus,Permission}.php
+- backend/app/Tenancy/{FactoryMembership,FactoryMembershipResolver,
+  NullFactoryMembershipResolver,TenantContext}.php
+- backend/app/Http/Middleware/{AssignRequestId,SecurityHeaders,
+  ForceJsonResponse,EnsureUserIsActive,EnsureUserHasRole,
+  ResolveFactoryContext}.php
+- backend/app/Http/Responses/ApiResponse.php,
+  backend/app/Exceptions/ApiExceptionRenderer.php
+- backend/app/Http/Controllers/Api/V1/{Auth/AuthController,
+  Admin/PermissionController,Organization/ContextController}.php
+- backend/app/Http/Requests/Api/V1/Auth/{Register,Login,ChangePassword}Request.php
+- backend/app/Http/Resources/UserResource.php
+- backend/app/Actions/Auth/{RegisterCustomer,AuthenticateUser,ChangePassword}.php
+- backend/app/Events/Auth/{SecurityEvent,UserRegistered,UserLoggedIn,
+  LoginFailed,UserLoggedOut,PasswordChanged}.php,
+  backend/app/Listeners/LogSecurityEvent.php
+- backend/app/Support/PhoneNumber.php, backend/config/platform.php,
+  backend/config/sanctum.php
+- backend/routes/api.php, backend/routes/api/v1.php
+- backend/database/migrations/2026_09_27_000001_create_permissions_table.php,
+  Sanctum personal_access_tokens migration
+- backend/database/seeders/{RoleSeeder,PermissionSeeder,SuperAdminSeeder}.php
+- backend/tests/Support/FakeFactoryMembershipResolver.php + 14 test files
+- docs/architecture/AUTHENTICATION.md, docs/api/{README.md,openapi.yaml},
+  docs/api/v1/{auth.md,authorization.md}
+
+FILES MODIFIED:
+- backend: bootstrap/app.php, app/Models/User.php,
+  app/Providers/AppServiceProvider.php, config/logging.php,
+  routes/console.php, database/migrations/0001_01_01_000000_create_users_table.php,
+  database/factories/UserFactory.php, database/seeders/DatabaseSeeder.php
+  (removed hard-coded test@example.com/"password" user), tests/TestCase.php,
+  composer.json/lock (sanctum, symfony/yaml dev; skeleton npm scripts
+  removed), .env.example
+- Removed: package.json, vite.config.js, resources/css, resources/js,
+  welcome view, routes/web.php, CHANGELOG.md, skeleton example tests
+- docker-compose.yml (docs mount, JSON logs, SUPER_ADMIN_NAME, token TTL,
+  array sessions), .env.example, docker/nginx/conf.d/default.conf (hide
+  duplicate/upstream headers), docker/php/php.ini (expose_php=Off)
+- README.md, docs/architecture/MASTER_ARCHITECTURE.md,
+  docs/business/BUSINESS_RULES.md, docs/database/DATABASE_DESIGN.md,
+  docs/development/{IMPLEMENTATION_PLAN,PROJECT_STATE}.md
+
+KNOWN ISSUES:
+- Larastan/PHPStan not added: this build environment's egress policy
+  returns HTTP 403 for the GitHub archives of larastan/larastan and
+  iamcal/sql-parser. Add it in CI or on a normal machine (Phase 3).
+- Tests run on in-memory SQLite. Recommend switching to a PostgreSQL test
+  database at the start of Phase 3 (decision requested).
+- GET organization/context returns 403 for everyone until Phase 3 creates
+  factories/memberships — by design, not a defect.
+- Frozen Bitnami MinIO image (accepted for development).
+- Environment-only (not project issues): container image builds here need
+  the sandbox CA (uncommitted build-file copy used); root-owned checkout
+  blocks tinker's config dir and the PHPUnit result cache in-container.
+
+NEXT PHASE:
+PHASE 3 — Database & Domain Model
+```
+
+## Decisions to confirm (raised in Phase 2)
+
+- Spec §33 vs §79.14: employees can never manage employees
+  (`employees.create/update/delete` are owner-only). Chosen as the
+  least-privilege reading of the spec; confirm or request delegation.
+- Phase 5 default: a newly created employee has no permissions until the
+  owner grants them.
+- Phase 3: PostgreSQL test database (recommended).
 
 ## Phase 1 Checkpoint
 

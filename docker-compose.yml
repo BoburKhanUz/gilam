@@ -11,6 +11,8 @@ x-app-image: &app-image
   working_dir: /var/www/html
   volumes:
     - ./backend:/var/www/html
+    # Read-only, so the API documentation sync test also runs in-container.
+    - ./docs:/var/www/docs:ro
   environment: &app-environment
     APP_ENV: ${APP_ENV:-local}
     APP_URL: ${APP_URL:-http://localhost:8080}
@@ -24,7 +26,11 @@ x-app-image: &app-image
     REDIS_PORT: 6379
     REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     CACHE_STORE: redis
-    SESSION_DRIVER: redis
+    # Stateless token API: no server-side sessions.
+    SESSION_DRIVER: array
+    # One JSON object per line on stderr -> `docker compose logs`.
+    LOG_STACK: stderr_json
+    AUTH_TOKEN_TTL_MINUTES: ${AUTH_TOKEN_TTL_MINUTES:-43200}
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: s3
     AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}
@@ -33,6 +39,7 @@ x-app-image: &app-image
     AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-carpet_platform}
     AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change-me-in-local-env}
     AWS_BUCKET: ${MINIO_BUCKET:-carpet-platform-local}
+    SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME:-Super Admin}
     SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
     SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
     PAYMENT_DRIVER: ${PAYMENT_DRIVER:-manual}

@@ -1,18 +1,52 @@
 <?php
 
+use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\ResolveFactoryContext;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Outermost, so they also wrap responses produced from exceptions
+        // (e.g. a 401 thrown by auth:sanctum, which Laravel's middleware
+        // priority sorts ahead of any appended group middleware).
+        $middleware->api(prepend: [
+            AssignRequestId::class,
+            SecurityHeaders::class,
+            ForceJsonResponse::class,
+        ]);
+
+        // Default per-user/IP limit for every API route ("api" limiter,
+        // AppServiceProvider); auth routes add stricter named limiters.
+        $middleware->throttleApi();
+
+        $middleware->alias([
+            'active' => EnsureUserIsActive::class,
+            'role' => EnsureUserHasRole::class,
+            'tenant' => ResolveFactoryContext::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $isApi = fn (Request $request): bool => $request->is('api/*') || $request->expectsJson();
+
+        $exceptions->shouldRenderJsonWhen($isApi);
+
+        $exceptions->render(function (Throwable $e, Request $request) use ($isApi) {
+            return $isApi($request) ? (new ApiExceptionRenderer)($e) : null;
+        });
+
+        // Never let credentials reach logs or error reports.
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password']);
     })->create();

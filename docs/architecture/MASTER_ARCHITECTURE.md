@@ -81,32 +81,32 @@ Rules:
 ```
 backend/
 ├── app/
-│   ├── Actions/            # single-purpose business actions (e.g. CalculateOrderTotal)
-│   ├── DTOs/                # data transfer objects for cross-layer contracts
-│   ├── Enums/                # OrderStatus, PaymentStatus, Role, PricingUnit, ...
-│   ├── Events/
+│   ├── Actions/               # single-purpose use cases (Auth/RegisterCustomer, Auth/AuthenticateUser, ...)
+│   ├── Enums/                 # UserRole, UserStatus, Permission (later: OrderStatus, PricingUnit, ...)
+│   ├── Events/Auth/           # SecurityEvent implementations (audit-ready)
+│   ├── Exceptions/            # ApiExceptionRenderer — the single API error format
 │   ├── Http/
-│   │   ├── Controllers/Api/V1/
-│   │   ├── Requests/          # Form Request validation
-│   │   ├── Resources/         # API Resources (response shaping)
-│   │   └── Middleware/        # ResolveFactoryContext, EnsureRole, etc.
-│   ├── Jobs/                  # queued work (notifications, exports, heavy calcs)
+│   │   ├── Controllers/Api/V1/{Auth,Admin,Organization}/
+│   │   ├── Middleware/        # AssignRequestId, SecurityHeaders, ForceJsonResponse,
+│   │   │                      # EnsureUserIsActive, EnsureUserHasRole, ResolveFactoryContext
+│   │   ├── Requests/Api/V1/   # Form Request validation
+│   │   ├── Resources/         # API Resources (explicit field allow-lists)
+│   │   └── Responses/         # ApiResponse — the single success/error envelope
+│   ├── Jobs/                  # queued work
 │   ├── Listeners/
 │   ├── Models/
-│   ├── Notifications/
-│   ├── Policies/
-│   ├── Services/              # PricingEngine, EstimationService, PaymentService, ...
-│   └── Support/
-├── database/
-│   ├── migrations/
-│   ├── factories/
-│   └── seeders/
-├── routes/api_v1.php
-├── tests/
-│   ├── Unit/                   # pricing/calculation math, isolated
-│   └── Feature/                 # API + auth + tenant isolation
-└── config/
+│   ├── Providers/             # bindings, Gate::before permission resolution, rate limiters
+│   ├── Support/               # small helpers (PhoneNumber, InfrastructureProbe)
+│   └── Tenancy/               # FactoryMembership, FactoryMembershipResolver, TenantContext
+│   # Later, only when needed: Policies/ (per model), Services/ (pricing engine, ...)
+├── config/platform.php        # platform settings (auth token TTL, Super Admin seed)
+├── database/{migrations,factories,seeders}/
+├── routes/api.php → routes/api/v1.php
+└── tests/{Unit,Feature}/      # Feature: Auth, Authorization, Api, Security, Database, Docs, Infrastructure
 ```
+
+Authentication, roles, permissions and the tenant-context foundation are
+specified in [`AUTHENTICATION.md`](AUTHENTICATION.md).
 
 Conventions:
 
@@ -122,20 +122,16 @@ Conventions:
 
 ## 6. API Conventions
 
-- Base path: `/api/v1/...`
-- Success envelope:
-  ```json
-  { "success": true, "data": {}, "message": "..." }
-  ```
-- Error envelope:
-  ```json
-  { "success": false, "message": "...", "errors": {} }
-  ```
-- Auth: Laravel Sanctum (token-based, mobile + web SPA compatible).
-- Pagination: cursor or page-based (decided per Phase 2), always present on list
-  endpoints — no unbounded collections are ever returned to a client.
-- OpenAPI/Swagger spec generated/maintained in `docs/api/` and kept in sync with
-  the implementation (Definition of Done requires this).
+Full specification: [`docs/api/README.md`](../api/README.md). In short:
+
+- Base path: `/api/v1/...` — no unversioned endpoints (tested).
+- Success envelope: `{ "success": true, "message": "...", "data": {} }`
+- Error envelope: `{ "success": false, "message": "...", "errors": {} }` for
+  401/403/404/405/422/429/500, with no internals when `APP_DEBUG=false`.
+- Auth: Laravel Sanctum bearer tokens (mobile apps and the admin web app).
+- Pagination (from Phase 3): page-based, `meta.pagination` beside `data`;
+  list endpoints never return unbounded collections.
+- `docs/api/openapi.yaml` is kept equal to the implemented routes by a test.
 
 ## 7. Cross-Cutting Concerns
 
@@ -277,6 +273,6 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phase 1 is complete (see `docs/development/PROJECT_STATE.md`). Phase 2 —
-Backend Foundation (API versioning, Sanctum authentication, roles and
-permissions, policies, response/exception conventions, test infrastructure).
+Phases 1 and 2 are complete (see `docs/development/PROJECT_STATE.md`).
+Next: Phase 3 — Database & Domain Model, starting with the Factory/tenant
+domain described in `AUTHENTICATION.md` §5.

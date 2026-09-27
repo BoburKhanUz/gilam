@@ -1,0 +1,103 @@
+# Carpet Platform API — Conventions
+
+- Machine-readable contract: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1).
+- Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md).
+- Every `/api/v1` route must appear in `openapi.yaml`;
+  `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
+
+## Versioning
+
+All endpoints live under `/api/v1/...` (`backend/routes/api.php` →
+`routes/api/v1.php`). There are no unversioned API endpoints (tested).
+A breaking change goes into `/api/v2` in its own route file, and v1 keeps
+working. Additive changes (new optional fields, new endpoints) stay in v1.
+
+## Surfaces
+
+| Prefix | Who | Enforcement |
+|---|---|---|
+| `/auth/*` | public (`register`, `login`), then any signed-in user | `auth:sanctum`, `active` |
+| `/admin/*` | SUPER_ADMIN | `role:super_admin` |
+| `/organization/*` | FACTORY_OWNER, EMPLOYEE | `role:factory_owner,employee`, `tenant`, then per-endpoint `can:<permission>` |
+| `/customer/*` | CUSTOMER | added with the customer features (Phase 7+) |
+
+## Authentication
+
+Laravel Sanctum personal access tokens. `register` and `login` return a token;
+send it as `Authorization: Bearer <token>`.
+
+- One token per device/session (`device_name` labels it). `logout` revokes
+  only the current token. `change-password` revokes every *other* token.
+- Tokens expire after `AUTH_TOKEN_TTL_MINUTES` (default 43200 = 30 days);
+  `expires_at` is returned with the token. Expired rows are pruned daily.
+- Tokens carry a `cp_` prefix so leaked tokens are recognisable to secret
+  scanners.
+- A suspended account's existing tokens stop working immediately (403).
+
+## Response envelope
+
+Exactly two shapes (`App\Http\Responses\ApiResponse`):
+
+```json
+{ "success": true,  "message": "Login successful.", "data": { } }
+{ "success": false, "message": "The given data was invalid.", "errors": { "phone": ["..."] } }
+```
+
+- `data` and `errors` are always JSON objects (never `null` or `[]`).
+- Resources are nested under a named key (`data.user`, `data.permissions`) so
+  more keys can be added without breaking clients.
+- Paginated lists (from Phase 3) will add `meta.pagination` next to `data`.
+- Timestamps are ISO 8601 with offset (UTC). Money (from Phase 6) is integer
+  UZS.
+
+## Errors
+
+Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
+`api/*` request, whatever the `Accept` header:
+
+| Status | When | `message` | `errors` |
+|---|---|---|---|
+| 401 | missing/invalid/expired token; wrong credentials on login | `Unauthenticated.` / `Invalid credentials.` | `{}` |
+| 403 | authenticated but not allowed (role, permission, suspended, no factory membership) | reason | `{}` |
+| 404 | unknown route or record | `Resource not found.` (never names models or routes) | `{}` |
+| 405 | wrong HTTP method | `Method not allowed.` | `{}` |
+| 422 | validation failed | `The given data was invalid.` | field → messages |
+| 429 | rate limit hit (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
+| 500 | anything unexpected | `Server error.` | `{}` |
+
+Authentication problems (401), authorization problems (403) and invalid
+input (422) are always distinguishable by status code.
+
+With `APP_DEBUG=true` (local development only), 500 responses add a `debug`
+object (exception class, message, file, line). With `APP_DEBUG=false`
+(production) no exception detail, SQL, path, credential or stack trace is
+ever returned (tested).
+
+## Validation
+
+Server-side only, in Form Requests (`app/Http/Requests/Api/V1/...`).
+Phone numbers are normalized to E.164 and emails lower-cased before
+validation and storage. Fields a client must never control (`role`,
+`status`, `permissions`, `factory_id`, `owner_id`, `employee_id`,
+`is_admin`) are rejected with 422 rather than silently ignored.
+
+## Rate limits
+
+| Limiter | Applies to | Limit |
+|---|---|---|
+| `api` | every API route | 120/min per user; 60/min per IP when signed out |
+| `auth-login` | `POST /auth/login` | 5/min per account (normalized identifier) + IP; 30/min per IP |
+| `auth-register` | `POST /auth/register` | 5/min and 30/hour per IP |
+| `auth-password` | `POST /auth/change-password` | 5/min per user |
+
+The per-IP caps are deliberately looser than the per-account ones: many
+mobile users share one carrier IP (CGNAT), so throttling one attacked account
+must not lock out everyone behind the same IP (tested).
+
+## Headers
+
+Every API response carries `X-Request-Id` (echoing a well-formed incoming
+value, otherwise a new UUID), `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and
+`Cache-Control: no-store, private`. The request id is attached to every log
+line written while handling the request.
