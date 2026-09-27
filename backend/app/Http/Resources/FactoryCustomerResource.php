@@ -10,9 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * The factory's own customer record. is_registered tells whether the customer
- * ordered through the app (linked by their own action); nothing else about
- * the platform account is exposed. Money: whole UZS.
+ * The factory's own customer record. type/is_registered tell whether it is
+ * linked to an app account (by the customer's own action); nothing else about
+ * the platform account is exposed. notes are factory-internal. Money: whole
+ * UZS, derived from orders.
  *
  * @mixin FactoryCustomer
  */
@@ -24,8 +25,17 @@ class FactoryCustomerResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'phone' => $this->phone,
+            'email' => $this->email,
+            'address_line' => $this->address_line,
+            'latitude' => $this->latitude === null ? null : (float) $this->latitude,
+            'longitude' => $this->longitude === null ? null : (float) $this->longitude,
             'notes' => $this->notes,
+            'type' => $this->type()->value,
             'is_registered' => $this->user_id !== null,
+            'source' => $this->source->value,
+            'status' => $this->status->value,
+            'blocked_at' => $this->blocked_at?->toIso8601String(),
+            'blocked_reason' => $this->blocked_reason,
             'orders_count' => (int) ($this->orders_count ?? 0),
             'total_billed' => (int) ($this->total_billed ?? 0),
             'total_paid' => (int) ($this->total_paid ?? 0),

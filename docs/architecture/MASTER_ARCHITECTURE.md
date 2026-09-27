@@ -131,6 +131,10 @@ Conventions:
   actions (`app/Domain/{Factories,Staff,Employees,Services,Customers}`) and
   read models (`app/Domain/{Reports,Directory}`); API Resources are explicit
   allow-lists (`app/Http/Resources`).
+- Phase 5 adds `app/Domain/CustomerAccount` (the customer's own profile and
+  address book), `app/Domain/Customers/CustomerStatistics` (derived
+  figures) and `app/Domain/Media/SingleFileCollection` (one private file
+  per collection, shared by factory logos and customer avatars).
 
 ## 6. API Conventions
 
@@ -285,7 +289,8 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–4 are complete (see `docs/development/PROJECT_STATE.md`).
-Phase 4 design: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md). Next:
-Phase 5 (scope to be confirmed — its planned employee/permission work was
-delivered in Phase 4, see IMPLEMENTATION_PLAN.md).
+Phases 1–5 are complete (see `docs/development/PROJECT_STATE.md`).
+Phase 4 design: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md); Phase 5
+design: [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md). Next: Phase 6
+(see IMPLEMENTATION_PLAN.md; the roadmap numbering after Phase 5 is to be
+confirmed).

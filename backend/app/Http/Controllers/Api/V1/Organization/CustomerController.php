@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Organization;
 
+use App\Domain\Customers\CustomerStatistics;
 use App\Domain\Customers\ManageFactoryCustomer;
+use App\Enums\CustomerType;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\ReasonRequest;
 use App\Http\Requests\Api\V1\Organization\ListCustomersRequest;
 use App\Http\Requests\Api\V1\Organization\ListRequest;
 use App\Http\Requests\Api\V1\Organization\StoreCustomerRequest;
@@ -21,6 +24,7 @@ use App\Models\Payment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,12 +44,13 @@ class CustomerController extends Controller
         $page = self::withAggregates(FactoryCustomer::query())
             ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('name', 'ilike', $pattern)
+                ->orWhere('email', 'ilike', $pattern)
                 ->when($digits !== '', fn (Builder $q) => $q->orWhere('phone', 'like', '%'.$digits.'%'))))
-            ->when($request->validated('status'), fn (Builder $q, string $status) => match ($status) {
-                'registered' => $q->whereNotNull('user_id'),
-                'walk_in' => $q->whereNull('user_id'),
-                'with_balance' => $q->whereHas('orders', fn (Builder $o) => self::countable($o)->where('remaining_amount', '>', 0)),
-            })
+            ->when($request->customerType(), fn (Builder $q, string $type) => $type === CustomerType::REGISTERED->value
+                ? $q->whereNotNull('user_id')
+                : $q->whereNull('user_id'))
+            ->when($request->customerStatus(), fn (Builder $q, string $status) => $q->where('status', $status))
+            ->when($request->outstandingOnly(), fn (Builder $q) => $q->whereHas('orders', fn (Builder $o) => self::countable($o)->where('remaining_amount', '>', 0)))
             ->orderByDesc('id')
             ->paginate($request->perPage());
 
@@ -69,6 +74,26 @@ class CustomerController extends Controller
         $action->update($request->user(), $customer, $request->validated());
 
         return ApiResponse::success(['customer' => new FactoryCustomerResource(self::reload($customer))], 'Customer updated.');
+    }
+
+    /** Detailed figures — definitions: docs/architecture/CUSTOMER_MANAGEMENT.md §8. */
+    public function statistics(FactoryCustomer $customer, CustomerStatistics $statistics): JsonResponse
+    {
+        return ApiResponse::success(['statistics' => $statistics->for($customer)]);
+    }
+
+    public function block(ReasonRequest $request, FactoryCustomer $customer, ManageFactoryCustomer $action): JsonResponse
+    {
+        $action->block($request->user(), $customer, $request->reason());
+
+        return ApiResponse::success(['customer' => new FactoryCustomerResource(self::reload($customer))], 'Customer blocked.');
+    }
+
+    public function unblock(Request $request, FactoryCustomer $customer, ManageFactoryCustomer $action): JsonResponse
+    {
+        $action->unblock($request->user(), $customer);
+
+        return ApiResponse::success(['customer' => new FactoryCustomerResource(self::reload($customer))], 'Customer unblocked.');
     }
 
     public function orders(ListRequest $request, FactoryCustomer $customer): JsonResponse

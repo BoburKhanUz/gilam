@@ -27,8 +27,9 @@ final class FactoryFieldRules
             $prefix.'city' => ['nullable', 'string', 'max:80'],
             $prefix.'district' => ['nullable', 'string', 'max:80'],
             // Both or neither (database check factories_coordinates_check).
-            $prefix.'latitude' => ['nullable', 'required_with:'.$prefix.'longitude', 'numeric', 'between:-90,90', 'decimal:0,6'],
-            $prefix.'longitude' => ['nullable', 'required_with:'.$prefix.'latitude', 'numeric', 'between:-180,180', 'decimal:0,6'],
+            // Sent together or not at all, so a partial update can never leave one of them null.
+            $prefix.'latitude' => ['present_with:'.$prefix.'longitude', 'nullable', 'required_with:'.$prefix.'longitude', 'numeric', 'between:-90,90', 'decimal:0,6'],
+            $prefix.'longitude' => ['present_with:'.$prefix.'latitude', 'nullable', 'required_with:'.$prefix.'latitude', 'numeric', 'between:-180,180', 'decimal:0,6'],
         ];
     }
 

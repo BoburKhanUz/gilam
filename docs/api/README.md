@@ -3,7 +3,7 @@
 - Machine-readable contract: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1).
 - Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md),
   [`v1/admin-factories.md`](v1/admin-factories.md), [`v1/organization.md`](v1/organization.md),
-  [`v1/public.md`](v1/public.md).
+  [`v1/public.md`](v1/public.md), [`v1/customer.md`](v1/customer.md).
 - Every `/api/v1` route must appear in `openapi.yaml`;
   `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
 
@@ -22,7 +22,7 @@ working. Additive changes (new optional fields, new endpoints) stay in v1.
 | `/factories/*` | public factory directory (read-only, no login) | throttle only |
 | `/admin/*` | SUPER_ADMIN | `role:super_admin` |
 | `/organization/*` | FACTORY_OWNER, EMPLOYEE | `role:factory_owner,employee`, `tenant`, then per-endpoint `can:<permission>` |
-| `/customer/*` | CUSTOMER | added with the customer features (Phase 7+) |
+| `/customer/*` | CUSTOMER — own profile, addresses, order history only | `role:customer` (no ids of other customers are reachable) |
 
 ## Authentication
 
@@ -95,6 +95,7 @@ validation and storage. Fields a client must never control (`role`,
 | `auth-login` | `POST /auth/login` | 5/min per account (normalized identifier) + IP; 30/min per IP |
 | `auth-register` | `POST /auth/register` | 5/min and 30/hour per IP |
 | `auth-password` | `POST /auth/change-password` | 5/min per user |
+| `customer-uploads` | `POST /customer/profile/avatar` | 10/min per customer |
 
 The per-IP caps are deliberately looser than the per-account ones: many
 mobile users share one carrier IP (CGNAT), so throttling one attacked account

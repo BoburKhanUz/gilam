@@ -4,6 +4,9 @@ use App\Http\Controllers\Api\V1\Admin\FactoryController as AdminFactoryControlle
 use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
+use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Api\V1\Customer\ProfileController as CustomerProfileController;
 use App\Http\Controllers\Api\V1\Organization\AuditLogController;
 use App\Http\Controllers\Api\V1\Organization\ContextController;
 use App\Http\Controllers\Api\V1\Organization\CustomerController;
@@ -29,7 +32,8 @@ use Illuminate\Support\Facades\Route;
 |   organization/*  FACTORY_OWNER / EMPLOYEE, inside their resolved factory;
 |                   each route names its permission (can:...), see
 |                   docs/architecture/FACTORY_MANAGEMENT.md §3
-|   customer/*      CUSTOMER (from Phase 7)
+|   customer/*      CUSTOMER only: their own profile, addresses and orders
+|                   (docs/architecture/CUSTOMER_MANAGEMENT.md)
 */
 
 Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function () {
@@ -126,6 +130,9 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
             Route::post('/', 'store')->middleware('can:customers.create')->name('store');
             Route::get('{customer}', 'show')->middleware('can:customers.view')->name('show');
             Route::patch('{customer}', 'update')->middleware('can:customers.update')->name('update');
+            Route::get('{customer}/statistics', 'statistics')->middleware('can:customers.view')->name('statistics');
+            Route::post('{customer}/block', 'block')->middleware('can:customers.update')->name('block');
+            Route::post('{customer}/unblock', 'unblock')->middleware('can:customers.update')->name('unblock');
             Route::get('{customer}/orders', 'orders')->middleware(['can:customers.view', 'can:orders.view'])->name('orders');
             Route::get('{customer}/payments', 'payments')->middleware(['can:customers.view', 'can:payments.view'])->name('payments');
         });
@@ -133,3 +140,23 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
         Route::get('dashboard', DashboardController::class)->middleware('can:reports.view')->name('dashboard');
         Route::get('audit-logs', AuditLogController::class)->middleware('can:audit_log.view')->name('audit-logs.index');
     });
+
+Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer')->name('customer.')->group(function () {
+    Route::controller(CustomerProfileController::class)->prefix('profile')->name('profile.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::patch('/', 'update')->name('update');
+        Route::post('avatar', 'uploadAvatar')->middleware('throttle:customer-uploads')->name('avatar.store');
+        Route::delete('avatar', 'removeAvatar')->name('avatar.destroy');
+    });
+
+    Route::controller(CustomerAddressController::class)->prefix('addresses')->name('addresses.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{address}', 'show')->name('show');
+        Route::patch('{address}', 'update')->name('update');
+        Route::delete('{address}', 'destroy')->name('destroy');
+        Route::post('{address}/default', 'makeDefault')->name('default');
+    });
+
+    Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');
+});

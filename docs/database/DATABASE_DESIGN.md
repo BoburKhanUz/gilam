@@ -1,10 +1,10 @@
 # Carpet Platform — Database Design (Final Domain Model)
 
-Status: **final domain model, Phase 3; extended forward in Phase 4.**
+Status: **final domain model, Phase 3; extended forward in Phases 4 and 5.**
 Identity tables were implemented in Phase 2; everything in §3–§9 is
 implemented by Phase 3 migrations; §15 lists the Phase 4 forward
-migrations. Items in §14 are deliberately deferred to the phase that needs
-them (forward migrations only).
+migrations and §16 the Phase 5 ones. Items in §14 are deliberately deferred
+to the phase that needs them (forward migrations only).
 
 Migration policy: migrations are **append-only**. A committed migration is
 never edited or deleted; schema changes are new forward migrations.
@@ -416,4 +416,24 @@ Phase 7): reuse the record already linked to the user; otherwise, **only if
 the user's phone is verified**, claim the factory's unlinked walk-in record
 with the same phone; otherwise create a new linked record. Factories can
 never link records themselves (F4).
+
+## 16. Phase 5 forward migrations
+
+Applied to the development database with row counts and user rows
+unchanged; rollback and re-migrate verified on the test database.
+Design: `docs/architecture/CUSTOMER_MANAGEMENT.md`.
+
+| Migration | Change |
+|---|---|
+| `2026_09_30_000001_add_crm_fields_to_factory_customers_table` | `factory_customers.email`, `address_line`, `latitude`/`longitude` numeric(9,6) (both or neither, ranges), `source` (`manual`\|`app`, backfilled `app` for linked rows), `status` (`active`\|`blocked`, default active), `blocked_at`, `blocked_reason`; CHECK `(status = 'blocked') = (blocked_at IS NOT NULL)`; IX `(factory_id, status)` |
+| `2026_09_30_000002_add_customer_search_index` | `pg_trgm` extension (trusted, ships with PostgreSQL) + GIN trigram index `factory_customers_search_trgm` on name, phone, e-mail — substring search without a table scan |
+| `2026_09_30_000003_tighten_factories_coordinates_check` | **Defect fix (Phase 3):** the old CHECK `(lat IS NULL AND lng IS NULL) OR (lat BETWEEN … AND lng BETWEEN …)` evaluates to NULL — i.e. passes — when exactly one coordinate is NULL. Replaced by `(latitude IS NULL) = (longitude IS NULL) AND (…ranges…)`. Rows with half a location would be cleared (none existed) |
+
+No customer financial columns were added: totals, balances and statistics
+are always derived from `orders` (and `payments` through
+`orders.paid_amount`). `customer_profiles` and `customer_addresses`
+(Phase 3) were reused unchanged; `customer_addresses.is_default` is no
+longer mass-assignable (only `CustomerAddressBook` sets it). The avatar is a
+`media` row (collection `avatar`, morph alias `customer_profile`); address
+audit entries use the morph alias `customer_address`.
 

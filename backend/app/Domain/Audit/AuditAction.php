@@ -39,4 +39,16 @@ enum AuditAction: string
 
     case CUSTOMER_CREATED = 'customer.created';
     case CUSTOMER_UPDATED = 'customer.updated';
+    case CUSTOMER_BLOCKED = 'customer.blocked';
+    case CUSTOMER_UNBLOCKED = 'customer.unblocked';
+    case CUSTOMER_ACCOUNT_LINKED = 'customer.account_linked';
+
+    // A platform customer's own changes (factory_id null; values not recorded).
+    case CUSTOMER_PROFILE_UPDATED = 'customer.profile_updated';
+    case CUSTOMER_AVATAR_UPDATED = 'customer.avatar_updated';
+    case CUSTOMER_AVATAR_REMOVED = 'customer.avatar_removed';
+    case CUSTOMER_ADDRESS_CREATED = 'customer.address_created';
+    case CUSTOMER_ADDRESS_UPDATED = 'customer.address_updated';
+    case CUSTOMER_ADDRESS_DELETED = 'customer.address_deleted';
+    case CUSTOMER_DEFAULT_ADDRESS_CHANGED = 'customer.default_address_changed';
 }

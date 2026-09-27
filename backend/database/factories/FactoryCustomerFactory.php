@@ -28,6 +28,6 @@ class FactoryCustomerFactory extends ModelFactory
 
     public function forUser(User $user): static
     {
-        return $this->state(fn () => ['user_id' => $user->id, 'name' => $user->name, 'phone' => $user->phone]);
+        return $this->state(fn () => ['user_id' => $user->id, 'name' => $user->name, 'phone' => $user->phone, 'source' => 'app']);
     }
 }

@@ -14,10 +14,10 @@ class CustomerAddress extends Model
     /** @use HasFactory<CustomerAddressFactory> */
     use HasFactory;
 
-    /** @var list<string> */
+    /** is_default is set only by App\Domain\CustomerAccount\CustomerAddressBook. @var list<string> */
     protected $fillable = [
         'title', 'address_line', 'apartment', 'entrance', 'floor',
-        'latitude', 'longitude', 'delivery_notes', 'is_default',
+        'latitude', 'longitude', 'delivery_notes',
     ];
 
     /** @var array<string, mixed> */

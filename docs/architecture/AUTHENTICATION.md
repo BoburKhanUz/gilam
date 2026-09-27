@@ -198,3 +198,17 @@ application logs are JSON on stderr (`docker compose logs`).
 - Permission grants: `PUT organization/employees/{id}/permissions` replaces
   the set; membership is resolved per request, so changes apply on the
   employee's next request.
+
+## 11. Customer surface (Phase 5)
+
+- `customer/*`: `auth:sanctum → active → role:customer`; owners, employees
+  and the Super Admin get 403. No customer id appears in any path — every
+  endpoint acts on the signed-in account.
+- Address ids are looked up inside the caller's own profile (another
+  customer's id → 404), then `CustomerAddressPolicy` re-checks ownership.
+- Changing the e-mail requires `current_password` and clears
+  `email_verified_at`; the phone (login identifier and the key for linking
+  walk-in records) is not changeable until OTP exists (D4).
+- A suspended customer gets 403 everywhere; factory-level blocking only
+  stops new orders with that factory.
+

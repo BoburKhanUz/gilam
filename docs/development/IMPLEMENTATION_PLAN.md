@@ -128,16 +128,30 @@ Delivered:
 - 100 new tests incl. whole-surface sweeps for permissions, tenant
   isolation and suspended factories; 20/20 mutations caught.
 
-## PHASE 5 — Employee & Permission Management — SCOPE TO CONFIRM
+## PHASE 5 — Customer Management & Customer Order Readiness — STATUS: COMPLETED
 
-Originally: owner creates/updates/(de)activates employees; granular
-permission grants; employee can never create employees. **All of this was
-delivered in Phase 4** (see above and FACTORY_MANAGEMENT.md §3–§4). What
-remains for a Phase 5, if kept: invitation / first-login flows (blocked on
-D4: no SMS dependency), ownership transfer (F12), permission presets/roles
-for faster granting, per-transition order permissions (with Phase 7).
+(Re-scoped by the Phase 5 instructions: the originally planned employee /
+permission work was already delivered in Phase 4 and was not rebuilt.)
+Design and reconciliation with Phase 4: `docs/architecture/CUSTOMER_MANAGEMENT.md`
+(15 conflicts P1–P15 resolved explicitly).
 
-## Carried into PHASE 5+
+Delivered:
+- 3 forward migrations: factory customer e-mail / own address /
+  `source` / per-factory `status` (+ block reason); trigram search index;
+  a fix of the Phase 3 factory coordinates CHECK (NULL-logic gap).
+- 14 new endpoints: customer app profile (2), avatar (2), address book (6),
+  own order history (1); factory customer statistics, block, unblock (3).
+  Phase 4 customer endpoints reused and extended (new fields, `type` /
+  `status` / `balance` filters, e-mail search) without breaking changes.
+- Blocked factory customers cannot receive new orders (`CreateOrder`).
+- Linking stays verified-phone-only; now audited (`customer.account_linked`).
+- 45 new tests + whole-surface sweeps; 22/22 mutations caught.
+
+Still open for later phases: customer self-deactivation / account deletion,
+phone change with OTP (D4), Super Admin customer tooling (see
+CUSTOMER_MANAGEMENT.md §11).
+
+## Carried into PHASE 6+
 
 - Larastan/PHPStan static analysis where GitHub archives are reachable
   (blocked in this build environment since Phase 2).
@@ -145,7 +159,7 @@ for faster granting, per-transition order permissions (with Phase 7).
   minimum order amount and distance-based delivery fee (6), order workflow
   incl. actor permissions per transition and item removal before pricing
   (7), linking app customers via `ManageFactoryCustomer::forPlatformCustomer`
-  (7).
+  (order phase; the customer side — profile, addresses, history — is ready).
 - Refund recording (payments of type `refund`) and the derived order
   payment state in reports (10). The dashboard already reads refunds.
 - Audit entries for orders, payments, expenses and subscriptions with

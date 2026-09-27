@@ -210,30 +210,66 @@ strings → 422). Closes the current price and starts the new one now.
 ## Customers
 
 A factory's customers are its own records: walk-in customers it creates,
-and app customers who ordered from it (linked by the customer's own action,
-Phase 7). Creating a customer manually never links to or reveals a platform
-account.
+and app customers who ordered from it (linked by the customer's own action).
+Creating a customer manually never links to or reveals a platform account.
+Each record has a derived `type` (`registered` | `walk_in`), a `source`
+(`manual` | `app`) and a per-factory `status` (`active` | `blocked`).
+Financial figures are derived from orders and can never be written.
+Details: `docs/architecture/CUSTOMER_MANAGEMENT.md`.
 
 ## GET /api/v1/organization/customers
 
-`customers.view`. Query: `search` (name or phone digits), `status`
-(`registered`, `walk_in`, `with_balance`). Each item has aggregates over the
-customer's orders that are not cancelled/rejected: `orders_count`,
-`total_billed` (Σ final or estimated total), `total_paid` (Σ paid, net of
-refunds), `outstanding` (Σ positive remaining), `last_order_at`.
+`customers.view`. Query: `search` (name, e-mail or phone digits;
+trigram-indexed), `type` (`registered` | `walk_in`), `status` (`active` |
+`blocked`), `balance=outstanding`. The Phase 4 values
+`status=registered|walk_in|with_balance` still work (deprecated aliases).
+Each item has aggregates over the customer's orders that are not
+cancelled/rejected: `orders_count`, `total_billed` (Σ final or estimated
+total), `total_paid` (Σ paid, net of refunds), `outstanding` (Σ positive
+remaining), `last_order_at`. Ordered newest first.
 
 ## POST /api/v1/organization/customers
 
 `customers.create`. `name` (2–120), `phone` (E.164; unique among this
-factory's walk-in records), `notes`. `user_id`, `factory_id` → 422.
+factory's walk-in records), optional `email`, `address_line`,
+`latitude`+`longitude` (together), `notes` (factory-internal). Prohibited
+(422): `user_id`, `factory_id`, `customer_profile_id`, `status`, `source`,
+`type`, `blocked_*` and every financial field.
 
 ## GET /api/v1/organization/customers/{customer}
 
-`customers.view`. With aggregates.
+`customers.view`. With aggregates, `type`, `source`, `status`,
+`blocked_at`, `blocked_reason`.
 
 ## PATCH /api/v1/organization/customers/{customer}
 
-`customers.update`. `name`, `phone`, `notes`.
+`customers.update`. Same fields and prohibitions as create; coordinates
+change together (clearing both with `null` is allowed).
+
+## GET /api/v1/organization/customers/{customer}/statistics
+
+`customers.view`. Derived from orders only:
+
+```json
+{ "statistics": {
+  "orders": { "total": 4, "open": 1, "completed": 1, "cancelled": 1, "rejected": 1,
+    "by_status": { "pending": 0, "measuring": 1, "completed": 1, "cancelled": 1, "rejected": 1, "…": 0 } },
+  "total_billed": 379960, "total_paid": 229980, "outstanding": 149980,
+  "average_completed_order_value": 189980,
+  "first_order_at": "2026-09-27T05:00:00+00:00", "last_order_at": "2026-09-27T05:10:00+00:00" } }
+```
+
+No orders → counts and sums 0, average and dates `null`.
+
+## POST /api/v1/organization/customers/{customer}/block
+
+`customers.update`. Body `{ "reason": "Unpaid twice" }` (3–500). The factory
+takes no new orders from this customer (enforced by order creation); all
+history, payments and balances stay. Already blocked → 422. Audited.
+
+## POST /api/v1/organization/customers/{customer}/unblock
+
+`customers.update`. Not blocked → 422. Audited.
 
 ## GET /api/v1/organization/customers/{customer}/orders
 

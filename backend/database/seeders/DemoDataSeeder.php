@@ -95,13 +95,13 @@ class DemoDataSeeder extends Seeder
 
             $customerUser = $this->user('Demo Customer', 'customer@demo.local', '+998900000021', $password, 'customer');
             $profile = $customerUser->customerProfile()->create(['preferred_locale' => 'uz']);
-            $profile->addresses()->create([
+            $profile->addresses()->make([
                 'title' => 'Home', 'address_line' => 'Tashkent, Yunusobod 4, house 12', 'apartment' => '34', 'entrance' => '2',
-                'floor' => '5', 'latitude' => '41.366000', 'longitude' => '69.289000', 'is_default' => true,
-            ]);
+                'floor' => '5', 'latitude' => '41.366000', 'longitude' => '69.289000',
+            ])->forceFill(['is_default' => true])->save();
 
             $appCustomer = (new FactoryCustomer(['name' => $customerUser->name, 'phone' => $customerUser->phone]))
-                ->forceFill(['factory_id' => $factory->id, 'user_id' => $customerUser->id, 'created_by' => $owner->id]);
+                ->forceFill(['factory_id' => $factory->id, 'user_id' => $customerUser->id, 'source' => 'app', 'created_by' => $owner->id]);
             $appCustomer->save();
             $walkIn = (new FactoryCustomer(['name' => 'Walk-in customer', 'phone' => '+998901234567', 'notes' => 'Calls in the morning']))
                 ->forceFill(['factory_id' => $factory->id, 'created_by' => $owner->id]);

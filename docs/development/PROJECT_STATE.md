@@ -8,8 +8,92 @@ Living document. Update after every completed phase / major milestone.
 - Phase 1 — Infrastructure & Docker: **COMPLETED** (approved)
 - Phase 2 — Backend Foundation: **COMPLETED** (approved)
 - Phase 3 — Database & Domain Model: **COMPLETED** (approved)
-- Phase 4 — Factory Management: **COMPLETED** (awaiting approval)
-- Phase 5 — **NEXT** (not started; scope to confirm — see below)
+- Phase 4 — Factory Management: **COMPLETED** (approved)
+- Phase 5 — Customer Management & Customer Order Readiness: **COMPLETED** (awaiting approval)
+- Phase 6 — **NEXT** (not started)
+
+## Phase 5 Checkpoint
+
+```
+PHASE: 5
+STATUS: COMPLETED
+
+GATE:
+[x] Audit of Phases 0–4 before any change (docs, schema, code, tests, routes, stack)
+[x] Reconciliation documented: CUSTOMER_MANAGEMENT.md (P1–P15), nothing duplicated
+[x] Customer app API: profile, avatar, address book, own order history
+[x] Factory customer management: e-mail/address/source/status, statistics,
+    block/unblock, indexed search (name/phone/e-mail), type/status/balance filters
+[x] Walk-ins never become users; phone match never merges (verified phone only)
+[x] Money derived from orders only; financial fields never writable (422)
+[x] Four isolation layers tested (middleware, query scope, policy, DB constraints)
+[x] Audit for every customer change; values of private fields not logged
+[x] Tests pass on the PostgreSQL test DB; dev DB untouched by tests
+[x] Mutation check 22/22
+[x] OpenAPI valid and in sync; markdown for every endpoint
+[x] Phases 1–4 intact; forward-only migrations
+
+MIGRATIONS (3 new; dev DB counts and user rows identical before/after;
+rollback + re-migrate verified on the test DB):
+- factory_customers: email, address_line, lat/lng, source, status,
+  blocked_at, blocked_reason (+ CHECKs, index)
+- pg_trgm GIN search index on factory_customers (name, phone, email)
+- factories coordinates CHECK fixed (Phase 3 NULL-logic gap)
+
+ENDPOINTS (14 new; 71 in total):
+- Customer (11): GET/PATCH customer/profile; POST/DELETE customer/profile/avatar;
+  GET/POST customer/addresses; GET/PATCH/DELETE customer/addresses/{id};
+  POST customer/addresses/{id}/default; GET customer/orders
+- Organization (3): GET customers/{id}/statistics (customers.view);
+  POST customers/{id}/block, …/unblock (customers.update)
+- No new permissions were needed.
+
+TESTS:
+Passed: 347
+Failed: 0
+Assertions: 6087
+(45 new; mutation 22/22. Pint passes; php -l 286 files; config/route cache
+OK; OpenAPI lint valid.)
+
+VERIFIED LIVE (through nginx, dev DB — deterministic smoke data kept as
+demo data, phones +99890777xxxx, factory "Phase 5 Smoke Wash"):
+- Super Admin → factory + owner; owner → employee (403 before grant, 200
+  after customers.* grant); employee created two walk-ins (duplicate phone
+  → 422); two customers registered; addresses (first default, default moved,
+  delete default → oldest promoted); profile updated, phone change → 422,
+  outstanding write → 422; search by e-mail and phone digits; Factory 2
+  owner → this factory's customer 404; block + zero statistics; audit trail
+  of 8 actions; other customer → address 404; owner → customer/profile 403;
+  demo customer history shows orders without internal notes.
+- 7/7 services healthy, /up 200, infra:check 5/5.
+
+KNOWN ISSUES:
+- Larastan/PHPStan still blocked in this build environment (run in CI).
+- Customer self-deactivation / account deletion not offered (no approved
+  policy) — see decisions.
+- Phone changes wait for OTP (D4); unverified app customers get a separate
+  record at a factory where a walk-in with their phone exists (by design).
+
+NEXT PHASE:
+PHASE 6 (roadmap numbering to confirm — see decisions)
+```
+
+## Decisions required (raised in Phase 5)
+
+- **Account deletion / self-deactivation** for customers (app stores
+  require an in-app deletion path). Needs a retention policy: what happens
+  to the account, factory records and order history.
+- **Phone number change** needs OTP verification (D4 — SMS provider).
+- **Super Admin access to customer data** — none today; define what
+  platform support may see.
+- **Roadmap numbering:** the Phase 5 instructions place Order Management /
+  Calculation in Phase 8 and the customer Flutter app in Phase 14, while
+  IMPLEMENTATION_PLAN.md lists Phase 6 Pricing Engine, 7 Orders, 8 Customer
+  app. Please confirm the Phase 6 scope.
+- Defaults chosen (changeable): 20 addresses per customer; deleting the
+  default promotes the oldest remaining address; blocked customers keep
+  full history.
+
 
 ## Phase 4 Checkpoint
 

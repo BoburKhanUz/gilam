@@ -197,8 +197,14 @@ class FactoryManagementSecurityTest extends TestCase
         $employee = new Employee(['factory_id' => 1, 'user_id' => 1, 'status' => 'inactive', 'created_by' => 1]);
         $this->assertSame(['status' => 'active'], $employee->getAttributes());
 
-        $customer = new FactoryCustomer(['factory_id' => 1, 'user_id' => 1, 'created_by' => 1, 'name' => 'n']);
-        $this->assertSame(['name' => 'n'], $customer->getAttributes());
+        $customer = new FactoryCustomer(['factory_id' => 1, 'user_id' => 1, 'created_by' => 1, 'name' => 'n',
+            'status' => 'blocked', 'source' => 'app', 'blocked_at' => now()]);
+        $this->assertSame('n', $customer->getAttributes()['name']);
+        $this->assertSame('active', $customer->getAttributes()['status']);
+        $this->assertSame('manual', $customer->getAttributes()['source']);
+        foreach (['factory_id', 'user_id', 'created_by', 'blocked_at'] as $privileged) {
+            $this->assertArrayNotHasKey($privileged, $customer->getAttributes());
+        }
 
         $service = new Service(['factory_id' => 1, 'created_by' => 1, 'name' => 'n']);
         $this->assertArrayNotHasKey('factory_id', $service->getAttributes());

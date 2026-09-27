@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\CustomerAddress;
 use App\Models\CustomerProfile;
 use App\Models\Employee;
 use App\Models\Expense;
@@ -48,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Stable aliases in polymorphic columns (media.model_type) instead of class names.
         Relation::enforceMorphMap([
+            'customer_address' => CustomerAddress::class,
             'customer_profile' => CustomerProfile::class,
             'employee' => Employee::class,
             'expense' => Expense::class,
@@ -107,6 +109,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('register:'.$request->ip()),
             Limit::perHour(30)->by('register-hour:'.$request->ip()),
         ]);
+
+        // Image uploads from the customer app: generous for real use, bounded for abuse.
+        RateLimiter::for('customer-uploads', fn (Request $request) => Limit::perMinute(10)
+            ->by('upload:'.($request->user()?->getKey() ?? $request->ip())));
 
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));

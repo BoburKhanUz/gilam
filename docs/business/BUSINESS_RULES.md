@@ -225,6 +225,21 @@ Phase 7.
   exclude cancelled/rejected orders (FACTORY_MANAGEMENT.md §10). Addresses
   shown to a factory are the snapshots on its own orders, never the
   customer's address book. Reviews: later phase.
+- **Phase 5:** customer **type** is derived (`registered` = linked to an
+  app account, `walk_in`); **source** records who created the record
+  (`manual` factory / `app` order). A factory may **block** a customer
+  (reason required, audited): no new orders with that factory, all history,
+  payments and balances remain. Customer figures (orders by status, billed,
+  paid, outstanding, average completed order) are derived from orders only
+  and are never editable (CUSTOMER_MANAGEMENT.md §8). There is no delete
+  for factory customers.
+- **Customer self-service (Phase 5):** a customer manages only their own
+  profile (name, e-mail with current password, language, avatar) and
+  address book (≤ 20 addresses; exactly one default while any exist; first
+  address is the default; deleting the default promotes the oldest
+  remaining one; coordinates required). The phone number cannot be changed
+  until OTP verification exists. A customer sees their own order history
+  across factories, never a factory's internal notes.
 
 ## 13. Payments
 

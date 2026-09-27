@@ -29,6 +29,10 @@ final class CreateOrder
     ): Order {
         $factory = $customer->factory;
 
+        if ($customer->isBlocked()) {
+            throw new DomainRuleViolation('This customer is blocked by the factory and cannot place new orders.');
+        }
+
         if ($pickupRequired && ! $factory->accepts_pickup) {
             throw new DomainRuleViolation('This factory does not offer pickup.');
         }

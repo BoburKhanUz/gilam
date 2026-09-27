@@ -27,8 +27,8 @@ class UpdateCustomerRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'min:2', 'max:120'],
             'phone' => $phone,
-            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            ...self::prohibit(['id', 'factory_id', 'user_id', 'created_by', 'deleted_by']),
+            ...StoreCustomerRequest::optionalFields(),
+            ...self::prohibit(StoreCustomerRequest::PROHIBITED),
         ];
     }
 }

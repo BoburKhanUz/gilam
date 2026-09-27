@@ -24,8 +24,32 @@ class StoreCustomerRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'regex:'.PhoneNumber::E164_PATTERN, self::uniqueManualPhone()],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            ...self::prohibit(['id', 'factory_id', 'user_id', 'created_by', 'deleted_by']),
+            ...self::optionalFields(),
+            ...self::prohibit(self::PROHIBITED),
+        ];
+    }
+
+    /**
+     * Server-controlled or derived: the link to an account, the relationship
+     * status (own endpoints), where the record came from, and every
+     * financial figure (derived from orders — never editable).
+     *
+     * @var list<string>
+     */
+    public const PROHIBITED = ['id', 'factory_id', 'user_id', 'customer_profile_id', 'created_by', 'deleted_by',
+        'source', 'type', 'is_registered', 'status', 'blocked_at', 'blocked_reason',
+        'orders_count', 'total_billed', 'total_paid', 'outstanding', 'balance', 'last_order_at'];
+
+    /** @return array<string, list<mixed>> */
+    public static function optionalFields(): array
+    {
+        return [
+            'email' => ['sometimes', 'nullable', 'string', 'email:rfc', 'max:255'],
+            'address_line' => ['sometimes', 'nullable', 'string', 'max:255'],
+            // Both or neither (database check factory_customers_coordinates_check).
+            'latitude' => ['present_with:longitude', 'nullable', 'required_with:longitude', 'numeric', 'between:-90,90', 'decimal:0,6'],
+            'longitude' => ['present_with:latitude', 'nullable', 'required_with:latitude', 'numeric', 'between:-180,180', 'decimal:0,6'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 

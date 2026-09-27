@@ -20,6 +20,8 @@ tags:
     description: SUPER_ADMIN platform endpoints.
   - name: Organization
     description: FACTORY_OWNER / EMPLOYEE endpoints, scoped to the caller's own factory.
+  - name: Customer
+    description: CUSTOMER (mobile app) endpoints — only the signed-in customer's own profile, addresses and orders.
   - name: Directory
     description: Public factory directory (no login).
 
@@ -1713,21 +1715,38 @@ paths:
       tags:
       - Organization
       summary: List the factory's customers with spending and balance
-      description: 'Permission: `customers.view`. `search` matches name or phone digits. `status`: registered (ordered through the app), walk_in, with_balance (outstanding > 0).'
+      description: 'Permission: `customers.view`. `search` matches name, e-mail or phone digits (trigram-indexed). Filters: `type` registered|walk_in, `status` active|blocked, `balance=outstanding`. The Phase 4 values status=registered|walk_in|with_balance are still accepted as aliases (deprecated).'
       parameters:
       - *id005
       - *id006
       - *id007
-      - name: status
+      - name: type
         in: query
         required: false
-        description: Customer filter
         schema:
           type: string
           enum:
           - registered
           - walk_in
+      - name: status
+        in: query
+        required: false
+        description: active|blocked; registered|walk_in|with_balance are deprecated aliases
+        schema:
+          type: string
+          enum:
+          - active
+          - blocked
+          - registered
+          - walk_in
           - with_balance
+      - name: balance
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - outstanding
       responses:
         '200':
           description: A page of customers
@@ -2043,6 +2062,493 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /customer/profile:
+    get:
+      operationId: getCustomerProfile
+      tags:
+      - Customer
+      summary: Own profile
+      description: CUSTOMER only; always the signed-in customer's own data (no id in the path). Created on first access for legacy accounts without a profile row.
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - profile
+                      properties:
+                        profile:
+                          $ref: '#/components/schemas/CustomerProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: updateCustomerProfile
+      tags:
+      - Customer
+      summary: Update own profile
+      description: CUSTOMER only; always the signed-in customer's own data (no id in the path). Changing `email` requires `current_password` and clears e-mail verification. `phone` cannot be changed until OTP verification exists (D4) — 422. Role, status, verification, factory and financial fields → 422. Audited (field names only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomerProfileRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - profile
+                      properties:
+                        profile:
+                          $ref: '#/components/schemas/CustomerProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /customer/profile/avatar:
+    post:
+      operationId: uploadCustomerAvatar
+      tags:
+      - Customer
+      summary: Upload or replace the avatar
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). multipart/form-data, field `avatar`: jpg/png/webp, ≤ 2 MB, 64–4096 px. Private storage; `avatar_url` is a 30-minute signed URL. Rate limit: 10/minute per customer.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Avatar stored
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - profile
+                      properties:
+                        profile:
+                          $ref: '#/components/schemas/CustomerProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-rate-limit: 10/minute per customer
+    delete:
+      operationId: removeCustomerAvatar
+      tags:
+      - Customer
+      summary: Remove the avatar
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). '
+      responses:
+        '200':
+          description: Removed (or there was none)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - profile
+                      properties:
+                        profile:
+                          $ref: '#/components/schemas/CustomerProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /customer/addresses:
+    get:
+      operationId: listCustomerAddresses
+      tags:
+      - Customer
+      summary: Own address book (default first, then oldest)
+      description: CUSTOMER only; always the signed-in customer's own data (no id in the path). At most 20 addresses, so not paginated.
+      responses:
+        '200':
+          description: Addresses
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - addresses
+                      properties:
+                        addresses:
+                          type: array
+                          maxItems: 20
+                          items:
+                            $ref: '#/components/schemas/CustomerAddress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createCustomerAddress
+      tags:
+      - Customer
+      summary: Add an address
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Coordinates required. The first address becomes the default; `is_default: true` moves the default here. More than 20 addresses → 422. Audited (no address values).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressInput'
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - address
+                      properties:
+                        address:
+                          $ref: '#/components/schemas/CustomerAddress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /customer/addresses/{address}:
+    get:
+      operationId: getCustomerAddress
+      tags:
+      - Customer
+      summary: One own address
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Other customers'' address ids are 404 (existence never revealed). '
+      parameters:
+      - $ref: '#/components/parameters/AddressPath'
+      responses:
+        '200':
+          description: Address
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - address
+                      properties:
+                        address:
+                          $ref: '#/components/schemas/CustomerAddress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateCustomerAddress
+      tags:
+      - Customer
+      summary: Update an address
+      description: CUSTOMER only; always the signed-in customer's own data (no id in the path). Other customers' address ids are 404 (existence never revealed). Partial; latitude and longitude change together. `is_default` → 422 (use …/default).
+      parameters:
+      - $ref: '#/components/parameters/AddressPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - address
+                      properties:
+                        address:
+                          $ref: '#/components/schemas/CustomerAddress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      operationId: deleteCustomerAddress
+      tags:
+      - Customer
+      summary: Delete an address
+      description: CUSTOMER only; always the signed-in customer's own data (no id in the path). Other customers' address ids are 404 (existence never revealed). Orders keep their own snapshot of the address.
+      parameters:
+      - $ref: '#/components/parameters/AddressPath'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - default_address_id
+                      properties:
+                        default_address_id:
+                          type:
+                          - integer
+                          - 'null'
+                          description: The address promoted to default (oldest remaining) when the default was deleted; otherwise null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /customer/addresses/{address}/default:
+    post:
+      operationId: setDefaultCustomerAddress
+      tags:
+      - Customer
+      summary: Make this the default address
+      description: CUSTOMER only; always the signed-in customer's own data (no id in the path). Other customers' address ids are 404 (existence never revealed). The previous default is cleared in the same transaction.
+      parameters:
+      - $ref: '#/components/parameters/AddressPath'
+      responses:
+        '200':
+          description: Default changed
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - address
+                      properties:
+                        address:
+                          $ref: '#/components/schemas/CustomerAddress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /customer/orders:
+    get:
+      operationId: listOwnOrders
+      tags:
+      - Customer
+      summary: Own order history across factories, newest first
+      description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). Read-only. Orders placed through any factory record linked to the account; never the factory''s internal note. Order creation and workflow: Phase 8.'
+      parameters:
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/CustomerOrder'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /organization/customers/{customer}/statistics:
+    get:
+      operationId: getCustomerStatistics
+      tags:
+      - Organization
+      summary: Detailed figures for one customer
+      description: 'Permission: `customers.view`. Derived from orders only; definitions in docs/architecture/CUSTOMER_MANAGEMENT.md §8. No orders → zeros and nulls.'
+      parameters:
+      - $ref: '#/components/parameters/CustomerPath'
+      responses:
+        '200':
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - statistics
+                      properties:
+                        statistics:
+                          $ref: '#/components/schemas/CustomerStatistics'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/customers/{customer}/block:
+    post:
+      operationId: blockCustomer
+      tags:
+      - Organization
+      summary: Block the customer for this factory
+      description: 'Permission: `customers.update`. Reason required. No new orders with this factory; history, payments and balance stay visible. Already blocked → 422. Audited.'
+      parameters:
+      - $ref: '#/components/parameters/CustomerPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: Blocked
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - customer
+                      properties:
+                        customer:
+                          $ref: '#/components/schemas/FactoryCustomer'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/customers/{customer}/unblock:
+    post:
+      operationId: unblockCustomer
+      tags:
+      - Organization
+      summary: Lift the block
+      description: 'Permission: `customers.update`. Not blocked → 422. Audited.'
+      parameters:
+      - $ref: '#/components/parameters/CustomerPath'
+      responses:
+        '200':
+          description: Unblocked
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - customer
+                      properties:
+                        customer:
+                          $ref: '#/components/schemas/FactoryCustomer'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2109,6 +2615,13 @@ components:
       schema:
         type: integer
         minimum: 1
+    AddressPath:
+      name: address
+      in: path
+      required: true
+      description: Address id (own address book only)
+      schema:
+        type: integer
 
   responses:
     NotFound:
@@ -2625,13 +3138,54 @@ components:
           type: string
         phone:
           type: string
+        email:
+          type:
+          - string
+          - 'null'
+        address_line:
+          type:
+          - string
+          - 'null'
+        latitude:
+          type:
+          - number
+          - 'null'
+        longitude:
+          type:
+          - number
+          - 'null'
         notes:
           type:
           - string
           - 'null'
+          description: Factory-internal; never shown to the customer
+        type:
+          type: string
+          enum:
+          - registered
+          - walk_in
+          description: 'Derived: linked to an app account or not'
         is_registered:
           type: boolean
-          description: Linked to an app account by the customer's own order
+        source:
+          type: string
+          enum:
+          - manual
+          - app
+        status:
+          type: string
+          enum:
+          - active
+          - blocked
+        blocked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        blocked_reason:
+          type:
+          - string
+          - 'null'
         orders_count:
           type: integer
           description: Orders not cancelled/rejected
@@ -3142,6 +3696,7 @@ components:
       required:
       - name
       - phone
+      description: Link, status, source and financial fields are prohibited (422).
       properties:
         name:
           type: string
@@ -3149,6 +3704,26 @@ components:
           maxLength: 120
         phone:
           type: string
+          description: E.164; unique among this factory's walk-in records
+        email:
+          type:
+          - string
+          - 'null'
+          format: email
+        address_line:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        latitude:
+          type:
+          - number
+          - 'null'
+          description: Together with longitude
+        longitude:
+          type:
+          - number
+          - 'null'
         notes:
           type:
           - string
@@ -3156,6 +3731,7 @@ components:
           maxLength: 2000
     CustomerUpdateInput:
       type: object
+      description: Partial. Link, status, source and financial fields are prohibited (422).
       properties:
         name:
           type: string
@@ -3163,8 +3739,366 @@ components:
           maxLength: 120
         phone:
           type: string
+        email:
+          type:
+          - string
+          - 'null'
+          format: email
+        address_line:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        latitude:
+          type:
+          - number
+          - 'null'
+          description: Together with longitude
+        longitude:
+          type:
+          - number
+          - 'null'
         notes:
           type:
           - string
           - 'null'
           maxLength: 2000
+    CustomerProfile:
+      type: object
+      description: The signed-in customer's own profile. No internal ids.
+      properties:
+        name:
+          type: string
+        first_name:
+          type:
+          - string
+          - 'null'
+        last_name:
+          type:
+          - string
+          - 'null'
+        phone:
+          type: string
+        email:
+          type:
+          - string
+          - 'null'
+        verification:
+          type: object
+          properties:
+            phone_verified:
+              type: boolean
+            phone_verified_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            email_verified:
+              type: boolean
+            email_verified_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+        preferred_locale:
+          type: string
+          enum:
+          - uz
+          - ru
+          - en
+        avatar_url:
+          type:
+          - string
+          - 'null'
+          description: 30-minute signed URL
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+        member_since:
+          type: string
+          format: date-time
+    UpdateCustomerProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        first_name:
+          type:
+          - string
+          - 'null'
+          maxLength: 60
+        last_name:
+          type:
+          - string
+          - 'null'
+          maxLength: 60
+        email:
+          type:
+          - string
+          - 'null'
+          format: email
+          description: Unique; lower-cased; clears e-mail verification
+        current_password:
+          type: string
+          description: Required when e-mail changes
+        preferred_locale:
+          type: string
+          enum:
+          - uz
+          - ru
+          - en
+    CustomerAddress:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        address_line:
+          type: string
+        apartment:
+          type:
+          - string
+          - 'null'
+        entrance:
+          type:
+          - string
+          - 'null'
+        floor:
+          type:
+          - string
+          - 'null'
+        latitude:
+          type: number
+        longitude:
+          type: number
+        delivery_notes:
+          type:
+          - string
+          - 'null'
+        is_default:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CustomerAddressInput:
+      type: object
+      required:
+      - title
+      - address_line
+      - latitude
+      - longitude
+      properties:
+        title:
+          type: string
+          maxLength: 60
+          example: Home
+        address_line:
+          type: string
+          minLength: 3
+          maxLength: 255
+        apartment:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        entrance:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        floor:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+          description: ≤ 6 decimals
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        delivery_notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        is_default:
+          type: boolean
+    CustomerAddressUpdate:
+      type: object
+      description: Partial; latitude and longitude together; is_default not accepted.
+      properties:
+        title:
+          type: string
+          maxLength: 60
+        address_line:
+          type: string
+          minLength: 3
+          maxLength: 255
+        apartment:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        entrance:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        floor:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        latitude:
+          type: number
+        longitude:
+          type: number
+        delivery_notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+    CustomerOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        order_number:
+          type: string
+        factory:
+          type:
+          - object
+          - 'null'
+          properties:
+            id:
+              type: integer
+            display_name:
+              type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+          - rejected
+        pickup_required:
+          type: boolean
+        delivery_required:
+          type: boolean
+        estimated_total:
+          type: integer
+          description: Whole UZS
+        final_total:
+          type:
+          - integer
+          - 'null'
+        paid_amount:
+          type: integer
+          description: Whole UZS
+        remaining_amount:
+          type: integer
+          description: Whole UZS
+        customer_note:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelled_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    CustomerStatistics:
+      type: object
+      properties:
+        orders:
+          type: object
+          properties:
+            total:
+              type: integer
+            open:
+              type: integer
+            completed:
+              type: integer
+            cancelled:
+              type: integer
+            rejected:
+              type: integer
+            by_status:
+              type: object
+              properties:
+                pending:
+                  type: integer
+                accepted:
+                  type: integer
+                pickup:
+                  type: integer
+                received:
+                  type: integer
+                measuring:
+                  type: integer
+                washing:
+                  type: integer
+                drying:
+                  type: integer
+                ready:
+                  type: integer
+                delivering:
+                  type: integer
+                completed:
+                  type: integer
+                cancelled:
+                  type: integer
+                rejected:
+                  type: integer
+        total_billed:
+          type: integer
+          description: Σ COALESCE(final_total, estimated_total), excluding cancelled/rejected
+        total_paid:
+          type: integer
+          description: Σ paid_amount (net of refunds), same orders
+        outstanding:
+          type: integer
+          description: Σ positive remaining_amount, same orders
+        average_completed_order_value:
+          type:
+          - integer
+          - 'null'
+          description: Σ final_total of completed ÷ completed count, half up
+        first_order_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_order_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
