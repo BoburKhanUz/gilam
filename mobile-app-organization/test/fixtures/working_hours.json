@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "working_hours": [
+      {
+        "day_of_week": 1,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": false
+      },
+      {
+        "day_of_week": 2,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": false
+      },
+      {
+        "day_of_week": 3,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": false
+      },
+      {
+        "day_of_week": 4,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": false
+      },
+      {
+        "day_of_week": 5,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": false
+      },
+      {
+        "day_of_week": 6,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": false
+      },
+      {
+        "day_of_week": 7,
+        "opens_at": "09:00",
+        "closes_at": "19:00",
+        "is_closed": true
+      }
+    ]
+  }
+}

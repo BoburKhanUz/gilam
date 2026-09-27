@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "payments": [
+      {
+        "id": 6,
+        "order_id": 7,
+        "order_number": "GW-2026-000007",
+        "type": "payment",
+        "method": "cash",
+        "status": "completed",
+        "amount": 40000,
+        "reference": null,
+        "paid_at": "2026-09-27T11:07:04+00:00",
+        "created_at": "2026-09-27T11:07:04+00:00"
+      }
+    ]
+  }
+}

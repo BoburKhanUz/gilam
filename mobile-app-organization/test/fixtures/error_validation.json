@@ -1,0 +1,9 @@
+{
+  "success": false,
+  "message": "The given data was invalid.",
+  "errors": {
+    "attention": [
+      "The selected attention is invalid."
+    ]
+  }
+}

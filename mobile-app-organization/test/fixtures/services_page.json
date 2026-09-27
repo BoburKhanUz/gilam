@@ -1,0 +1,111 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "name": "Carpet washing",
+        "description": null,
+        "kind": "main",
+        "pricing_unit": "sqm",
+        "is_active": true,
+        "sort_order": 0,
+        "current_price": {
+          "id": 1,
+          "amount": 12000,
+          "effective_from": "2026-08-27T06:31:09+00:00",
+          "effective_to": null,
+          "is_current": true,
+          "created_by": 3
+        },
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 2,
+        "name": "Shaggy carpet washing",
+        "description": null,
+        "kind": "main",
+        "pricing_unit": "sqm",
+        "is_active": true,
+        "sort_order": 0,
+        "current_price": {
+          "id": 2,
+          "amount": 18000,
+          "effective_from": "2026-08-27T06:31:09+00:00",
+          "effective_to": null,
+          "is_current": true,
+          "created_by": 3
+        },
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 3,
+        "name": "Blanket washing",
+        "description": null,
+        "kind": "main",
+        "pricing_unit": "piece",
+        "is_active": true,
+        "sort_order": 0,
+        "current_price": {
+          "id": 3,
+          "amount": 35000,
+          "effective_from": "2026-08-27T06:31:09+00:00",
+          "effective_to": null,
+          "is_current": true,
+          "created_by": 3
+        },
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 4,
+        "name": "Disinfection",
+        "description": null,
+        "kind": "additional",
+        "pricing_unit": "fixed",
+        "is_active": true,
+        "sort_order": 0,
+        "current_price": {
+          "id": 4,
+          "amount": 20000,
+          "effective_from": "2026-08-27T06:31:09+00:00",
+          "effective_to": null,
+          "is_current": true,
+          "created_by": 3
+        },
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 5,
+        "name": "Delivery",
+        "description": null,
+        "kind": "delivery",
+        "pricing_unit": "fixed",
+        "is_active": true,
+        "sort_order": 0,
+        "current_price": {
+          "id": 5,
+          "amount": 15000,
+          "effective_from": "2026-08-27T06:31:09+00:00",
+          "effective_to": null,
+          "is_current": true,
+          "created_by": 3
+        },
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      }
+    ]
+  },
+  "meta": {
+    "pagination": {
+      "current_page": 1,
+      "per_page": 100,
+      "total": 5,
+      "last_page": 1
+    }
+  }
+}

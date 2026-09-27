@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "calculation": {
+      "lines": [
+        {
+          "service_id": 1,
+          "service_name": "Carpet washing",
+          "kind": "main",
+          "pricing_unit": "sqm",
+          "length": "3.60",
+          "width": "2.20",
+          "quantity": "7.9200",
+          "unit_price": 12000,
+          "amount": 95040
+        }
+      ],
+      "subtotal": 95040,
+      "additional_total": 0,
+      "delivery_total": 0,
+      "discount": 0,
+      "discount_capped": false,
+      "minimum_order_amount": 50000,
+      "minimum_order_adjustment": 0,
+      "total": 95040
+    },
+    "calculated_at": "2026-09-27T16:40:11+00:00"
+  }
+}

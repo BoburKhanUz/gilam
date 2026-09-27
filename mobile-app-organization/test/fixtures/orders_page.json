@@ -1,0 +1,208 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 8,
+        "order_number": "GW-2026-000008",
+        "status": "ready",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": false,
+        "delivery_required": false,
+        "estimated_total": 144000,
+        "final_total": 135720,
+        "paid_amount": 144000,
+        "remaining_amount": 0,
+        "credit_amount": 8280,
+        "payment_state": "overpaid",
+        "finally_priced": true,
+        "awaiting_final_confirmation": false,
+        "items_count": 1,
+        "created_at": "2026-09-27T11:07:04+00:00",
+        "completed_at": null
+      },
+      {
+        "id": 7,
+        "order_number": "GW-2026-000007",
+        "status": "washing",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": false,
+        "delivery_required": false,
+        "estimated_total": 108000,
+        "final_total": 108000,
+        "paid_amount": 40000,
+        "remaining_amount": 68000,
+        "credit_amount": 0,
+        "payment_state": "partially_paid",
+        "finally_priced": true,
+        "awaiting_final_confirmation": false,
+        "items_count": 2,
+        "created_at": "2026-09-27T11:07:04+00:00",
+        "completed_at": null
+      },
+      {
+        "id": 6,
+        "order_number": "GW-2026-000006",
+        "status": "measuring",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": false,
+        "delivery_required": true,
+        "estimated_total": 123200,
+        "final_total": 130040,
+        "paid_amount": 50000,
+        "remaining_amount": 80040,
+        "credit_amount": 0,
+        "payment_state": "partially_paid",
+        "finally_priced": true,
+        "awaiting_final_confirmation": true,
+        "items_count": 3,
+        "created_at": "2026-09-27T11:07:04+00:00",
+        "completed_at": null
+      },
+      {
+        "id": 5,
+        "order_number": "GW-2026-000005",
+        "status": "rejected",
+        "source": "manual",
+        "customer": {
+          "id": 2,
+          "name": "Walk-in customer",
+          "phone": "+998901234567"
+        },
+        "pickup_required": false,
+        "delivery_required": false,
+        "estimated_total": 108200,
+        "final_total": null,
+        "paid_amount": 0,
+        "remaining_amount": 0,
+        "credit_amount": 0,
+        "payment_state": "paid",
+        "finally_priced": false,
+        "awaiting_final_confirmation": false,
+        "items_count": 2,
+        "created_at": "2026-09-27T10:22:45+00:00",
+        "completed_at": null
+      },
+      {
+        "id": 4,
+        "order_number": "GW-2026-000004",
+        "status": "cancelled",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": false,
+        "delivery_required": false,
+        "estimated_total": 108200,
+        "final_total": null,
+        "paid_amount": 0,
+        "remaining_amount": 0,
+        "credit_amount": 0,
+        "payment_state": "paid",
+        "finally_priced": false,
+        "awaiting_final_confirmation": false,
+        "items_count": 2,
+        "created_at": "2026-09-27T10:22:45+00:00",
+        "completed_at": null
+      },
+      {
+        "id": 3,
+        "order_number": "GW-2026-000003",
+        "status": "completed",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": false,
+        "delivery_required": true,
+        "estimated_total": 123200,
+        "final_total": 130040,
+        "paid_amount": 130040,
+        "remaining_amount": 0,
+        "credit_amount": 0,
+        "payment_state": "paid",
+        "finally_priced": true,
+        "awaiting_final_confirmation": false,
+        "items_count": 3,
+        "created_at": "2026-09-27T10:22:44+00:00",
+        "completed_at": "2026-09-27T10:22:45+00:00"
+      },
+      {
+        "id": 2,
+        "order_number": "GW-2026-000002",
+        "status": "pending",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": true,
+        "delivery_required": false,
+        "estimated_total": 178000,
+        "final_total": null,
+        "paid_amount": 0,
+        "remaining_amount": 178000,
+        "credit_amount": 0,
+        "payment_state": "unpaid",
+        "finally_priced": false,
+        "awaiting_final_confirmation": false,
+        "items_count": 2,
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "completed_at": null
+      },
+      {
+        "id": 1,
+        "order_number": "GW-2026-000001",
+        "status": "completed",
+        "source": "app",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021"
+        },
+        "pickup_required": false,
+        "delivery_required": true,
+        "estimated_total": 179000,
+        "final_total": 189980,
+        "paid_amount": 189980,
+        "remaining_amount": 0,
+        "credit_amount": 0,
+        "payment_state": "paid",
+        "finally_priced": true,
+        "awaiting_final_confirmation": false,
+        "items_count": 3,
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "completed_at": "2026-09-27T06:31:09+00:00"
+      }
+    ]
+  },
+  "meta": {
+    "pagination": {
+      "current_page": 1,
+      "per_page": 20,
+      "total": 8,
+      "last_page": 1
+    }
+  }
+}

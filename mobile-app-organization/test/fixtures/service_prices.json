@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "prices": [
+      {
+        "id": 1,
+        "amount": 12000,
+        "effective_from": "2026-08-27T06:31:09+00:00",
+        "effective_to": null,
+        "is_current": true,
+        "created_by": 3
+      }
+    ]
+  }
+}

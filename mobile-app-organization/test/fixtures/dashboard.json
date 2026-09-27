@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "dashboard": {
+      "period": {
+        "from": "2026-09-27",
+        "to": "2026-09-27",
+        "timezone": "Asia/Tashkent"
+      },
+      "pipeline": {
+        "new": 1,
+        "accepted": 0,
+        "awaiting_measurement": 1,
+        "in_process": 1,
+        "ready": 1,
+        "delivering": 0
+      },
+      "orders": {
+        "created": 8,
+        "completed": 2,
+        "cancelled": 1,
+        "rejected": 1
+      },
+      "billed_order_value": 320020,
+      "average_order_value": 160010,
+      "area_washed_sqm": "20.8350",
+      "cash_collected": 554020,
+      "refunds": 0,
+      "net_cash": 554020,
+      "expenses": 3950000,
+      "operating_result": -3395980,
+      "receivables": {
+        "outstanding": 326040,
+        "orders_with_balance": 3
+      }
+    }
+  }
+}

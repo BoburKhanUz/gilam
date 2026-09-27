@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "statistics": {
+      "orders": {
+        "total": 7,
+        "open": 4,
+        "completed": 2,
+        "cancelled": 1,
+        "rejected": 0,
+        "by_status": {
+          "pending": 1,
+          "accepted": 0,
+          "pickup": 0,
+          "received": 0,
+          "measuring": 1,
+          "washing": 1,
+          "drying": 0,
+          "ready": 1,
+          "delivering": 0,
+          "completed": 2,
+          "cancelled": 1,
+          "rejected": 0
+        }
+      },
+      "total_billed": 871780,
+      "total_paid": 554020,
+      "outstanding": 326040,
+      "average_completed_order_value": 160010,
+      "first_order_at": "2026-09-27T06:31:09+00:00",
+      "last_order_at": "2026-09-27T11:07:04+00:00"
+    }
+  }
+}

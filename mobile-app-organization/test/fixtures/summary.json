@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "summary": {
+      "by_status": {
+        "pending": 1,
+        "accepted": 0,
+        "pickup": 0,
+        "received": 0,
+        "measuring": 1,
+        "washing": 1,
+        "drying": 0,
+        "ready": 1,
+        "delivering": 0,
+        "completed": 2,
+        "cancelled": 1,
+        "rejected": 1
+      },
+      "attention": {
+        "needs_acceptance": 1,
+        "needs_measurement": 0,
+        "awaiting_customer_confirmation": 1,
+        "ready_to_wash": 0,
+        "ready_for_delivery": 0,
+        "ready_for_collection": 1,
+        "outstanding_balance": 0
+      }
+    }
+  }
+}

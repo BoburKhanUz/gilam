@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "factory_id": 1,
+    "factory": {
+      "id": 1,
+      "display_name": "Toza Gilam",
+      "status": "active"
+    },
+    "is_owner": true,
+    "permissions": [
+      "factory.view",
+      "factory.manage",
+      "employees.view",
+      "employees.create",
+      "employees.update",
+      "employees.delete",
+      "customers.view",
+      "customers.create",
+      "customers.update",
+      "orders.view",
+      "orders.create",
+      "orders.update",
+      "orders.measure",
+      "orders.status_update",
+      "payments.view",
+      "payments.create",
+      "expenses.view",
+      "expenses.create",
+      "expenses.update",
+      "expenses.delete",
+      "pricing.view",
+      "pricing.manage",
+      "services.view",
+      "services.manage",
+      "reports.view",
+      "analytics.view",
+      "promotions.view",
+      "promotions.manage",
+      "subscription.view",
+      "subscription.manage",
+      "settings.view",
+      "settings.manage",
+      "audit_log.view"
+    ]
+  }
+}

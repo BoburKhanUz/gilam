@@ -1,0 +1,37 @@
+name: carpet_organization
+description: Carpet Platform organization app (factory staff, Uzbekistan) — a client of the Laravel API.
+publish_to: 'none'
+version: 0.9.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Client core shared with the customer app (docs/architecture/ORGANIZATION_MOBILE_APP.md §6)
+  carpet_mobile_core:
+    path: ../mobile-packages/carpet_mobile_core
+  # State + dependency injection
+  flutter_riverpod: ^3.4.3
+  # Navigation + deep links
+  go_router: ^18.0.1
+  dio: ^5.11.1
+  # Token in Android Keystore / iOS Keychain
+  flutter_secure_storage: ^11.2.0
+  # Read-only cache and the chosen language
+  shared_preferences: ^2.5.5
+  intl: ^0.20.2
+  # Calling a customer
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true

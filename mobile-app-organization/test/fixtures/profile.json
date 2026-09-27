@@ -1,0 +1,74 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "factory": {
+      "id": 1,
+      "legal_name": "Toza Gilam LLC",
+      "display_name": "Toza Gilam",
+      "phone": "+998712000001",
+      "secondary_phone": null,
+      "email": "info@toza-gilam.demo",
+      "description": "Demo carpet-washing factory.",
+      "address_line": "Tashkent, Chilonzor 7",
+      "city": null,
+      "district": null,
+      "latitude": 41.285,
+      "longitude": 69.203,
+      "logo_url": null,
+      "status": "active",
+      "settings": {
+        "accepts_orders": true,
+        "accepts_pickup": true,
+        "accepts_delivery": true,
+        "minimum_order_amount": 50000
+      },
+      "working_hours": [
+        {
+          "day_of_week": 1,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": false
+        },
+        {
+          "day_of_week": 2,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": false
+        },
+        {
+          "day_of_week": 3,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": false
+        },
+        {
+          "day_of_week": 4,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": false
+        },
+        {
+          "day_of_week": 5,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": false
+        },
+        {
+          "day_of_week": 6,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": false
+        },
+        {
+          "day_of_week": 7,
+          "opens_at": "09:00",
+          "closes_at": "19:00",
+          "is_closed": true
+        }
+      ],
+      "created_at": "2026-09-27T06:31:08+00:00",
+      "updated_at": "2026-09-27T06:31:08+00:00"
+    }
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "order": {
+      "id": 8,
+      "order_number": "GW-2026-000008",
+      "status": "ready",
+      "source": "app",
+      "factory": {
+        "id": 1,
+        "display_name": "Toza Gilam",
+        "phone": "+998712000001"
+      },
+      "customer": {
+        "id": 1,
+        "name": "Demo Customer",
+        "phone": "+998900000021",
+        "type": "registered",
+        "status": "active"
+      },
+      "pickup_required": false,
+      "delivery_required": false,
+      "pickup_address": null,
+      "delivery_address": null,
+      "customer_note": "Demo scenario: ready, overpaid",
+      "internal_note": null,
+      "discount": null,
+      "minimum_order_amount": 50000,
+      "estimated": {
+        "subtotal": 144000,
+        "additional_total": 0,
+        "delivery_total": 0,
+        "discount": 0,
+        "minimum_order_adjustment": 0,
+        "total": 144000
+      },
+      "final": {
+        "subtotal": 135720,
+        "additional_total": 0,
+        "delivery_total": 0,
+        "discount": 0,
+        "minimum_order_adjustment": 0,
+        "total": 135720
+      },
+      "difference": -8280,
+      "final_priced_at": "2026-09-27T11:07:04+00:00",
+      "final_confirmed_at": "2026-09-27T11:07:04+00:00",
+      "awaiting_final_confirmation": false,
+      "staff_actions": {
+        "accept": false,
+        "reject": false,
+        "cancel": false,
+        "advance_to": [
+          "completed"
+        ],
+        "confirm_final": false,
+        "measure": false,
+        "finalize": false,
+        "edit_items": false,
+        "edit_estimates": false,
+        "update_details": true,
+        "discount": false,
+        "record_payment": false
+      },
+      "payment": {
+        "payable_total": 135720,
+        "paid_amount": 144000,
+        "remaining_amount": 0,
+        "credit_amount": 8280,
+        "state": "overpaid"
+      },
+      "items": [
+        {
+          "id": 18,
+          "service_id": 1,
+          "service_name": "Carpet washing",
+          "kind": "main",
+          "pricing_unit": "sqm",
+          "parent_item_id": null,
+          "unit_price": 12000,
+          "estimate": {
+            "length": "3.00",
+            "width": "4.00",
+            "quantity": "12.0000",
+            "amount": 144000
+          },
+          "final": {
+            "length": "2.90",
+            "width": "3.90",
+            "quantity": "11.3100",
+            "amount": 135720
+          },
+          "measured_at": "2026-09-27T11:07:04+00:00",
+          "measured_by": 3,
+          "notes": null
+        }
+      ],
+      "history": [
+        {
+          "from_status": null,
+          "to_status": "pending",
+          "event": "created",
+          "note": null,
+          "actor_role": "customer",
+          "changed_by": 7,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "pending",
+          "to_status": "accepted",
+          "event": "status_changed",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "accepted",
+          "to_status": "received",
+          "event": "status_changed",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "received",
+          "to_status": "measuring",
+          "event": "status_changed",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "measuring",
+          "to_status": "measuring",
+          "event": "final_priced",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "measuring",
+          "to_status": "measuring",
+          "event": "final_price_confirmed",
+          "note": null,
+          "actor_role": "customer",
+          "changed_by": 7,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "measuring",
+          "to_status": "washing",
+          "event": "status_changed",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "washing",
+          "to_status": "drying",
+          "event": "status_changed",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        },
+        {
+          "from_status": "drying",
+          "to_status": "ready",
+          "event": "status_changed",
+          "note": null,
+          "actor_role": "factory_owner",
+          "changed_by": 3,
+          "created_at": "2026-09-27T11:07:04+00:00"
+        }
+      ],
+      "allowed_transitions": [
+        "delivering",
+        "completed"
+      ],
+      "created_by": 7,
+      "created_at": "2026-09-27T11:07:04+00:00",
+      "completed_at": null,
+      "cancelled_at": null,
+      "cancellation_reason": null
+    }
+  }
+}

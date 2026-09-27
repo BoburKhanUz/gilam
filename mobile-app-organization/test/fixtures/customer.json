@@ -1,0 +1,29 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "customer": {
+      "id": 1,
+      "name": "Demo Customer",
+      "phone": "+998900000021",
+      "email": null,
+      "address_line": null,
+      "latitude": null,
+      "longitude": null,
+      "notes": null,
+      "type": "registered",
+      "is_registered": true,
+      "source": "app",
+      "status": "active",
+      "blocked_at": null,
+      "blocked_reason": null,
+      "orders_count": 6,
+      "total_billed": 871780,
+      "total_paid": 554020,
+      "outstanding": 326040,
+      "last_order_at": "2026-09-27T11:07:04+00:00",
+      "created_at": "2026-09-27T06:31:09+00:00",
+      "updated_at": "2026-09-27T06:31:09+00:00"
+    }
+  }
+}

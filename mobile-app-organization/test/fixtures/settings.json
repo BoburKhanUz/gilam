@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "settings": {
+      "accepts_orders": true,
+      "accepts_pickup": true,
+      "accepts_delivery": true,
+      "minimum_order_amount": 50000
+    }
+  }
+}

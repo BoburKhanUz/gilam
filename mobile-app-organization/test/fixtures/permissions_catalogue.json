@@ -1,0 +1,158 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "permissions": [
+      {
+        "key": "factory.view",
+        "group": "factory",
+        "label": "Factory view"
+      },
+      {
+        "key": "factory.manage",
+        "group": "factory",
+        "label": "Factory manage"
+      },
+      {
+        "key": "employees.view",
+        "group": "employees",
+        "label": "Employees view"
+      },
+      {
+        "key": "customers.view",
+        "group": "customers",
+        "label": "Customers view"
+      },
+      {
+        "key": "customers.create",
+        "group": "customers",
+        "label": "Customers create"
+      },
+      {
+        "key": "customers.update",
+        "group": "customers",
+        "label": "Customers update"
+      },
+      {
+        "key": "orders.view",
+        "group": "orders",
+        "label": "Orders view"
+      },
+      {
+        "key": "orders.create",
+        "group": "orders",
+        "label": "Orders create"
+      },
+      {
+        "key": "orders.update",
+        "group": "orders",
+        "label": "Orders update"
+      },
+      {
+        "key": "orders.measure",
+        "group": "orders",
+        "label": "Orders measure"
+      },
+      {
+        "key": "orders.status_update",
+        "group": "orders",
+        "label": "Orders status update"
+      },
+      {
+        "key": "payments.view",
+        "group": "payments",
+        "label": "Payments view"
+      },
+      {
+        "key": "payments.create",
+        "group": "payments",
+        "label": "Payments create"
+      },
+      {
+        "key": "expenses.view",
+        "group": "expenses",
+        "label": "Expenses view"
+      },
+      {
+        "key": "expenses.create",
+        "group": "expenses",
+        "label": "Expenses create"
+      },
+      {
+        "key": "expenses.update",
+        "group": "expenses",
+        "label": "Expenses update"
+      },
+      {
+        "key": "expenses.delete",
+        "group": "expenses",
+        "label": "Expenses delete"
+      },
+      {
+        "key": "pricing.view",
+        "group": "pricing",
+        "label": "Pricing view"
+      },
+      {
+        "key": "pricing.manage",
+        "group": "pricing",
+        "label": "Pricing manage"
+      },
+      {
+        "key": "services.view",
+        "group": "services",
+        "label": "Services view"
+      },
+      {
+        "key": "services.manage",
+        "group": "services",
+        "label": "Services manage"
+      },
+      {
+        "key": "reports.view",
+        "group": "reports",
+        "label": "Reports view"
+      },
+      {
+        "key": "analytics.view",
+        "group": "analytics",
+        "label": "Analytics view"
+      },
+      {
+        "key": "promotions.view",
+        "group": "promotions",
+        "label": "Promotions view"
+      },
+      {
+        "key": "promotions.manage",
+        "group": "promotions",
+        "label": "Promotions manage"
+      },
+      {
+        "key": "subscription.view",
+        "group": "subscription",
+        "label": "Subscription view"
+      },
+      {
+        "key": "subscription.manage",
+        "group": "subscription",
+        "label": "Subscription manage"
+      },
+      {
+        "key": "settings.view",
+        "group": "settings",
+        "label": "Settings view"
+      },
+      {
+        "key": "settings.manage",
+        "group": "settings",
+        "label": "Settings manage"
+      },
+      {
+        "key": "audit_log.view",
+        "group": "audit_log",
+        "label": "Audit log view"
+      }
+    ]
+  }
+}
