@@ -26,7 +26,12 @@ final-price confirmation, measurements, payments, immutable history).
 The Customer Mobile App (Phase 8, `mobile-app-customer/`, Flutter,
 Uzbek + Russian) covers sign-up, factory discovery, live estimates,
 ordering, tracking, final-price confirmation and payment state — see
-`docs/mobile/README.md`. Phase 9 (Organization Mobile Application) is next. See `docs/development/PROJECT_STATE.md` and
+`docs/mobile/README.md`. The Organization Mobile App (Phase 9,
+`mobile-app-organization/`) gives factory owners and employees their work
+queue, the order workflow (acceptance, measurement, final price, payments),
+customers, prices, staff and settings — each screen and action by
+permission — see `docs/mobile/organization/README.md`. Phase 10 (Finance &
+Analytics) is next. See `docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout
@@ -37,7 +42,8 @@ carpet-platform/ (this repo)
 ├── backend/                    # Laravel 12 REST API (source of truth)
 ├── frontend/                   # Next.js Super Admin web app
 ├── mobile-app-customer/        # Flutter customer app (Phase 8; docs/mobile/)
-├── mobile-app-organization/    # Flutter owner/employee app
+├── mobile-app-organization/    # Flutter owner/employee app (Phase 9; docs/mobile/organization/)
+├── mobile-packages/            # carpet_mobile_core: client core shared by both apps
 └── docs/
     ├── architecture/           # MASTER_ARCHITECTURE.md, AUTHENTICATION.md
     ├── business/                # BUSINESS_RULES.md

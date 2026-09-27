@@ -1,0 +1,34 @@
+# Screen map
+
+Routes are deep-linkable; a location the member may not open redirects to
+Bosh sahifa (the API enforces the same permission again). "—" = always.
+
+| Screen | Route | Permission | Endpoints |
+|---|---|---|---|
+| Splash | `/splash` | — | `auth/me`, `organization/context` |
+| Sign in | `/login` | — | `auth/login`, `organization/context` |
+| **Bosh sahifa** (tab) | `/home` | — | `orders/summary` (`orders.view`), `dashboard` (`reports.view`) |
+| **Buyurtmalar** (tab) | `/orders` | `orders.view` | `organization/orders` (search, status, attention, payment_state) |
+| Order | `/orders/:id` | `orders.view` | `orders/{id}`, `orders/{id}/payments` (`payments.view`) + the actions below |
+| · accept / reject / cancel / status / confirm-final | sheet / dialog | from `staff_actions` | `orders/{id}/accept`, `reject`, `cancel`, `status`, `confirm-final` |
+| · measurement / finalize | sheet / dialog | from `staff_actions` | `orders/{id}/items/{item}/measurement`, `finalize` |
+| · payment | sheet | from `staff_actions` | `POST orders/{id}/payments` |
+| · discount / add item / internal note | sheets | from `staff_actions` | `PUT orders/{id}/discount`, `POST orders/{id}/items`, `PATCH orders/{id}` |
+| New order | `/new-order[?customer=id]` | `orders.create` + `customers.view` | `customers`, `services?status=active`, `pricing/preview` (`pricing.view`), `POST orders` |
+| **Mijozlar** (tab) | `/customers` | `customers.view` | `organization/customers` (search, type, status, balance) |
+| Customer | `/customers/:id` | `customers.view` | `customers/{id}`, `statistics`, `orders` (`orders.view`), `payments` (`payments.view`), `block` / `unblock` (`customers.update`) |
+| New / edit customer | `/customer-new`, `/customer-edit/:id` | `customers.create` / `customers.update` | `POST` / `PATCH customers` |
+| **Toʻlovlar** (tab) | `/payments` | `payments.view` | `organization/payments` (journal + totals); "due now" = `orders?attention=outstanding_balance` (`orders.view`) |
+| **Koʻproq** (tab) | `/more` | — | — |
+| Activity | `/more/activity` | `orders.view` | `organization/activity?actor=customer` |
+| Services and prices | `/more/services`, `/more/services/:id` | `services.view` | `services`, `services/{id}`, `prices` (`pricing.view`), `POST prices` (`pricing.manage`), `activate` / `deactivate` (`services.manage`) |
+| New / edit service | `/service-new`, `/service-edit/:id` | `services.manage` | `POST` / `PATCH services` (`price` also needs `pricing.manage`) |
+| Employees | `/more/employees`, `/more/employees/:id` | `employees.view` | `employees`, `employees/{id}`, `permissions`; owner only: `PUT permissions`, `activate` / `deactivate` / `suspend` / `revoke-access` / `reset-password`, `DELETE` |
+| New employee | `/employee-new` | `employees.create` (owner) | `POST employees` |
+| Factory profile | `/more/factory` | `factory.view` (edit: `factory.manage`) | `profile` |
+| Settings | `/more/settings` | `settings.view` (edit: `settings.manage`) | `settings` |
+| Working hours | `/more/hours` | `settings.view` (edit: `settings.manage`) | `settings/working-hours` |
+| Report | `/more/report` | `reports.view` | `dashboard?from=&to=` |
+| Language | `/more/language` | — | local |
+| Change password | `/more/password` | — | `auth/change-password` |
+| Sign out | Koʻproq | — | `auth/logout` |

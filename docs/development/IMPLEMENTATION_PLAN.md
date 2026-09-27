@@ -236,12 +236,34 @@ no reviews — gateways are Phase 13, reviews have no backend). Guides:
   payment (D3 / Phase 13), OTP and password reset (D4), reviews,
   Telegram / WhatsApp contacts, crop editor.
 
-## PHASE 9 — Organization Mobile Application (Flutter)
+## PHASE 9 — Organization Mobile Application (Flutter) — STATUS: COMPLETED
 
-Tasks: single app for Owner + Employee, permission-driven UI, all Owner/
-Employee workflows from §51.
-Verify: Employee UI reflects only granted permissions; Owner sees everything;
-all actions hit real backend endpoints.
+Design: `docs/architecture/ORGANIZATION_MOBILE_APP.md` (reconciliations
+R1–R12: e.g. no "manager" role or invented permission keys, no factory
+switcher — one factory per account, operational counts separate from the
+finance dashboard). Guides: `docs/mobile/organization/`. Delivered:
+- `mobile-app-organization/` (Flutter, `uz.carpetplatform.organization`):
+  one app for owners and employees, permission-driven navigation and route
+  guard; home work queue; orders (server search / filters / pages, detail
+  with workflow indicator, server-decided actions, measurement, final
+  price, confirmation on the customer's behalf, payments, discount, items,
+  notes); manual orders with the server quote; customers (statistics,
+  history, block / unblock, create / edit); payments journal; services and
+  price history; employees and permissions (owner); factory profile,
+  settings, working hours; report; activity feed; uz + ru.
+- `mobile-packages/carpet_mobile_core`: client core shared with the
+  customer app (which now imports it through re-export files).
+- Additive backend gaps G1–G6: context `factory`, `orders/summary`,
+  `?attention=` + list flags, `staff_actions` (tested equal to endpoint
+  acceptance), `organization/activity`, `organization/payments` journal.
+  No migrations.
+- Tests: backend feature tests + mutation run; Flutter unit, widget
+  (116-render screen tour), journeys A–F, live contract test; release APK
+  and web build; screenshots uz / ru.
+- Deferred with reasons: push notifications (Phase 13), expenses and
+  analytics screens (Phase 10), subscription (Phase 11), audit-log viewer,
+  logo upload and map pin in the organization app, offline mutation queue
+  (never: actions need the live server state).
 
 ## PHASE 10 — Finance & Analytics
 

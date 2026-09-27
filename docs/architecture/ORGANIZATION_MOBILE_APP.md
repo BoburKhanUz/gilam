@@ -187,3 +187,30 @@ release, no production URL). Customer accounts and the Super Admin are
 refused at sign-in (they have their own clients). Every organization
 endpoint stays tenant-isolated; tests cover foreign ids (404) and missing
 permissions (403, no mutation).
+
+## 11. Deferred (with reasons)
+
+| Item | Why not now |
+|---|---|
+| Push notifications | No push infrastructure until Phase 13; the in-app activity feed (G5) covers it meanwhile |
+| Expenses, analytics, promotions, subscription screens | Their backends belong to Phases 10–11 |
+| Audit-log viewer | Owner-level technical log; not an operational need of the app yet |
+| Logo upload, map pin for the factory address | The web / Super Admin surfaces are better suited; profile text fields are editable here |
+| Reordering services | Available in the API (`PUT services/order`); drag-and-drop UI deferred |
+| Employee profile edits (name, phone, position) | API exists (`PATCH employees/{id}`); the app covers create, permissions and access |
+| Offline mutation queue | Never: every action needs the live server state (`staff_actions`) |
+| Refunds | Phase 10 (finance) |
+
+## 12. Decisions required
+
+- **"Manager" role:** the platform has owner + employee-with-grants. If a
+  named preset ("Manager" = a permission bundle) is wanted, it can be a UI
+  preset over the same keys — no new role.
+- **Staff confirmation of the final price** (on the customer's behalf) is
+  offered to members with `orders.status_update`, as the backend allows.
+  Confirm this is desired, or restrict it to owners in the backend.
+- **Work-queue definitions** (`OrderAttention`): e.g. "Toʻlov kutilmoqda"
+  counts ready / delivering / completed orders with money due. Confirm the
+  seven categories.
+- **Payments journal totals** count completed rows only (same as the
+  dashboard's cash). Confirm.

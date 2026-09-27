@@ -55,6 +55,13 @@ Exactly two shapes (`App\Http\Responses\ApiResponse`):
   to `data`. Query: `page`, `per_page` (1–100, default 20).
 - Timestamps are ISO 8601 with offset (UTC). Money is always an integer
   number of UZS (no decimals, no floats).
+- Some responses carry **server-decided UI hints** so clients never
+  re-implement business rules: `customer_actions` on the customer order view
+  (Phase 8) and `staff_actions` on the staff order view (Phase 9 — the
+  signed-in member's permissions combined with each action's workflow
+  conditions). Hints never replace enforcement: every endpoint still checks
+  its own rules, and tests keep the hints equal to what the endpoints
+  accept.
 
 ## Errors
 

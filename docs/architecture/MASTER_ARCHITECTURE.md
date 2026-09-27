@@ -153,6 +153,14 @@ Conventions:
   Client layout: `lib/core` (config, network, storage, l10n, routing,
   theme), `lib/features/<feature>/{data,application,presentation}`,
   `lib/shared`. See CUSTOMER_MOBILE_APP.md and `docs/mobile/`.
+- Phase 9 adds `mobile-app-organization/` (same stack) for factory owners
+  and employees, and moves the shared client core (API client, typed
+  errors, storage, read-through cache, Uzbek formatting) into
+  `mobile-packages/carpet_mobile_core`. Order actions are decided by the
+  server per member (`staff_actions` = workflow conditions × permissions,
+  `App\Domain\Orders\StaffActions`); the work queue has one server
+  definition (`App\Domain\Orders\OrderAttention`). See
+  ORGANIZATION_MOBILE_APP.md and `docs/mobile/organization/`.
 
 ## 6. API Conventions
 
@@ -307,10 +315,11 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–8 are complete (see `docs/development/PROJECT_STATE.md`).
+Phases 1–9 are complete (see `docs/development/PROJECT_STATE.md`).
 Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
 [`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6),
 [`ORDER_MANAGEMENT.md`](ORDER_MANAGEMENT.md) (7),
-[`CUSTOMER_MOBILE_APP.md`](CUSTOMER_MOBILE_APP.md) (8, with `docs/mobile/`).
-Next: Phase 9 — Organization Mobile Application.
+[`CUSTOMER_MOBILE_APP.md`](CUSTOMER_MOBILE_APP.md) (8, with `docs/mobile/`),
+[`ORGANIZATION_MOBILE_APP.md`](ORGANIZATION_MOBILE_APP.md) (9, with `docs/mobile/organization/`).
+Next: Phase 10 — Finance & Analytics.

@@ -8,6 +8,14 @@ Also: [UX_FLOW](UX_FLOW.md) · [API_INTEGRATION](API_INTEGRATION.md) ·
 The app never computes money, statuses or permissions: it shows what the
 API returns and sends only what the API accepts.
 
+Since Phase 9 its client core (configuration, API client and typed errors,
+token / local storage, read-through cache, money / phone / Tashkent-time
+formatting, JSON and paging helpers) lives in the shared package
+[`mobile-packages/carpet_mobile_core`](../../mobile-packages/carpet_mobile_core/README.md);
+`lib/core/...` and `lib/shared/models/...` re-export it, so imports are
+unchanged. The factory staff app is documented in
+[`organization/`](organization/README.md).
+
 ## Screens (development API, demo data)
 
 | Home | Factory | Wizard + live estimate | Final price |

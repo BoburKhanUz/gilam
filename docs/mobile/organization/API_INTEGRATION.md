@@ -1,0 +1,61 @@
+# API integration
+
+## Layers
+
+```
+lib/
+  core/          providers (config, storage, Dio, ApiClient), routing (guard),
+                 permissions (backend keys), error wording, theme, locale
+  features/<f>/  data (models + repository) → application (Riverpod) → presentation
+  shared/        enums, widgets (state views, badges, money field, select buttons)
+mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, cache, formatting
+```
+
+- **ApiClient** (shared): the only HTTP path; bearer token, `Accept`,
+  `Accept-Language`; unwraps `{success, message, data}`; every failure is a
+  typed `ApiException` (network, timeout, 401, 403, 404, 409, 422 validation
+  / rule with optional `code`, 429, 5xx). A 401 on an authenticated request
+  signs out.
+- **Pagination:** `data.items` + `meta.pagination`; lists load 20 per page
+  with a "load more" footer (`PagedLoading`). `ApiPage.extra` keeps other
+  `data` keys (the journal's `totals`). Nothing loads "everything"; the
+  service catalogue (a handful of rows) is read as one page of 100.
+- **State:** Riverpod 3 (`ProviderScope(retry: null)`: errors show with a
+  retry button, never silent retries). Order details are an
+  `AsyncNotifier` family; `run()` executes one mutation and replaces the
+  state with the server's answer, then refreshes lists and counts.
+
+## Endpoints used
+
+| Area | Endpoints |
+|---|---|
+| Session | `POST auth/login`, `GET auth/me`, `POST auth/logout`, `POST auth/change-password`, `GET organization/context` (+ `factory`, Phase 9 G1) |
+| Work queue | `GET organization/orders/summary` (G2), `GET organization/orders?attention=` (G3) |
+| Orders | `GET/POST organization/orders`, `GET/PATCH organization/orders/{id}` (+ `staff_actions`, G4), `accept`, `reject`, `cancel`, `status`, `confirm-final`, `finalize`, `items`, `items/{item}/measurement`, `discount`, `payments` |
+| Quote | `POST organization/pricing/preview` |
+| Customers | `organization/customers`, `/{id}`, `/statistics`, `/orders`, `/payments`, `/block`, `/unblock` |
+| Payments | `GET organization/payments` (journal + totals, G6) |
+| Activity | `GET organization/activity?actor=customer` (G5) |
+| Catalogue | `organization/services`, `/{id}`, `/activate`, `/deactivate`, `/{id}/prices` |
+| Staff | `organization/employees`, `/{id}`, `/permissions`, access actions, `organization/permissions` |
+| Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard` |
+
+Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
+
+## Rules the client follows
+
+- Never sends `factory_id`, `owner_id`, `role`, prices or totals; the
+  factory is the server's (context). Phones go out as E.164, amounts as
+  whole soʻm integers, sizes as decimal strings (`"3.6"`).
+- Never computes money, workflow conditions or permissions beyond hiding
+  UI; `staff_actions` decides order buttons.
+- Business-rule refusals (422 without field errors) show the server's
+  message as detail; field errors are shown on their fields.
+
+## Offline cache (read-only)
+
+`readThrough`: network first; on a network failure the last cached copy is
+shown with a banner. Cached: the unfiltered first page of orders and of
+customers, the work-queue summary, the session (user + context). Never
+cached: order details (actions need live state). Sign-out clears the cache
+(the language choice stays). No mutation queue: actions need a connection.
