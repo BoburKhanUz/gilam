@@ -24,7 +24,7 @@ three client applications and one backend:
 | Customer Mobile App | Customers | Flutter |
 | Organization Mobile App | Factory Owners, Employees | Flutter |
 | Super Admin Web App | Super Admin | Next.js + TypeScript |
-| Backend API | All of the above | Laravel 12 (PHP 8.3+), REST, `/api/v1` |
+| Backend API | All of the above | Laravel 12 (PHP 8.4 runtime; spec: 8.3+), REST, `/api/v1` |
 
 The Laravel backend is the **single source of truth** for all business rules,
 pricing, financial calculations, and tenant isolation. No client application
@@ -141,7 +141,7 @@ Conventions:
 
 | Concern | Approach |
 |---|---|
-| Money | Integer minor-unit-free UZS stored as `bigint` (no floats, ever) — see D2 |
+| Money | Whole UZS stored as `BIGINT` (no floats, ever) — see D2 |
 | Price integrity | Every order/order item stores a **price snapshot** at creation/finalization time; historical orders never recompute from current price lists |
 | Area/measurement | Estimated and actual length/width/area stored separately; area computed at fixed precision (proposed: `numeric(10,3)` m², no premature rounding until money conversion) |
 | AuthN | Laravel Sanctum, device/session aware |
@@ -152,45 +152,43 @@ Conventions:
 | Observability | Structured logs, health/readiness endpoints, Sentry-compatible error reporting hook |
 | Localization | UI strings externalized from day one (uz/ru/en); backend stays locale-agnostic except for notification copy |
 
-## 8. Open Architectural Decisions Requiring Confirmation
+## 8. Official Architectural Decisions (approved 2026-09-27)
 
-Per the master prompt's ambiguity rule (§73/74: money, permissions, tenant
-isolation, order lifecycle, subscription, and data ownership decisions must be
-surfaced, not silently assumed), the following are proposed with a recommended
-default. Implementation of the affected phase will proceed with the recommended
-default unless you say otherwise before that phase starts:
+Proposed in Phase 0, approved by the project owner before Phase 1. These are
+binding; changing one requires an explicit owner decision and an update here.
 
-- **D1 — Tenant isolation model.** Recommended: single shared PostgreSQL database
-  with `factory_id` row scoping (as described in §4), rather than
-  database-per-tenant. Rationale: this is the standard, most operationally
-  simple model for a SaaS with a long tail of small/medium tenants; a
-  database-per-tenant model adds migration/ops overhead disproportionate to the
-  stated scale ("hundreds or thousands of factories"). Confirm or override
-  before Phase 3 (Database).
-- **D2 — Money storage precision.** Recommended: store amounts as `bigint` whole
-  UZS (UZS has no minor unit in everyday commercial use, matching the prompt's
-  own example `12000 UZS` staying exactly `12000`). Confirm before Phase 3.
-- **D3 — Payment gateway integration.** The prompt requires "payment provider"
-  architecture but does not name one. Uzbekistan-market options include Payme,
-  Click, and Uzcard. Needs your decision before Phase 13 (Notifications &
-  Integrations); earlier phases will build the payment domain model
-  provider-agnostically so this doesn't block them.
-- **D4 — SMS/OTP provider** for phone verification (mentioned as optional
-  architecture in §50 of the prompt). Needs a decision before Phase 8/13 if OTP
-  is required for MVP, or can be deferred if email/password auth is sufficient
-  for launch.
-- **D5 — Object storage provider** for Phase 1 Docker/infra: MinIO for local
-  Docker development (S3-compatible), and either AWS S3 or Cloudflare R2 for
-  production. Recommended: MinIO locally, R2 in production (cost-effective,
-  S3-compatible, no code branching needed). Confirm before Phase 1.
-- **D6 — Map provider** for nearby-factory search: recommended OpenStreetMap +
-  MapLibre per the prompt's own suggestion, behind a provider-agnostic interface
-  so it can be swapped later. No blocking decision needed; flagged for
-  visibility only.
-- **D7 — Super Admin initial credentials.** Will be created via a seeded
-  artisan command reading from environment variables (never hard-coded, never
-  committed). You will need to supply the initial email and a strong password
-  via `.env` (not in the repo) before running the seeder in Phase 3.
+- **D1 — Tenant isolation.** Single PostgreSQL database, shared schema,
+  explicit `factory_id` tenant scoping (§4).
+  *Evolvability requirement:* the domain and authorization layers must not
+  hard-code assumptions that would make a later move to another isolation
+  strategy (e.g. schema- or database-per-tenant for very large tenants)
+  impossible. Concretely: tenant context is resolved in exactly one place
+  (a tenant-context service/middleware) and consumed through it — never by
+  reading `factory_id` ad hoc across controllers; tenant scoping lives in one
+  reusable model trait/scope; no cross-tenant joins in domain queries outside
+  explicit Super Admin reporting code.
+- **D2 — Money.** Integer UZS stored as `BIGINT`. No floating point for money
+  anywhere. No money decimals unless a clearly documented technical reason
+  arises (none exists today).
+- **D3 — Payments.** No specific gateway is integrated yet. Build a clean
+  payment gateway abstraction so Payme, Click, Uzcard/Humo or others can be
+  added later without rewriting the order/payment domain. The first (and for
+  now only) implementation records internal/manual payments
+  (`PAYMENT_DRIVER=manual`).
+- **D4 — OTP/SMS.** Not mandatory for the MVP; no external SMS dependency, not
+  even for development. Authentication is secure without it but designed so
+  phone verification/OTP can be added later (e.g. a verification step and
+  `phone_verified_at` that can be enforced by configuration).
+- **D5 — Object storage.** Development: MinIO (S3-compatible). Production:
+  Cloudflare R2-compatible. The application uses only Laravel's S3 driver
+  (endpoint + path-style addressing), so switching providers is configuration.
+  Buckets are private; media is served through backend-authorized, signed
+  URLs.
+- **D6 — Maps.** OpenStreetMap + MapLibre on clients; business logic is not
+  coupled to a map provider. The backend stores and returns only coordinates.
+- **D7 — Super Admin.** Initial credentials come only from environment
+  variables/secrets during initial seeding (`SUPER_ADMIN_EMAIL`,
+  `SUPER_ADMIN_PASSWORD`). Never hard-coded, never committed.
 
 ## 9. Risks Identified in Phase 0
 
@@ -233,8 +231,52 @@ default unless you say otherwise before that phase starts:
 - Phase 14 (Security Audit) and 15 (QA) depend on everything before them being
   feature-complete.
 
-## 11. Immediate Next Step
+## 11. Development Infrastructure (Phase 1)
 
-Phase 0 documentation is complete (this file + the three others listed above).
-Per the prompt's checkpoint rules, Phase 1 (Infrastructure & Docker) begins next,
-using decisions D1/D2/D5 as currently recommended unless you override them.
+```
+            host :8080                      (127.0.0.1-only host ports)
+                |                    :5432        :6379      :9000/:9001
+   +------------v-------------+        |            |            |
+   |  nginx 1.27 (alpine)     |   +----v-----+ +----v----+ +-----v-------+
+   |  public/ + FastCGI proxy |   | postgres | |  redis  | |    minio    |
+   +------------+-------------+   |   16     | |    7    | | (S3 API)    |
+                | :9000 FastCGI   +----^-----+ +----^----+ +-----^-------+
+   +------------v-------------+        |            |            |
+   | app: PHP-FPM 8.4         |--------+------------+------------+
+   | queue: artisan queue:work|--------+  (same image, same code mount,
+   | scheduler: schedule:work |--------+   same env; one process per container)
+   +--------------------------+
+          network: carpet_network (bridge)
+          volumes: postgres_data, redis_data (AOF), minio_data
+```
+
+- **One image, three roles.** `app`, `queue` and `scheduler` run the same
+  `carpet-platform/backend:local` image (`docker/php/Dockerfile`) with
+  different commands, so web requests, jobs and scheduled tasks always run
+  identical code and PHP configuration.
+- **PHP 8.4** (within the spec's "8.3+"): Symfony 8 components required by
+  Laravel 12 need PHP ≥ 8.4.1, and 8.4 has security support until Dec 2028.
+  `config.platform.php` in `backend/composer.json` pins dependency resolution
+  to the container's PHP, independent of the developer's local PHP.
+- **Configuration.** The repo-root `.env` is the single source for
+  infrastructure credentials; `docker-compose.yml` injects them into the PHP
+  containers as environment variables (which take precedence over
+  `backend/.env`).
+- **Health model.** Every service has a Docker healthcheck, and dependants
+  start only once their dependencies are healthy. `GET /up` (Laravel's health
+  route) additionally verifies PostgreSQL and — when anything is configured to
+  use it — Redis, via a `DiagnosingHealth` listener, so it returns 500 when a
+  critical dependency is down. `php artisan infra:check` verifies everything
+  end to end, including a real queue job round trip, the scheduler heartbeat,
+  and that the storage bucket refuses anonymous reads.
+- **Exposure.** Only nginx listens on all interfaces (so phones on the LAN can
+  reach the API during mobile development). PostgreSQL, Redis and MinIO are
+  published on 127.0.0.1 only.
+- **Production** topology (TLS, secrets management, non-bind-mounted images,
+  replicas, backups) is Phase 16; this stack is for development.
+
+## 12. Immediate Next Step
+
+Phase 1 is complete (see `docs/development/PROJECT_STATE.md`). Phase 2 —
+Backend Foundation (API versioning, Sanctum authentication, roles and
+permissions, policies, response/exception conventions, test infrastructure).

@@ -1,0 +1,177 @@
+name: ${COMPOSE_PROJECT_NAME:-carpet-platform}
+
+x-app-image: &app-image
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+    args:
+      HOST_UID: ${HOST_UID:-1000}
+      HOST_GID: ${HOST_GID:-1000}
+  image: carpet-platform/backend:local
+  working_dir: /var/www/html
+  volumes:
+    - ./backend:/var/www/html
+  environment: &app-environment
+    APP_ENV: ${APP_ENV:-local}
+    APP_URL: ${APP_URL:-http://localhost:8080}
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_DATABASE: ${POSTGRES_DB:-carpet_platform}
+    DB_USERNAME: ${POSTGRES_USER:-carpet_platform}
+    DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-local-env}
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+    FILESYSTEM_DISK: s3
+    AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}
+    AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+    AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+    AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-carpet_platform}
+    AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change-me-in-local-env}
+    AWS_BUCKET: ${MINIO_BUCKET:-carpet-platform-local}
+    SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+    SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+    PAYMENT_DRIVER: ${PAYMENT_DRIVER:-manual}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    minio:
+      condition: service_healthy
+  networks:
+    - carpet_network
+
+services:
+  app:
+    <<: *app-image
+    container_name: carpet_platform_app
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: carpet_platform_nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    volumes:
+      - ./backend:/var/www/html:ro
+      # Directory (not single-file) mount so host edits are picked up by `nginx -s reload`.
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - carpet_network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: carpet_platform_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-carpet_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-carpet_platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-local-env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - carpet_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-carpet_platform} -d ${POSTGRES_DB:-carpet_platform}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: carpet_platform_redis
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - redis_data:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    networks:
+      - carpet_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Upstream MinIO no longer publishes community images (minio/minio is gone
+  # from Docker Hub). This is the last Bitnami build, frozen since 2025-08.
+  # Dev-only; see "Known issues" in docs/development/PROJECT_STATE.md.
+  minio:
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+    container_name: carpet_platform_minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-carpet_platform}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-in-local-env}
+      # Created private: media is served only via backend-signed URLs.
+      MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET:-carpet-platform-local}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/bitnami/minio/data
+    networks:
+      - carpet_network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  queue:
+    <<: *app-image
+    container_name: carpet_platform_queue
+    command: ["php", "artisan", "queue:work", "--tries=3", "--sleep=3"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'artisan queue:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  scheduler:
+    <<: *app-image
+    container_name: carpet_platform_scheduler
+    command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  carpet_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

@@ -1,0 +1,6 @@
+# The build context is the repo root, but images only need their own
+# docker/ subfolder (application code is bind-mounted in development).
+# Whitelist instead of blacklist so vendor/, node_modules/, .git and .env
+# files are never sent to the Docker daemon or baked into an image.
+*
+!docker/php/

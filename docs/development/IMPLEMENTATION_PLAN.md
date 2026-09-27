@@ -46,20 +46,27 @@ NEXT PHASE: ...
 - Open decisions D1–D7 recorded in `MASTER_ARCHITECTURE.md` §8, flagged for
   confirmation rather than silently assumed, per the prompt's ambiguity rule.
 
-## PHASE 1 — Infrastructure & Docker
+## PHASE 1 — Infrastructure & Docker — STATUS: COMPLETED
 
-Tasks:
-1. Root `docker-compose.yml`: nginx, php-fpm, postgres, redis, queue worker,
-   scheduler.
-2. `docker/nginx/`, `docker/php/` (Dockerfile for PHP 8.3-fpm + extensions),
-   `docker/postgres/`, `docker/redis/` configs.
-3. `.env.example` documenting DB, Redis, storage, mail, Firebase, maps,
-   payment provider, app/API URLs (values only, no secrets).
-4. Root `.gitignore`, `README.md` with setup instructions.
-5. Bootstrap a fresh Laravel 12 project into `backend/`.
-6. Verify: `docker compose up` brings up all services; Laravel responds on
-   its health route; Postgres and Redis are reachable from the app container.
-Depends on: D2 (money), D5 (object storage) decisions from Phase 0.
+Delivered:
+1. Root `docker-compose.yml`: nginx, app (PHP-FPM), postgres, redis, minio,
+   queue worker, scheduler; bridge network `carpet_network`; named volumes
+   `postgres_data`, `redis_data`, `minio_data`; healthchecks on every service
+   with health-gated startup ordering.
+2. `docker/php/Dockerfile` (PHP 8.4-fpm-alpine + pdo_pgsql, pgsql, redis,
+   bcmath, intl, zip, gd, opcache, pcntl, exif; non-root user with
+   configurable uid/gid), `docker/php/php.ini`, `docker/nginx/conf.d/`,
+   `docker/redis/redis.conf`, whitelist `.dockerignore`.
+3. Root `.env.example` (infrastructure) and `backend/.env.example` (Laravel).
+4. Laravel 12 skeleton in `backend/` + `league/flysystem-aws-s3-v3`.
+5. Health: `/up` checks PostgreSQL + Redis (`DiagnosingHealth` listener);
+   `php artisan infra:check` for end-to-end verification; scheduler
+   heartbeat task.
+6. Test isolation: `phpunit.xml` pins testing services in `$_SERVER` and env,
+   guarded by `TestEnvironmentIsolationTest`.
+7. README development setup, verification and troubleshooting.
+
+Verified: see the Phase 1 checkpoint in `PROJECT_STATE.md`.
 
 ## PHASE 2 — Backend Foundation
 
@@ -67,6 +74,16 @@ Tasks: API versioning skeleton (`/api/v1`), Sanctum auth, roles/permissions
 tables + policies, base API response conventions (success/error envelope),
 exception handler mapping to that envelope, structured logging, PHPUnit/Pest
 test scaffolding, CI-ready test command.
+Carried over from Phase 1:
+- Decide whether the test suite (at least for DB-sensitive tests) runs on a
+  dedicated PostgreSQL test database instead of in-memory SQLite, since
+  numeric/money and constraint behaviour differs between the two. Needed
+  before Phase 3/6.
+- Trim the web/Vite front-end scaffolding Laravel ships by default
+  (`package.json`, `vite.config.js`, welcome view) — the backend is API-only.
+- The stock Laravel `users` migration has been applied only to local
+  development databases; it will be reshaped for the role/phone model in
+  Phase 2/3 before any shared or production database exists.
 Verify: register/login/logout/me work for CUSTOMER; Factory Owner/Employee/
 Super Admin creation endpoints are rejected for public/self-registration;
 authorization tests exist and pass.
