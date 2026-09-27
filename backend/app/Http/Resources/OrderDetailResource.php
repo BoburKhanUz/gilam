@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Domain\Orders\OrderWorkflow;
+use App\Domain\Orders\StaffActions;
 use App\Enums\OrderPaymentState;
 use App\Models\Order;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * An order with items, totals, payment position and history. The customer
  * variant never contains the internal note, staff actors, the factory's
- * customer record or operational notes. Money: whole UZS.
+ * customer record or operational notes. Money: whole UZS. The staff variant
+ * carries `staff_actions` for the signed-in member (Phase 9, G4).
  *
  * @mixin Order
  */
@@ -64,6 +67,8 @@ class OrderDetailResource extends JsonResource
                 'cancel_declines_final_price' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
                 'can_confirm_final' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
             ]),
+            'staff_actions' => $this->when($this->forStaff && app(TenantContext::class)->hasFactory(),
+                fn () => StaffActions::for($this->resource, app(TenantContext::class)->membership())),
             'payment' => [
                 'payable_total' => $this->payableTotal(),
                 'paid_amount' => $this->paid_amount,

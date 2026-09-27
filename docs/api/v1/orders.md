@@ -100,11 +100,40 @@ Filters (combined with AND): `status` (one or comma-separated),
 `factory_customer_id`, `order_number` (exact, case-insensitive), `from` /
 `to` (business-timezone dates, inclusive), `payment_state` (`unpaid`,
 `partially_paid`, `paid`, `overpaid`), `balance=outstanding`,
-`service_id`, `source` (`app` | `manual`), `search` (order number,
-customer name, phone digits). Invalid filter values → 422.
+`service_id`, `source` (`app` | `manual`), `attention` (a work-queue
+category, below), `search` (order number, customer name, phone digits).
+Invalid filter values → 422.
 **200** `data.items[]` (`OrderListItem`: number, status, customer, totals,
-paid / remaining / credit, `payment_state`, `items_count`) +
-`meta.pagination`. Query count is independent of the page size.
+paid / remaining / credit, `payment_state`, `finally_priced`,
+`awaiting_final_confirmation`, `items_count`) + `meta.pagination`. Query
+count is independent of the page size.
+
+## GET /api/v1/organization/orders/summary
+
+`orders.view` (Phase 9). Operational counts of the caller's factory — no
+money, so staff without `reports.view` get a work queue. A constant number
+of queries.
+
+```json
+{ "summary": {
+  "by_status": { "pending": 2, "accepted": 1, "rejected": 0, "pickup": 0, "received": 1, "measuring": 3,
+                 "washing": 1, "drying": 0, "ready": 2, "delivering": 0, "completed": 9, "cancelled": 1 },
+  "attention": { "needs_acceptance": 2, "needs_measurement": 2, "awaiting_customer_confirmation": 1,
+                 "ready_to_wash": 0, "ready_for_delivery": 1, "ready_for_collection": 1, "outstanding_balance": 3 } } }
+```
+
+Attention categories — one definition, shared with the list's
+`?attention=` filter (`App\Domain\Orders\OrderAttention`):
+
+| Category | Orders |
+|---|---|
+| `needs_acceptance` | pending |
+| `needs_measurement` | received, or measuring and not finally priced |
+| `awaiting_customer_confirmation` | measuring, finally priced, not confirmed |
+| `ready_to_wash` | measuring, finally priced and confirmed |
+| `ready_for_delivery` | ready, delivery required |
+| `ready_for_collection` | ready, no delivery |
+| `outstanding_balance` | ready, delivering or completed with `remaining_amount` > 0 |
 
 ## POST /api/v1/organization/orders
 
@@ -128,7 +157,34 @@ factory (another factory's → 422); blocked → 422. Addresses are objects
 
 `orders.view`. Staff view: everything in the customer view plus
 `customer`, `internal_note`, `created_by`, actors and all history notes,
-`allowed_transitions`. Another factory's order → 404.
+`allowed_transitions` (the raw state machine) and `staff_actions`
+(Phase 9). Another factory's order → 404.
+
+`staff_actions` — what **the signed-in member** may do now: each action's
+own workflow conditions combined with their permissions
+(`App\Domain\Orders\StaffActions`). A UI hint; the endpoints still
+enforce everything. Tested equal to what each endpoint accepts, in every
+state and for partial permission sets.
+
+```json
+"staff_actions": { "accept": false, "reject": false, "cancel": true, "advance_to": ["washing"],
+  "confirm_final": false, "measure": false, "finalize": false, "edit_items": false, "edit_estimates": false,
+  "update_details": true, "discount": false, "record_payment": true }
+```
+
+| Key | True when |
+|---|---|
+| `accept` / `reject` | pending + `orders.status_update` |
+| `cancel` | the state machine allows cancelling + `orders.status_update` |
+| `advance_to` | progress statuses allowed now, conditions included (pickup first, final price + confirmation before washing, delivery first) + `orders.status_update` |
+| `confirm_final` | awaiting the customer's confirmation + `orders.status_update` |
+| `measure` | measuring, not finally priced + `orders.measure` |
+| `finalize` | as `measure`, and every non-fixed item measured |
+| `edit_items` | open, not finally priced + `orders.update` |
+| `edit_estimates` | pending or accepted + `orders.update` |
+| `update_details` | `orders.update` (internal note always; fulfilment fields have their own status rules) |
+| `discount` | not finally priced + `orders.update` + `pricing.manage` |
+| `record_payment` | not cancelled / rejected, money owed + `payments.create` |
 
 ## PATCH /api/v1/organization/orders/{order}
 

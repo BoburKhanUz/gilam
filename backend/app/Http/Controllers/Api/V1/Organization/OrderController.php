@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Organization;
 
+use App\Domain\Orders\OrderAttention;
 use App\Domain\Orders\PlaceOrder;
 use App\Domain\Orders\SetOrderDiscount;
 use App\Domain\Orders\UpdateOrderDetails;
 use App\Enums\OrderPaymentState;
 use App\Enums\OrderSource;
+use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Concerns\OrderInput;
 use App\Http\Requests\Api\V1\Organization\ListOrdersRequest;
@@ -52,10 +54,34 @@ class OrderController extends Controller
             ->when($request->validated('balance'), fn (Builder $q) => $q->where('remaining_amount', '>', 0))
             ->when($request->validated('service_id'), fn (Builder $q, $id) => $q->whereHas('items', fn (Builder $i) => $i->where('service_id', (int) $id)))
             ->when($request->validated('source'), fn (Builder $q, string $s) => $q->where('source', $s))
+            ->when($request->validated('attention'), fn (Builder $q, string $category) => OrderAttention::apply($q, $category))
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate($request->perPage());
 
         return ApiResponse::paginated($page, OrderListResource::class);
+    }
+
+    /**
+     * Operational counts of the factory's orders (Phase 9, G2): per status and
+     * per attention category (OrderAttention — the same definitions as the
+     * list's ?attention= filter). One query per figure group; no money.
+     */
+    public function summary(): JsonResponse
+    {
+        $byStatus = Order::query()->toBase()->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
+
+        $attention = [];
+        foreach (OrderAttention::CATEGORIES as $category) {
+            $attention[$category] = OrderAttention::apply(Order::query(), $category)->count();
+        }
+
+        return ApiResponse::success(['summary' => [
+            'by_status' => array_combine(
+                array_map(fn (OrderStatus $s) => $s->value, OrderStatus::cases()),
+                array_map(fn (OrderStatus $s) => (int) ($byStatus[$s->value] ?? 0), OrderStatus::cases()),
+            ),
+            'attention' => $attention,
+        ]]);
     }
 
     public function store(PlaceOrderRequest $request, PlaceOrder $place): JsonResponse

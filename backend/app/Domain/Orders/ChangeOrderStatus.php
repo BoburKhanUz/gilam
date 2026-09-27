@@ -64,7 +64,17 @@ final class ChangeOrderStatus
 
     private function assertConditions(Order $order, OrderStatus $to): void
     {
-        $violation = match (true) {
+        $violation = self::conditionViolation($order, $to);
+
+        if ($violation !== null) {
+            throw new DomainRuleViolation($violation);
+        }
+    }
+
+    /** Why the (state-machine-valid) move to $to is not possible now, or null. */
+    public static function conditionViolation(Order $order, OrderStatus $to): ?string
+    {
+        return match (true) {
             $to === OrderStatus::PICKUP && ! $order->pickup_required => 'This order has no pickup.',
             $order->status === OrderStatus::ACCEPTED && $to === OrderStatus::RECEIVED && $order->pickup_required => 'This order must be picked up first.',
             $to === OrderStatus::WASHING && ! $order->isFinallyPriced() => 'The order must be finally priced before washing.',
@@ -73,9 +83,5 @@ final class ChangeOrderStatus
             $order->status === OrderStatus::READY && $to === OrderStatus::COMPLETED && $order->delivery_required => 'This order must be delivered first.',
             default => null,
         };
-
-        if ($violation !== null) {
-            throw new DomainRuleViolation($violation);
-        }
     }
 }

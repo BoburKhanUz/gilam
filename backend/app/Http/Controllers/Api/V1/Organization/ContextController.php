@@ -7,21 +7,26 @@ namespace App\Http\Controllers\Api\V1\Organization;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
+use App\Models\Factory;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 
 /**
  * What the Organization app loads after login: the factory the user acts for
  * and their effective permissions (UI hints only — the API enforces them).
+ * `factory` (Phase 9, G1) names the caller's own factory for every member,
+ * including employees without factory.view.
  */
 class ContextController extends Controller
 {
     public function __invoke(TenantContext $context): JsonResponse
     {
         $membership = $context->membership();
+        $factory = Factory::query()->findOrFail($membership->factoryId);
 
         return ApiResponse::success([
             'factory_id' => $membership->factoryId,
+            'factory' => ['id' => $factory->id, 'display_name' => $factory->display_name, 'status' => $factory->status->value],
             'is_owner' => $membership->isOwner,
             'permissions' => array_map(fn (Permission $p) => $p->value, $membership->effectivePermissions()),
         ]);

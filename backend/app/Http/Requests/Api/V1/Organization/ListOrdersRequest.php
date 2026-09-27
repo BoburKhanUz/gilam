@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Organization;
 
+use App\Domain\Orders\OrderAttention;
 use App\Enums\OrderPaymentState;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
-use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 
 /**
  * ?search=&status=&factory_customer_id=&order_number=&from=&to=&payment_state=
- * &balance=outstanding&service_id=&source=&per_page=&page=
+ * &balance=outstanding&service_id=&source=&attention=&per_page=&page=
  * status accepts one value or a comma-separated list.
  */
 class ListOrdersRequest extends ListRequest
 {
+    use BusinessDateRange;
+
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('status'))) {
@@ -38,22 +40,7 @@ class ListOrdersRequest extends ListRequest
             'balance' => ['sometimes', 'in:outstanding'],
             'service_id' => ['sometimes', 'integer', 'min:1'],
             'source' => ['sometimes', Rule::enum(OrderSource::class)],
+            'attention' => ['sometimes', Rule::in(OrderAttention::CATEGORIES)],
         ];
-    }
-
-    /** Start of the business-timezone day, in UTC. */
-    public function fromUtc(): ?CarbonImmutable
-    {
-        $from = $this->validated('from');
-
-        return $from === null ? null : CarbonImmutable::createFromFormat('!Y-m-d', $from, (string) config('platform.business_timezone'))->utc();
-    }
-
-    /** Start of the day after `to` (exclusive bound), in UTC. */
-    public function toUtcExclusive(): ?CarbonImmutable
-    {
-        $to = $this->validated('to');
-
-        return $to === null ? null : CarbonImmutable::createFromFormat('!Y-m-d', $to, (string) config('platform.business_timezone'))->addDay()->utc();
     }
 }

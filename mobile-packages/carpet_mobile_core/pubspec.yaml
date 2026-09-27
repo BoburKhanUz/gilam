@@ -1,0 +1,21 @@
+name: carpet_mobile_core
+description: Client core shared by the Carpet Platform mobile apps (customer, organization) — no user-facing strings.
+publish_to: 'none'
+version: 0.9.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.5
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

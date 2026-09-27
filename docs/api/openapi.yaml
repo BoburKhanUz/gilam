@@ -2037,6 +2037,159 @@ paths:
         '403': *id002
         '404':
           $ref: '#/components/responses/NotFound'
+  /organization/payments:
+    get:
+      operationId: listFactoryPayments
+      tags:
+      - Organization
+      summary: Payments journal of the factory
+      description: 'Permission: `payments.view`. Payments and refunds of the factory''s own orders, newest `paid_at` first, with order number and customer name (Phase 9). Dates are business-timezone days on `paid_at`, inclusive, both or neither.'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: Paid on/after this business-timezone date (required with `to`)
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        description: Paid on/before this business-timezone date (required with `from`; ≥ from)
+        schema:
+          type: string
+          format: date
+      - name: method
+        in: query
+        required: false
+        description: Payment method
+        schema:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+      - name: type
+        in: query
+        required: false
+        description: Payment or refund
+        schema:
+          type: string
+          enum:
+          - payment
+          - refund
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of payments with the totals of the whole filter
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      - totals
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/PaymentJournalEntry'
+                        totals:
+                          type: object
+                          required:
+                          - payments
+                          - refunds
+                          - net
+                          - count
+                          description: Completed rows of the whole filter (not just the page); whole UZS
+                          properties:
+                            payments:
+                              type: integer
+                            refunds:
+                              type: integer
+                            net:
+                              type: integer
+                            count:
+                              type: integer
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organization/activity:
+    get:
+      operationId: listFactoryActivity
+      tags:
+      - Organization
+      summary: Activity feed of the factory's orders, newest first
+      description: 'Permission: `orders.view`. Derived from the status history of the factory''s own orders (Phase 9): creation, status changes, final price events. `actor=customer` keeps what customers did (new app orders, confirmations, declines, cancellations); `actor=staff` the rest. In-app only — push is Phase 13.'
+      parameters:
+      - name: actor
+        in: query
+        required: false
+        description: Who acted
+        schema:
+          type: string
+          enum:
+          - customer
+          - staff
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/ActivityEvent'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /organization/dashboard:
     get:
       operationId: getDashboard
@@ -2981,6 +3134,13 @@ paths:
           enum:
           - app
           - manual
+      - name: attention
+        in: query
+        required: false
+        description: 'Work-queue category (Phase 9; the same definitions as `GET organization/orders/summary`): `needs_acceptance` pending; `needs_measurement` received, or measuring and not finally priced; `awaiting_customer_confirmation` measuring, priced, not confirmed; `ready_to_wash` measuring, priced and confirmed; `ready_for_delivery` / `ready_for_collection` ready with / without delivery; `outstanding_balance` ready, delivering or completed with money still owed.'
+        schema:
+          type: string
+          enum: [needs_acceptance, needs_measurement, awaiting_customer_confirmation, ready_to_wash, ready_for_delivery, ready_for_collection, outstanding_balance]
       responses:
         '200':
           description: Page of orders
@@ -3056,6 +3216,106 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /organization/orders/summary:
+    get:
+      operationId: getOrderSummary
+      tags:
+      - Orders
+      summary: 'Operational order counts: per status and per work-queue category'
+      description: 'Permission: `orders.view` (no money — for staff without `reports.view`). The caller''s own factory only. Attention categories (Phase 9, same definitions as the list''s `attention` filter): `needs_acceptance` pending; `needs_measurement` received, or measuring and not finally priced; `awaiting_customer_confirmation` measuring, priced, not confirmed; `ready_to_wash` measuring, priced and confirmed; `ready_for_delivery` / `ready_for_collection` ready with / without delivery; `outstanding_balance` ready, delivering or completed with money still owed.'
+      responses:
+        '200':
+          description: Counts
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - summary
+                      properties:
+                        summary:
+                          type: object
+                          required:
+                          - by_status
+                          - attention
+                          properties:
+                            by_status:
+                              type: object
+                              description: Every status, 0 when none
+                              required:
+                              - pending
+                              - accepted
+                              - rejected
+                              - pickup
+                              - received
+                              - measuring
+                              - washing
+                              - drying
+                              - ready
+                              - delivering
+                              - completed
+                              - cancelled
+                              properties:
+                                pending:
+                                  type: integer
+                                accepted:
+                                  type: integer
+                                rejected:
+                                  type: integer
+                                pickup:
+                                  type: integer
+                                received:
+                                  type: integer
+                                measuring:
+                                  type: integer
+                                washing:
+                                  type: integer
+                                drying:
+                                  type: integer
+                                ready:
+                                  type: integer
+                                delivering:
+                                  type: integer
+                                completed:
+                                  type: integer
+                                cancelled:
+                                  type: integer
+                            attention:
+                              type: object
+                              required:
+                              - needs_acceptance
+                              - needs_measurement
+                              - awaiting_customer_confirmation
+                              - ready_to_wash
+                              - ready_for_delivery
+                              - ready_for_collection
+                              - outstanding_balance
+                              properties:
+                                needs_acceptance:
+                                  type: integer
+                                needs_measurement:
+                                  type: integer
+                                awaiting_customer_confirmation:
+                                  type: integer
+                                ready_to_wash:
+                                  type: integer
+                                ready_for_delivery:
+                                  type: integer
+                                ready_for_collection:
+                                  type: integer
+                                outstanding_balance:
+                                  type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /organization/orders/{order}:
     get:
       operationId: getOrder
@@ -4098,9 +4358,17 @@ components:
         owner_only: { type: boolean, description: Can never be granted to an employee. }
     OrganizationContext:
       type: object
-      required: [factory_id, is_owner, permissions]
+      required: [factory_id, factory, is_owner, permissions]
       properties:
         factory_id: { type: integer }
+        factory:
+          type: object
+          description: The caller's own factory (Phase 9) — for every member, also without `factory.view`
+          required: [id, display_name, status]
+          properties:
+            id: { type: integer }
+            display_name: { type: string }
+            status: { type: string, enum: [active, suspended] }
         is_owner: { type: boolean }
         permissions:
           type: array
@@ -6151,6 +6419,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderHistoryEntry'
+        staff_actions:
+          $ref: '#/components/schemas/StaffActions'
         allowed_transitions:
           type: array
           items:
@@ -6255,6 +6525,12 @@ components:
           - partially_paid
           - paid
           - overpaid
+        finally_priced:
+          type: boolean
+          description: The final price has been calculated (Phase 9)
+        awaiting_final_confirmation:
+          type: boolean
+          description: Priced and waiting for the customer's confirmation (Phase 9)
         items_count:
           type: integer
         created_at:
@@ -6683,6 +6959,152 @@ components:
                   type: integer
                 display_name:
                   type: string
+        created_at:
+          type: string
+          format: date-time
+    StaffActions:
+      type: object
+      description: 'Staff view only (Phase 9): what the signed-in member may do with this order now — the workflow conditions of each action combined with their permissions. A UI hint; every endpoint still enforces its rules.'
+      required:
+      - accept
+      - reject
+      - cancel
+      - advance_to
+      - confirm_final
+      - measure
+      - finalize
+      - edit_items
+      - edit_estimates
+      - update_details
+      - discount
+      - record_payment
+      properties:
+        accept:
+          type: boolean
+        reject:
+          type: boolean
+        cancel:
+          type: boolean
+        advance_to:
+          type: array
+          description: 'Progress statuses the order can move to now (conditions included: pickup, final price + confirmation before washing, delivery)'
+          items:
+            type: string
+            enum:
+            - pending
+            - accepted
+            - rejected
+            - pickup
+            - received
+            - measuring
+            - washing
+            - drying
+            - ready
+            - delivering
+            - completed
+            - cancelled
+        confirm_final:
+          type: boolean
+          description: Confirm the final price on the customer's behalf
+        measure:
+          type: boolean
+        finalize:
+          type: boolean
+          description: Every non-fixed item is measured
+        edit_items:
+          type: boolean
+        edit_estimates:
+          type: boolean
+        update_details:
+          type: boolean
+          description: The order may be edited (internal note always; fulfilment fields have their own status rules)
+        discount:
+          type: boolean
+          description: Needs `orders.update` and `pricing.manage`; not after final pricing
+        record_payment:
+          type: boolean
+          description: Money is still owed and the order is not cancelled / rejected
+    PaymentJournalEntry:
+      allOf:
+      - $ref: '#/components/schemas/Payment'
+      - type: object
+        properties:
+          customer:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        event:
+          type: string
+          enum:
+          - created
+          - status_changed
+          - final_priced
+          - final_price_confirmed
+          - final_price_declined
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - pickup
+          - received
+          - measuring
+          - washing
+          - drying
+          - ready
+          - delivering
+          - completed
+          - cancelled
+        previous_status:
+          type:
+          - string
+          - 'null'
+        note:
+          type:
+          - string
+          - 'null'
+          description: As on the staff order view (e.g. the cancellation reason)
+        final_total:
+          type:
+          - integer
+          - 'null'
+          description: Whole UZS; only on final-price events
+        actor:
+          type: object
+          properties:
+            role:
+              type:
+              - string
+              - 'null'
+              enum:
+              - customer
+              - factory_owner
+              - employee
+              - super_admin
+              - system
+              - null
+            name:
+              type:
+              - string
+              - 'null'
+        order:
+          type: object
+          properties:
+            id:
+              type: integer
+            order_number:
+              type: string
+            customer_name:
+              type: string
         created_at:
           type: string
           format: date-time

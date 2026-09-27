@@ -306,6 +306,35 @@ one exact definition (FACTORY_MANAGEMENT.md §6):
 `operating_result` = net cash − expenses: the approved profit *indicator*,
 not accounting profit.
 
+## GET /api/v1/organization/payments
+
+`payments.view` (Phase 9). The factory's payments journal: payments and
+refunds of its own orders, newest `paid_at` first, each with
+`order_number` and `customer` (`id`, `name`). Query: `from` + `to`
+(business-timezone dates on `paid_at`, inclusive, both or neither),
+`method` (`cash` | `card` | `bank_transfer` | `online`), `type`
+(`payment` | `refund`), `per_page`, `page`. `data.totals` sums the
+**completed** rows of the whole filter (not only the page), same
+definition as the dashboard's cash figures:
+
+```json
+{ "items": [ { "id": 81, "order_id": 40, "order_number": "CP-2026-000040", "type": "payment", "method": "cash",
+    "status": "completed", "amount": 50000, "reference": null, "paid_at": "2026-09-27T09:15:00+00:00",
+    "created_at": "2026-09-27T09:15:00+00:00", "customer": { "id": 12, "name": "Aziza Yusupova" } } ],
+  "totals": { "payments": 50000, "refunds": 0, "net": 50000, "count": 1 } }
+```
+
+## GET /api/v1/organization/activity
+
+`orders.view` (Phase 9). Events of the factory's own orders, newest first,
+derived from the append-only status history: `created`, `status_changed`,
+`final_priced`, `final_price_confirmed`, `final_price_declined`. Each
+event: `status`, `previous_status`, `note` (as on the staff order view),
+`final_total` (price events only), `actor` (`role`, `name`), `order`
+(`id`, `order_number`, `customer_name`). `actor=customer` keeps what
+customers did (new app orders, confirmations, declines, cancellations);
+`actor=staff` the rest. In-app only — push notifications are Phase 13.
+
 ## GET /api/v1/organization/audit-logs
 
 `audit_log.view`. Newest first. Query: `action` (e.g.

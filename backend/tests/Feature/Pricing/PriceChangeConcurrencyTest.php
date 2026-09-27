@@ -66,9 +66,11 @@ class PriceChangeConcurrencyTest extends TestCase
         }
         DB::statement('SET lock_timeout = 0');
 
-        // B finishes its change (14,000) and commits.
-        $other->update('UPDATE service_prices SET effective_to = now() WHERE service_id = ? AND effective_to IS NULL', [$service->id]);
-        $other->insert('INSERT INTO service_prices (factory_id, service_id, amount, effective_from, created_at) VALUES (?, ?, 14000, now(), now())',
+        // B finishes its change (14,000) and commits. Whole seconds, truncated like
+        // the application's own writes: PostgreSQL would round now() into the
+        // timestamp(0) column and could land a second after A's truncated time.
+        $other->update("UPDATE service_prices SET effective_to = date_trunc('second', now()) WHERE service_id = ? AND effective_to IS NULL", [$service->id]);
+        $other->insert("INSERT INTO service_prices (factory_id, service_id, amount, effective_from, created_at) VALUES (?, ?, 14000, date_trunc('second', now()), now())",
             [$this->factory->id, $service->id]);
         $other->commit();
 

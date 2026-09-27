@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressCon
 use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Api\V1\Customer\ProfileController as CustomerProfileController;
+use App\Http\Controllers\Api\V1\Organization\ActivityController;
 use App\Http\Controllers\Api\V1\Organization\AuditLogController;
 use App\Http\Controllers\Api\V1\Organization\ContextController;
 use App\Http\Controllers\Api\V1\Organization\CustomerController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\V1\Organization\OrderController as OrganizationOrde
 use App\Http\Controllers\Api\V1\Organization\OrderItemController;
 use App\Http\Controllers\Api\V1\Organization\OrderPaymentController;
 use App\Http\Controllers\Api\V1\Organization\OrderWorkflowController;
+use App\Http\Controllers\Api\V1\Organization\PaymentController as OrganizationPaymentController;
 use App\Http\Controllers\Api\V1\Organization\PricingController;
 use App\Http\Controllers\Api\V1\Organization\ProfileController;
 use App\Http\Controllers\Api\V1\Organization\ServiceController;
@@ -156,6 +158,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
         Route::prefix('orders')->name('orders.')->group(function () {
             Route::get('/', [OrganizationOrderController::class, 'index'])->middleware('can:orders.view')->name('index');
             Route::post('/', [OrganizationOrderController::class, 'store'])->middleware('can:orders.create')->name('store');
+            Route::get('summary', [OrganizationOrderController::class, 'summary'])->middleware('can:orders.view')->name('summary');
             Route::get('{order}', [OrganizationOrderController::class, 'show'])->middleware('can:orders.view')->name('show');
             Route::patch('{order}', [OrganizationOrderController::class, 'update'])->middleware('can:orders.update')->name('update');
             Route::put('{order}/discount', [OrganizationOrderController::class, 'discount'])->middleware(['can:orders.update', 'can:pricing.manage'])->name('discount');
@@ -184,6 +187,8 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
                 Route::post('preview', 'preview')->name('preview');
             });
 
+        Route::get('payments', [OrganizationPaymentController::class, 'index'])->middleware('can:payments.view')->name('payments.index');
+        Route::get('activity', ActivityController::class)->middleware('can:orders.view')->name('activity');
         Route::get('dashboard', DashboardController::class)->middleware('can:reports.view')->name('dashboard');
         Route::get('audit-logs', AuditLogController::class)->middleware('can:audit_log.view')->name('audit-logs.index');
     });

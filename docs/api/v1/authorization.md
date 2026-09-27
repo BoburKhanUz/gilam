@@ -36,8 +36,12 @@ and their effective permissions.
 
 ```json
 { "success": true, "message": "OK",
-  "data": { "factory_id": 7, "is_owner": false, "permissions": ["orders.view", "orders.measure"] } }
+  "data": { "factory_id": 7, "factory": { "id": 7, "display_name": "Toza Gilam", "status": "active" },
+            "is_owner": false, "permissions": ["orders.view", "orders.measure"] } }
 ```
+
+- `factory` (Phase 9): the caller's own factory, for every member — also
+  employees without `factory.view` (the Organization app's header).
 
 - Owners: `is_owner: true` and every permission, for their own factory.
   Employees: exactly the permissions their owner granted — none by default.
