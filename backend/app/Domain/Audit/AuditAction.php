@@ -37,6 +37,9 @@ enum AuditAction: string
     case SERVICES_REORDERED = 'services.reordered';
     case SERVICE_PRICE_CHANGED = 'service.price_changed';
 
+    case ORDER_DISCOUNT_CHANGED = 'order.discount_changed';
+    case ORDER_FINAL_PRICED = 'order.final_priced';
+
     case CUSTOMER_CREATED = 'customer.created';
     case CUSTOMER_UPDATED = 'customer.updated';
     case CUSTOMER_BLOCKED = 'customer.blocked';

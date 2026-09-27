@@ -32,6 +32,7 @@ class CustomerOrderResource extends JsonResource
             'final_total' => $this->final_total,
             'paid_amount' => $this->paid_amount,
             'remaining_amount' => $this->remaining_amount,
+            'credit_amount' => $this->credit_amount,
             'customer_note' => $this->customer_note,
             'created_at' => $this->created_at?->toIso8601String(),
             'completed_at' => $this->completed_at?->toIso8601String(),

@@ -1,9 +1,9 @@
 # Carpet Platform — Database Design (Final Domain Model)
 
-Status: **final domain model, Phase 3; extended forward in Phases 4 and 5.**
+Status: **final domain model, Phase 3; extended forward in Phases 4, 5 and 6.**
 Identity tables were implemented in Phase 2; everything in §3–§9 is
 implemented by Phase 3 migrations; §15 lists the Phase 4 forward
-migrations and §16 the Phase 5 ones. Items in §14 are deliberately deferred
+migrations, §16 the Phase 5 and §17 the Phase 6 ones. Items in §14 are deliberately deferred
 to the phase that needs them (forward migrations only).
 
 Migration policy: migrations are **append-only**. A committed migration is
@@ -321,8 +321,10 @@ Worked example (tested): 3.15 × 4.10 = 12.915 m² × 12,000 = **154,980**;
 Payments: `paid_amount = Σ completed payments − Σ completed refunds`,
 maintained in the same transaction that records a payment (row-locked);
 `remaining_amount` is a generated column. A payment larger than the
-remaining amount is rejected. Minimum order amount (factory setting) is
-applied by the pricing engine in Phase 6.
+remaining amount is rejected. Since Phase 6 the minimum order is applied
+(`minimum_adjustment`, see §17), `remaining_amount` is never negative and
+`credit_amount` holds money owed back. The canonical composition is
+`App\Domain\Pricing\PricingEngine` (docs/architecture/PRICING_ENGINE.md).
 
 ## 9. Order lifecycle
 
@@ -381,7 +383,6 @@ Expiry never deletes factory data (master spec §44).
 
 | Table/columns | Phase | Reason for deferring |
 |---|---|---|
-| minimum-order adjustment columns on `orders` | 6 (pricing engine) | rule belongs to the engine |
 | `promotions`, `promotion_usages`, `orders.promotion_id` | promotions phase | no promotion logic yet |
 | `reviews` | 8 (customer app) | requires completed-order flows |
 | `notifications` | 13 | FCM/notification architecture |
@@ -436,4 +437,20 @@ are always derived from `orders` (and `payments` through
 longer mass-assignable (only `CustomerAddressBook` sets it). The avatar is a
 `media` row (collection `avatar`, morph alias `customer_profile`); address
 audit entries use the morph alias `customer_address`.
+
+## 17. Phase 6 forward migrations
+
+No new tables: the engine reuses `service_prices`, `order_items`
+snapshots and `orders` totals. Applied to the development database with row
+counts unchanged; rollback and re-migrate verified on the test database.
+
+| Migration | Change |
+|---|---|
+| `2026_10_01_000001_add_minimum_order_to_orders_table` | `orders.minimum_order_amount` (snapshot, default 0), `estimated_minimum_adjustment` (default 0), `final_minimum_adjustment` (null until final); total checks now include the adjustment; `orders_final_complete_check` includes it; new `orders_minimum_check`: adjustment ≥ 0 and, when > 0, service charge + adjustment = minimum. Existing orders: snapshot 0, adjustment 0 |
+| `2026_10_01_000002_split_remaining_and_credit_on_orders_table` | `remaining_amount` regenerated as `GREATEST(COALESCE(final_total, estimated_total) − paid_amount, 0)`; new generated `credit_amount = GREATEST(paid_amount − COALESCE(final_total, estimated_total), 0)` |
+| `2026_10_01_000003_protect_calculation_snapshots` | triggers `order_items_snapshot_immutable` (service/price snapshot and tenancy of an item never change; measurements/amounts frozen once the order is finally priced) and `orders_calculation_immutable` (minimum snapshot never changes; estimate, final, discount frozen once finally priced). Functions are `CREATE OR REPLACE` so `migrate:fresh` stays re-runnable |
+
+`ChangeServicePrice` now locks the service row (`SELECT … FOR UPDATE`)
+before closing/opening price periods, so concurrent changes are serialized
+(tested with two real connections).
 

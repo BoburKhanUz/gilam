@@ -13,6 +13,7 @@ final readonly class OrderTotals
         public int $deliveryTotal,
         public int $discount,
         public int $total,
+        public int $minimumAdjustment = 0,
     ) {}
 
     /** @return array<string, int> order columns for the given prefix ("estimated" / "final") */
@@ -23,6 +24,7 @@ final readonly class OrderTotals
             "{$prefix}_additional_total" => $this->additionalTotal,
             "{$prefix}_delivery_total" => $this->deliveryTotal,
             "{$prefix}_discount" => $this->discount,
+            "{$prefix}_minimum_adjustment" => $this->minimumAdjustment,
             "{$prefix}_total" => $this->total,
         ];
     }

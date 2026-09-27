@@ -7,7 +7,7 @@ logic, pricing, and financial calculations.
 
 ## Status
 
-Phases 0–5 are complete: architecture, Docker infrastructure, the API
+Phases 0–6 are complete: architecture, Docker infrastructure, the API
 foundation (authentication, roles, permissions, API conventions), the
 domain database (factories, employees, customers, services and price
 history, orders with items/measurements/status history, payments, expenses,
@@ -17,8 +17,11 @@ factory profile/settings/working hours, owner-only employee management with
 explicit permission grants, services and price history, factory customers,
 dashboard, audit log, public directory with nearby search), and Customer
 Management (customer app profile, avatar, address book and order history;
-factory-side customer statistics, blocking and indexed search).
-Phase 6 is next. See `docs/development/PROJECT_STATE.md` and
+factory-side customer statistics, blocking and indexed search), and the
+Pricing & Calculation Engine (one canonical integer-UZS engine: estimates,
+final calculations, minimum order, discounts, overpayment credit,
+immutable price snapshots; public estimate and staff previews).
+Phase 7 (Order Management) is next. See `docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout

@@ -23,6 +23,9 @@ final class ChangeServicePrice
         }
 
         return DB::transaction(function () use ($service, $amount, $by) {
+            // Serializes concurrent changes of this service's price: the second
+            // waits here, then closes the period the first one opened.
+            Service::query()->withoutGlobalScopes()->whereKey($service->id)->lockForUpdate()->first();
             $now = now();
 
             ServicePrice::query()

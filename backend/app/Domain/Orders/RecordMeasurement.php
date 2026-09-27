@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Orders;
 
 use App\Domain\DomainRuleViolation;
+use App\Domain\Pricing\Measurement;
 use App\Enums\OrderStatus;
 use App\Enums\PricingUnit;
 use App\Models\OrderItem;
@@ -28,7 +29,7 @@ final class RecordMeasurement
             throw new DomainRuleViolation('A final m² measurement needs both length and width.');
         }
 
-        [$length, $width, $quantity] = AddOrderItem::normalizeMeasurement($item->pricing_unit, $length, $width, $quantity);
+        [$length, $width, $quantity] = Measurement::normalize($item->pricing_unit, $length, $width, $quantity);
 
         $item->forceFill([
             'final_length' => $length,

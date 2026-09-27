@@ -92,5 +92,8 @@ newest first, paginated. Each item: `order_number`, `factory`
 `final_total`, `paid_amount`, `remaining_amount` (whole UZS),
 `customer_note`, timestamps. Never the factory's internal note or its
 internal customer record. Orders of a walk-in record are **not** included
-unless that record was linked to the account on verified evidence.
+unless that record was linked to the account on verified evidence. Each
+order also carries `credit_amount` (money owed back after a final amount below
+the prepayment). The calculation of one order (estimate vs final):
+`GET /customer/orders/{order}/calculation` — see [pricing.md](pricing.md).
 Order creation and the order workflow come in Phase 8.

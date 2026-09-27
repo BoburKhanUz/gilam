@@ -199,6 +199,8 @@ Unknown, duplicate or other factories' ids → 422.
 
 `pricing.view`. Full history, newest first: `amount`, `effective_from`,
 `effective_to`, `is_current`, `created_by`.
+With `?at=<ISO 8601>` the response also has `effective_price`: the price in
+effect at that moment (`effective_from <= at < effective_to`), or `null`.
 
 ## POST /api/v1/organization/services/{service}/prices
 

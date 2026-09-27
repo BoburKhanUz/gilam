@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Money columns are whole UZS. Totals and paid_amount are written only by
- * domain code (OrderCalculator, RecordPayment); remaining_amount is a
- * generated column. Orders are never deleted — they are cancelled.
+ * domain code (PricingEngine via the order actions, RecordPayment);
+ * remaining_amount (≥ 0) and credit_amount (owed back, ≥ 0) are generated
+ * columns. Calculations are immutable once finally priced (DB trigger).
+ * Orders are never deleted — they are cancelled.
  *
  * @property OrderStatus $status
  * @property OrderSource $source
@@ -42,6 +44,7 @@ class Order extends Model
         'status' => 'pending', 'pickup_required' => false, 'delivery_required' => false,
         'estimated_subtotal' => 0, 'estimated_additional_total' => 0, 'estimated_delivery_total' => 0,
         'estimated_discount' => 0, 'estimated_total' => 0, 'paid_amount' => 0,
+        'minimum_order_amount' => 0, 'estimated_minimum_adjustment' => 0,
     ];
 
     protected function casts(): array
@@ -49,7 +52,8 @@ class Order extends Model
         $money = array_fill_keys([
             'estimated_subtotal', 'estimated_additional_total', 'estimated_delivery_total', 'estimated_discount', 'estimated_total',
             'final_subtotal', 'final_additional_total', 'final_delivery_total', 'final_discount', 'final_total',
-            'discount_value', 'paid_amount', 'remaining_amount',
+            'discount_value', 'paid_amount', 'remaining_amount', 'credit_amount',
+            'minimum_order_amount', 'estimated_minimum_adjustment', 'final_minimum_adjustment',
         ], 'integer');
 
         return $money + [

@@ -57,6 +57,7 @@ class FactoryManagementSecurityTest extends TestCase
             'employee' => $this->employeeOf($factory)->id,
             'service' => ServiceFactory::new()->for($factory)->priced(10_000)->create()->id,
             'customer' => FactoryCustomerFactory::new()->for($factory)->create()->id,
+            'order' => $this->newOrder($factory)->id,
         ];
     }
 
@@ -94,7 +95,7 @@ class FactoryManagementSecurityTest extends TestCase
 
     public function test_every_endpoint_requires_authentication(): void
     {
-        $ids = ['employee' => 1, 'service' => 1, 'customer' => 1];
+        $ids = ['employee' => 1, 'service' => 1, 'customer' => 1, 'order' => 1];
 
         foreach ($this->organizationEndpoints() as ['method' => $method, 'uri' => $uri]) {
             $this->assertSame(401, $this->json($method, $this->url($uri, $ids))->status(), "{$method} {$uri}");

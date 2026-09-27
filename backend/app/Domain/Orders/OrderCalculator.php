@@ -12,11 +12,13 @@ use App\Support\Decimal;
  * The order arithmetic (docs/database/DATABASE_DESIGN.md §8). Pure and
  * integer-only; mirrored by CHECK constraints in the database.
  *
- *   area      = length × width                       (exact, 4 decimals)
- *   amount    = round_half_up(quantity × unit_price) (whole UZS)
- *   total     = subtotal + additional + delivery − discount
- *   discount  = fixed: min(value, subtotal + additional)
- *               percent: round_half_up((subtotal + additional) × bp / 10000)
+ *   area       = length × width                       (exact, 4 decimals)
+ *   amount     = round_half_up(quantity × unit_price) (whole UZS)
+ *   discount   = fixed: min(value, subtotal + additional)
+ *                percent: round_half_up((subtotal + additional) × bp / 10000)
+ *   adjustment = max(0, minimum − (subtotal + additional − discount)) when there is a service line
+ *   total      = subtotal + additional + delivery − discount + adjustment
+ * Composed by App\Domain\Pricing\PricingEngine (docs/architecture/PRICING_ENGINE.md).
  */
 final class OrderCalculator
 {
@@ -52,19 +54,28 @@ final class OrderCalculator
     }
 
     /** @param iterable<array{kind: ServiceKind, amount: int}> $lines */
-    public static function totals(iterable $lines, ?DiscountType $discountType, ?int $discountValue): OrderTotals
+    public static function totals(iterable $lines, ?DiscountType $discountType, ?int $discountValue, int $minimumOrderAmount = 0): OrderTotals
     {
         $sums = [ServiceKind::MAIN->value => 0, ServiceKind::ADDITIONAL->value => 0, ServiceKind::DELIVERY->value => 0];
+        $serviceLines = 0;
 
         foreach ($lines as $line) {
             $sums[$line['kind']->value] += $line['amount'];
+            $serviceLines += $line['kind'] === ServiceKind::DELIVERY ? 0 : 1;
         }
 
         $subtotal = $sums[ServiceKind::MAIN->value];
         $additional = $sums[ServiceKind::ADDITIONAL->value];
         $delivery = $sums[ServiceKind::DELIVERY->value];
         $discount = self::discount($discountType, $discountValue, $subtotal + $additional);
+        $adjustment = self::minimumAdjustment($minimumOrderAmount, $subtotal + $additional - $discount, $serviceLines > 0);
 
-        return new OrderTotals($subtotal, $additional, $delivery, $discount, $subtotal + $additional + $delivery - $discount);
+        return new OrderTotals($subtotal, $additional, $delivery, $discount, $subtotal + $additional + $delivery - $discount + $adjustment, $adjustment);
+    }
+
+    /** Tops the service charge (cleaning + extras − discount, never delivery) up to the minimum. */
+    public static function minimumAdjustment(int $minimumOrderAmount, int $serviceCharge, bool $hasServiceLines): int
+    {
+        return $hasServiceLines ? max(0, $minimumOrderAmount - $serviceCharge) : 0;
     }
 }

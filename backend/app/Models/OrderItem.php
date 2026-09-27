@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use LogicException;
 
 /**
  * One line of an order (a carpet, a blanket, an add-on, delivery). Carries a
@@ -27,6 +28,18 @@ class OrderItem extends Model
 
     /** @var list<string> */
     protected $fillable = ['notes', 'sort_order'];
+
+    /** The price snapshot taken when the item was added (also protected by a DB trigger). */
+    public const SNAPSHOT = ['factory_id', 'order_id', 'service_id', 'service_price_id', 'service_name', 'kind', 'pricing_unit', 'unit_price'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (OrderItem $item): void {
+            if ($item->isDirty(self::SNAPSHOT)) {
+                throw new LogicException('An order item\'s price snapshot is immutable.');
+            }
+        });
+    }
 
     protected function casts(): array
     {

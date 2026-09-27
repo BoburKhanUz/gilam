@@ -135,6 +135,12 @@ Conventions:
   address book), `app/Domain/Customers/CustomerStatistics` (derived
   figures) and `app/Domain/Media/SingleFileCollection` (one private file
   per collection, shared by factory logos and customer avatars).
+- Phase 6 adds `app/Domain/Pricing` as the single money core:
+  `PricingEngine` (composition, breakdown) over `OrderCalculator`
+  (arithmetic), `Measurement`, `PriceResolver`, `QuoteCalculator`,
+  `OrderCalculation`. Order actions, estimates, previews and calculation
+  views all go through it; no controller, request, model or client computes
+  money.
 
 ## 6. API Conventions
 
@@ -289,8 +295,8 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–5 are complete (see `docs/development/PROJECT_STATE.md`).
-Phase 4 design: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md); Phase 5
-design: [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md). Next: Phase 6
-(see IMPLEMENTATION_PLAN.md; the roadmap numbering after Phase 5 is to be
-confirmed).
+Phases 1–6 are complete (see `docs/development/PROJECT_STATE.md`).
+Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
+[`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
+[`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6). Next: Phase 7 — Order
+Management, on top of the pricing engine.

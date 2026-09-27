@@ -22,6 +22,8 @@ tags:
     description: FACTORY_OWNER / EMPLOYEE endpoints, scoped to the caller's own factory.
   - name: Customer
     description: CUSTOMER (mobile app) endpoints — only the signed-in customer's own profile, addresses and orders.
+  - name: Pricing
+    description: Estimates, previews and order calculations — the server computes every amount (docs/architecture/PRICING_ENGINE.md).
   - name: Directory
     description: Public factory directory (no login).
 
@@ -1648,8 +1650,16 @@ paths:
       tags:
       - Organization
       summary: Price history, newest first
-      description: 'Permission: `pricing.view`.'
-      parameters: *id009
+      description: 'Permission: `pricing.view`. With `at`, also returns the price in effect at that moment (effective_from <= at < effective_to).'
+      parameters:
+      - $ref: '#/components/parameters/ServicePath'
+      - name: at
+        in: query
+        required: false
+        description: ISO 8601 moment for an as-of lookup
+        schema:
+          type: string
+          format: date-time
       responses:
         '200':
           description: History
@@ -1669,10 +1679,17 @@ paths:
                           type: array
                           items:
                             $ref: '#/components/schemas/ServicePrice'
+                        effective_price:
+                          description: Only with `at`; null if no price was in effect
+                          oneOf:
+                          - $ref: '#/components/schemas/ServicePrice'
+                          - type: 'null'
         '401': *id001
         '403': *id002
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
     post:
       operationId: changeServicePrice
       tags:
@@ -2549,6 +2566,236 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /factories/{factory}/estimate:
+    post:
+      operationId: estimateOrder
+      tags:
+      - Pricing
+      summary: Estimate at the factory's current prices (no login)
+      description: Public. Advisory only — the final amount is calculated from the factory's measurement. Only this factory's active, priced services; minimum order applied; no discounts (promotion codes are not available yet). Stores nothing. Suspended/unknown factory → 404. Prices, amounts, totals, discounts and factory ids are never accepted from the client (422); the server resolves every price.
+      security: []
+      parameters:
+      - name: factory
+        in: path
+        required: true
+        description: Factory id (active factories only)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstimateRequest'
+            example:
+              items:
+              - service_id: 7
+                length: '3.50'
+                width: '2.10'
+              - service_id: 9
+              - service_id: 10
+      responses:
+        '200':
+          description: Estimate
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - factory
+                      - estimate
+                      - is_final
+                      - calculated_at
+                      properties:
+                        factory:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            display_name:
+                              type: string
+                            accepts_orders:
+                              type: boolean
+                        estimate:
+                          $ref: '#/components/schemas/CalculationBreakdown'
+                        is_final:
+                          type: boolean
+                          const: false
+                        calculated_at:
+                          type: string
+                          format: date-time
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-rate-limit: 30/minute per user or IP
+  /organization/pricing/preview:
+    post:
+      operationId: previewPricing
+      tags:
+      - Pricing
+      summary: Quote at the caller's factory prices, optionally with a discount
+      description: 'Permission: `pricing.view`. Stores nothing. A fixed discount above cleaning + extras → 422. Prices, amounts, totals, discounts and factory ids are never accepted from the client (422); the server resolves every price.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricingPreviewRequest'
+      responses:
+        '200':
+          description: Calculation
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - calculation
+                      - calculated_at
+                      properties:
+                        calculation:
+                          $ref: '#/components/schemas/CalculationBreakdown'
+                        calculated_at:
+                          type: string
+                          format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/calculation:
+    get:
+      operationId: getOrderCalculation
+      tags:
+      - Pricing
+      summary: Estimate vs final of an order, with payments
+      description: 'Permission: `orders.view`. Rebuilt from the order''s own price snapshots (never current prices). Another factory''s order → 404.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Calculation
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - calculation
+                      properties:
+                        calculation:
+                          $ref: '#/components/schemas/OrderCalculation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /organization/orders/{order}/calculation/preview:
+    post:
+      operationId: previewOrderCalculation
+      tags:
+      - Pricing
+      summary: Preview the final calculation with measurements about to be recorded
+      description: 'Permission: `orders.view`. Items not listed use their recorded measurement, else the estimate (see `measurement_source`). Stores nothing. Already finally priced, or an item of another order → 422. Prices, amounts, totals, discounts and factory ids are never accepted from the client (422); the server resolves every price.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCalculationPreviewRequest'
+      responses:
+        '200':
+          description: Calculation with a preview final
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - calculation
+                      properties:
+                        calculation:
+                          $ref: '#/components/schemas/OrderCalculation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /customer/orders/{order}/calculation:
+    get:
+      operationId: getOwnOrderCalculation
+      tags:
+      - Customer
+      summary: Estimate vs final of one of my orders
+      description: CUSTOMER only. Other customers' (and walk-in) orders → 404. Shows the estimate, the final calculation once priced, the difference, and paid / remaining / credit.
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Calculation
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - calculation
+                      properties:
+                        calculation:
+                          $ref: '#/components/schemas/OrderCalculation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -3236,6 +3483,9 @@ components:
         remaining_amount:
           type: integer
           description: Whole UZS
+        credit_amount:
+          type: integer
+          description: 'Owed back to the customer: max(paid − payable, 0)'
         pickup_address:
           type:
           - object
@@ -4018,6 +4268,9 @@ components:
         remaining_amount:
           type: integer
           description: Whole UZS
+        credit_amount:
+          type: integer
+          description: 'Owed back to the customer: max(paid − payable, 0)'
         customer_note:
           type:
           - string
@@ -4102,3 +4355,283 @@ components:
           - string
           - 'null'
           format: date-time
+    CalculationLine:
+      type: object
+      properties:
+        order_item_id:
+          type: integer
+          description: Order calculations only
+        service_id:
+          type: integer
+        service_name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - main
+          - additional
+          - delivery
+        pricing_unit:
+          type: string
+          enum:
+          - sqm
+          - piece
+          - fixed
+        length:
+          type:
+          - string
+          - 'null'
+          example: '3.50'
+        width:
+          type:
+          - string
+          - 'null'
+          example: '2.10'
+        quantity:
+          type: string
+          example: '7.3500'
+          description: m² (4 decimals), pieces, or 1
+        unit_price:
+          type: integer
+          description: Snapshot or resolved price, whole UZS
+        amount:
+          type: integer
+          description: round_half_up(quantity × unit_price)
+        measurement_source:
+          type: string
+          enum:
+          - estimate
+          - given
+          - recorded
+          - fixed
+          description: Order calculations only
+    CalculationBreakdown:
+      type: object
+      description: THE breakdown format (docs/architecture/PRICING_ENGINE.md §11). total = subtotal + additional_total + delivery_total − discount + minimum_order_adjustment.
+      required:
+      - lines
+      - subtotal
+      - additional_total
+      - delivery_total
+      - discount
+      - discount_capped
+      - minimum_order_amount
+      - minimum_order_adjustment
+      - total
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalculationLine'
+        subtotal:
+          type: integer
+          description: Σ main (cleaning) lines
+        additional_total:
+          type: integer
+          description: Σ additional (extras) lines
+        delivery_total:
+          type: integer
+          description: Σ delivery/pickup lines — never discounted, never counted toward the minimum
+        discount:
+          type: integer
+          description: On cleaning + extras only
+        discount_capped:
+          type: boolean
+          description: A fixed discount larger than the (shrunken) base was capped
+        minimum_order_amount:
+          type: integer
+          description: 0 = no minimum
+        minimum_order_adjustment:
+          type: integer
+          description: Top-up of cleaning + extras − discount to the minimum
+        total:
+          type: integer
+          description: ≥ 0
+      example:
+        lines:
+        - service_id: 7
+          service_name: Gilam yuvish
+          kind: main
+          pricing_unit: sqm
+          length: '3.50'
+          width: '2.10'
+          quantity: '7.3500'
+          unit_price: 12000
+          amount: 88200
+        - service_id: 9
+          service_name: Dezinfeksiya
+          kind: additional
+          pricing_unit: fixed
+          length: null
+          width: null
+          quantity: '1'
+          unit_price: 20000
+          amount: 20000
+        - service_id: 10
+          service_name: Yetkazib berish
+          kind: delivery
+          pricing_unit: fixed
+          length: null
+          width: null
+          quantity: '1'
+          unit_price: 15000
+          amount: 15000
+        subtotal: 88200
+        additional_total: 20000
+        delivery_total: 15000
+        discount: 0
+        discount_capped: false
+        minimum_order_amount: 0
+        minimum_order_adjustment: 0
+        total: 123200
+    OrderCalculation:
+      type: object
+      properties:
+        order_number:
+          type: string
+        estimate:
+          $ref: '#/components/schemas/CalculationBreakdown'
+        final:
+          oneOf:
+          - $ref: '#/components/schemas/CalculationBreakdown'
+          - type: 'null'
+        final_is_preview:
+          type: boolean
+        finally_priced_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        difference:
+          oneOf:
+          - type: object
+            properties:
+              total:
+                type: integer
+                description: final − estimate, signed
+              lines:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    order_item_id:
+                      type: integer
+                    amount:
+                      type: integer
+          - type: 'null'
+        payment:
+          type: object
+          properties:
+            payable_total:
+              type: integer
+              description: Whole UZS
+            payable_basis:
+              type: string
+              enum:
+              - estimate
+              - final
+            paid_amount:
+              type: integer
+              description: Net of refunds
+            remaining_amount:
+              type: integer
+              description: max(payable − paid, 0)
+            credit_amount:
+              type: integer
+              description: 'max(paid − payable, 0): owed to the customer'
+            state:
+              type: string
+              enum:
+              - unpaid
+              - partially_paid
+              - paid
+              - overpaid
+    EstimateRequest:
+      type: object
+      required:
+      - items
+      description: Measurements should be decimal strings; JSON numbers are accepted and read exactly.
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required:
+            - service_id
+            properties:
+              service_id:
+                type: integer
+              length:
+                type: string
+                description: m², metres, ≤ 2 decimals, 0.01–100.00 (with width)
+              width:
+                type: string
+                description: metres, ≤ 2 decimals
+              quantity:
+                type: string
+                description: 'sqm: area ≤ 4 decimals (instead of sides); piece: whole 1–10,000; fixed: omit'
+    PricingPreviewRequest:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required:
+            - service_id
+            properties:
+              service_id:
+                type: integer
+              length:
+                type: string
+                description: m², metres, ≤ 2 decimals, 0.01–100.00 (with width)
+              width:
+                type: string
+                description: metres, ≤ 2 decimals
+              quantity:
+                type: string
+                description: 'sqm: area ≤ 4 decimals (instead of sides); piece: whole 1–10,000; fixed: omit'
+        discount_type:
+          type:
+          - string
+          - 'null'
+          enum:
+          - fixed
+          - percent
+          - null
+        discount_value:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: 'fixed: whole UZS ≤ cleaning + extras; percent: basis points 0–10000'
+    OrderCalculationPreviewRequest:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required:
+            - order_item_id
+            properties:
+              order_item_id:
+                type: integer
+              length:
+                type: string
+                description: metres, ≤ 2 decimals
+              width:
+                type: string
+                description: metres, ≤ 2 decimals
+              quantity:
+                type: string
+                description: area or pieces

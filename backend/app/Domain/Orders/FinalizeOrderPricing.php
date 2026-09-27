@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Orders;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\DomainRuleViolation;
+use App\Domain\Pricing\OrderCalculation;
 use App\Enums\OrderStatus;
 use App\Enums\PricingUnit;
 use App\Models\Order;
@@ -44,13 +47,20 @@ final class FinalizeOrderPricing
                 throw new DomainRuleViolation('Every item must be measured before the order is priced.');
             }
 
-            $totals = (new RecalculateOrderTotals)->final($order);
+            // Same engine and snapshots as the estimate, with the recorded measurements.
+            $totals = app(OrderCalculation::class)->preview($order->refresh(), [])->totals;
 
             $order->forceFill($totals->toColumns('final') + [
                 'final_priced_at' => now(),
                 'final_priced_by' => $by->id,
             ])->save();
             $order->refresh();
+
+            app(AuditLogger::class)->record($by, AuditAction::ORDER_FINAL_PRICED, $order, [
+                'estimated_total' => $order->estimated_total,
+                'final_total' => $order->final_total,
+                'difference' => $order->final_total - $order->estimated_total,
+            ], factoryId: $order->factory_id);
 
             return $totals;
         });

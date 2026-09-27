@@ -22,6 +22,7 @@ class OrderSummaryResource extends JsonResource
             'final_total' => $this->final_total,
             'paid_amount' => $this->paid_amount,
             'remaining_amount' => $this->remaining_amount,
+            'credit_amount' => $this->credit_amount,
             'pickup_address' => $this->pickup_address,
             'delivery_address' => $this->delivery_address,
             'created_at' => $this->created_at?->toIso8601String(),

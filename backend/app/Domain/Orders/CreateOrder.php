@@ -41,7 +41,7 @@ final class CreateOrder
             throw new DomainRuleViolation('This factory does not offer delivery.');
         }
 
-        return DB::transaction(function () use ($customer, $source, $createdBy, $pickupRequired, $deliveryRequired) {
+        return DB::transaction(function () use ($customer, $factory, $source, $createdBy, $pickupRequired, $deliveryRequired) {
             $order = new Order;
             $order->forceFill([
                 'factory_id' => $customer->factory_id,
@@ -51,6 +51,8 @@ final class CreateOrder
                 'pickup_required' => $pickupRequired,
                 'delivery_required' => $deliveryRequired,
                 'created_by' => $createdBy?->id,
+                // The factory's minimum at this moment; later setting changes never touch this order.
+                'minimum_order_amount' => (int) $factory->minimum_order_amount,
             ])->save();
 
             $history = new OrderStatusHistory;

@@ -165,21 +165,27 @@ CUSTOMER_MANAGEMENT.md §11).
 - Audit entries for orders, payments, expenses and subscriptions with
   their endpoints.
 
-## PHASE 6 — Pricing & Calculation Engine (built before order UI)
+## PHASE 6 — Pricing & Calculation Engine — STATUS: COMPLETED
 
-Tasks: carpet/service pricing models, `PricingEngine`/`EstimationService`/
-`FinalCalculationService`, area calculation, price snapshotting, discount
-calculation with negative-total protection, delivery fee handling,
-calculation history.
-Verify — mandatory financial gate (prompt §79.12), all must pass as
-automated tests before this phase can close:
-- 12 m² × 12,000 = 144,000
-- 12.915 m² × 12,000 = 154,980
-- 154,980 + 20,000 + 15,000 = 189,980
-- 189,980 − 100,000 paid = 89,980 remaining
-- 189,980 − 189,980 paid = 0 remaining
-- historical order at 12,000/m² stays 12,000/m² after price list changes to
-  15,000/m²
+Design: `docs/architecture/PRICING_ENGINE.md` (10 conflicts E1–E10 resolved
+explicitly). Delivered:
+- One canonical engine (`App\Domain\Pricing\PricingEngine` over the Phase 3
+  `OrderCalculator` primitives), `PriceResolver` (current + as-of),
+  `QuoteCalculator`, `OrderCalculation`, shared `Measurement` rules; the
+  order actions now compute through the engine.
+- Minimum order (top-up of cleaning + extras − discount, snapshotted per
+  order); overpayment as `credit_amount` (remaining never negative); fixed
+  discounts above the eligible base refused; delivery never discounted.
+- Snapshot and finished-calculation immutability in PostgreSQL (triggers);
+  serialized price changes (row lock).
+- 5 new endpoints: public estimate, staff preview, order calculation view +
+  final preview (organization), order calculation (customer); `?at=` on
+  price history.
+- Mandatory financial gate — all automated: 144,000; 154,980; 189,980;
+  89,980 / 0 remaining; historical 12,000 stays 12,000 after 15,000; plus
+  123,200 → 130,040 (+6,840), 10 % discount = 123,000, minimum 115,000,
+  half-up 0.0002 × 12,500 = 3, credit 17,000.
+- 70 new tests; 27/27 mutations caught.
 
 ## PHASE 7 — Order Management
 

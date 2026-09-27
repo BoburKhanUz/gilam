@@ -132,9 +132,19 @@ class OrderPricingTest extends TestCase
         $this->assertSame(16_400, (new SetOrderDiscount)->handle($order, DiscountType::PERCENT, 1_000)->discount); // 10 % of 164,000
         $this->assertSame(162_600, $order->fresh()->estimated_total);
 
-        $capped = (new SetOrderDiscount)->handle($order, DiscountType::FIXED, 999_999);
-        $this->assertSame(164_000, $capped->discount);
-        $this->assertSame(15_000, $capped->total); // only delivery remains
+        // Phase 6 (PRICING_ENGINE.md E3): a fixed discount above cleaning + extras is refused, not capped.
+        $full = (new SetOrderDiscount)->handle($order, DiscountType::FIXED, 164_000);
+        $this->assertSame(164_000, $full->discount);
+        $this->assertSame(15_000, $full->total); // only delivery remains
+
+        foreach ([164_001, 999_999] as $tooMuch) {
+            try {
+                (new SetOrderDiscount)->handle($order, DiscountType::FIXED, $tooMuch);
+                $this->fail("A discount of {$tooMuch} was accepted.");
+            } catch (DomainRuleViolation) {
+            }
+        }
+        $this->assertSame(164_000, $order->fresh()->estimated_discount);
 
         $this->assertSame(179_000, (new SetOrderDiscount)->handle($order, null)->total);
     }

@@ -110,6 +110,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(30)->by('register-hour:'.$request->ip()),
         ]);
 
+        // Price estimates: open to everyone, so bounded per user / IP.
+        RateLimiter::for('estimates', fn (Request $request) => Limit::perMinute(30)
+            ->by('estimate:'.($request->user()?->getKey() ?? $request->ip())));
+
         // Image uploads from the customer app: generous for real use, bounded for abuse.
         RateLimiter::for('customer-uploads', fn (Request $request) => Limit::perMinute(10)
             ->by('upload:'.($request->user()?->getKey() ?? $request->ip())));

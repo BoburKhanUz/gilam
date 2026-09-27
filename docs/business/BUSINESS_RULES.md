@@ -92,6 +92,10 @@ Invariants:
   Items the factory adds later snapshot the price current at that moment.
 - Example: an order priced on Sept 1 at 12,000 UZS/m² keeps 12,000 UZS/m²
   after the factory changes to 15,000 UZS/m² on Sept 10 (tested).
+- **Phase 6:** the snapshot is also protected by PostgreSQL (trigger), and a
+  finally priced order's estimate, final totals, discount and minimum can no
+  longer change at all. Price changes of one service are serialized
+  (row lock); an as-of lookup gives the price in effect at any moment.
 - Reports for past periods use stored amounts, never current prices.
 
 ## 6. Estimation Engine (pre-order, customer-facing)
@@ -121,6 +125,12 @@ Response shape (explicit, not folded into the order object):
 
 This is **never** treated as the invoice. It is advisory only.
 
+**Implemented (Phase 6):** `POST /api/v1/factories/{factory}/estimate`
+(public) and `POST /organization/pricing/preview` (staff) return the
+canonical breakdown (`docs/api/v1/pricing.md`); clients send services and
+measurements only, never prices or totals. Reference: 3.50 × 2.10 = 7.35 m² ×
+12,000 = 88,200 + disinfection 20,000 + delivery 15,000 = **123,200**.
+
 ## 7. Final Calculation Engine (factory-facing, authoritative)
 
 Performed after the factory measures the real carpet:
@@ -148,15 +158,37 @@ final_total                        = 189980
 Both `estimated_total` and `final_total` are stored — the estimate is never
 overwritten by the final calculation.
 
+Phase 6 reference: estimate 123,200 (3.50 × 2.10); factory measures 3.60 ×
+2.20 = 7.92 m² × 12,000 = 95,040 → final **130,040**, difference **+6,840**.
+Staff can preview the final before recording; the order calculation view
+shows estimate, final and difference to staff and to the customer.
+
 ## 8. Discounts
 
 - Supported now: a **fixed** amount (UZS) or a **percentage** (stored in
   basis points, 1000 = 10.00 %), applied to subtotal + additional services.
   **Delivery is not discounted.** Promotions arrive in their own phase.
-- A fixed discount is capped at subtotal + additional services; the total
-  can never go negative (database check).
+- **Phase 6:** a fixed discount larger than subtotal + additional services
+  is **refused** (422) when it is set or previewed — exactly the eligible
+  amount is allowed, one UZS more is not. Only if the base later shrinks
+  (final measurement smaller than the estimate) is an already-valid fixed
+  discount capped at the base, and the breakdown says so
+  (`discount_capped`). The total can never go negative (database check).
 - The discount actually applied is snapshotted on the order — a later change
   to a promotion's rules must not alter a completed order's stored discount.
+
+## 8a. Minimum Order (Phase 6)
+
+- Per factory: `minimum_order_amount` (0 = none), copied to each order when
+  it is created; later setting changes never alter existing orders.
+- Compared with the **service charge** = cleaning + extras − discount.
+  Delivery/pickup fees do not count and are added after.
+- Below the minimum, a separate **minimum-order adjustment** tops the service
+  charge up to the minimum; it is shown as its own figure (never hidden in a
+  line). Orders with only delivery lines get no adjustment.
+- Example: minimum 100,000; cleaning 75,000; delivery 15,000 → adjustment
+  25,000, total 115,000.
+- Formula and representation: `docs/architecture/PRICING_ENGINE.md` §6.
 
 ## 9. Order Model
 
@@ -256,9 +288,12 @@ remaining_amount = (final_total ?? estimated_total) − paid_amount   (generated
   online), status, reference, `paid_at`, who recorded it, and notes.
   Payment rows are never deleted or edited in amount; corrections are new
   rows (refunds) or status changes.
-- A negative remaining amount means money is owed back to the customer
-  (e.g. the final measurement came out below a prepayment); it is settled
-  with a refund.
+- **Phase 6:** `remaining_amount = max(payable − paid, 0)` is never
+  negative. Money owed back to the customer (e.g. the final measurement came
+  out below a prepayment) is its own figure, `credit_amount = max(paid −
+  payable, 0)`, and the payment state is `overpaid`; it is settled with a
+  refund (Phase 10). Finalization is never blocked by a prepayment.
+  Example: final 80,000, paid 100,000 → remaining 0, credit 20,000.
 - Overpayment is rejected unless a specific business rule explicitly allows it
   (none defined yet — default is reject).
 

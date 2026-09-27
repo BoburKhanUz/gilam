@@ -46,7 +46,11 @@ class RoutingConventionsTest extends TestCase
     }
 
     /** Deliberately public endpoints: customer registration, login and the factory directory. */
-    public const PUBLIC_ROUTES = ['api/v1/auth/register', 'api/v1/auth/login', 'api/v1/factories/nearby', 'api/v1/factories/{factory}'];
+    public const PUBLIC_ROUTES = ['api/v1/auth/register', 'api/v1/auth/login', 'api/v1/factories/nearby', 'api/v1/factories/{factory}',
+        'api/v1/factories/{factory}/estimate'];
+
+    /** Public POSTs that compute without storing anything (tested in PublicEstimateTest). */
+    public const PUBLIC_CALCULATIONS = ['api/v1/factories/{factory}/estimate'];
 
     public function test_every_organization_route_except_context_names_its_permission(): void
     {
@@ -69,10 +73,13 @@ class RoutingConventionsTest extends TestCase
         }
     }
 
-    public function test_public_routes_are_read_only_except_register_and_login(): void
+    public function test_public_routes_are_read_only_except_register_login_and_estimates(): void
     {
         foreach ($this->apiRoutes() as $route) {
-            if (in_array($route->uri(), self::PUBLIC_ROUTES, true) && str_starts_with($route->uri(), 'api/v1/factories')) {
+            if (in_array($route->uri(), self::PUBLIC_CALCULATIONS, true)) {
+                $this->assertSame(['POST'], $route->methods(), $route->uri());
+                $this->assertContains('throttle:estimates', $route->gatherMiddleware(), $route->uri());
+            } elseif (in_array($route->uri(), self::PUBLIC_ROUTES, true) && str_starts_with($route->uri(), 'api/v1/factories')) {
                 $this->assertSame(['GET', 'HEAD'], $route->methods(), $route->uri());
             }
         }

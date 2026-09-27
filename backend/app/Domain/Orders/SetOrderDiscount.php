@@ -4,29 +4,43 @@ declare(strict_types=1);
 
 namespace App\Domain\Orders;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\DomainRuleViolation;
+use App\Domain\Pricing\PricingEngine;
 use App\Enums\DiscountType;
 use App\Models\Order;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Sets (or clears, with null) the order's discount before final pricing and
- * recalculates the estimate. Fixed: whole UZS; percent: basis points
- * (1000 = 10.00 %). Applied to subtotal + additional services, never delivery.
+ * recalculates the estimate. Fixed: whole UZS, never more than cleaning +
+ * extras (refused, not capped — PRICING_ENGINE.md E3); percent: basis points
+ * (1000 = 10.00 %). Never applied to delivery. Audited.
  */
 final class SetOrderDiscount
 {
-    public function handle(Order $order, ?DiscountType $type, ?int $value = null): OrderTotals
+    public function handle(Order $order, ?DiscountType $type, ?int $value = null, ?User $by = null): OrderTotals
     {
         if ($order->isFinallyPriced()) {
             throw new DomainRuleViolation('The discount cannot change after the order has been finally priced.');
         }
 
-        if ($type !== null && ($value === null || $value < 0 || ($type === DiscountType::PERCENT && $value > 10_000))) {
-            throw new DomainRuleViolation('Invalid discount: fixed must be ≥ 0 UZS, percent 0–10000 basis points.');
-        }
+        PricingEngine::assertDiscountFits($type, $type === null ? null : $value, $order->estimated_subtotal + $order->estimated_additional_total);
 
-        $order->forceFill(['discount_type' => $type, 'discount_value' => $type === null ? null : $value])->save();
+        return DB::transaction(function () use ($order, $type, $value, $by) {
+            $from = ['type' => $order->discount_type?->value, 'value' => $order->discount_value];
+            $order->forceFill(['discount_type' => $type, 'discount_value' => $type === null ? null : $value])->save();
+            $totals = (new RecalculateOrderTotals)->estimated($order);
 
-        return (new RecalculateOrderTotals)->estimated($order);
+            app(AuditLogger::class)->record($by, AuditAction::ORDER_DISCOUNT_CHANGED, $order, [
+                'from' => $from,
+                'to' => ['type' => $type?->value, 'value' => $type === null ? null : $value],
+                'estimated_discount' => $totals->discount,
+            ], factoryId: $order->factory_id);
+
+            return $totals;
+        });
     }
 }

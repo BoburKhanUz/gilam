@@ -4,6 +4,7 @@ namespace Tests\Feature\CustomerManagement;
 
 use App\Models\Factory;
 use App\Models\User;
+use Database\Factories\FactoryCustomerFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
@@ -33,9 +34,9 @@ class CustomerSurfaceSecurityTest extends TestCase
         return $endpoints;
     }
 
-    private function url(string $uri, int $addressId): string
+    private function url(string $uri, int $addressId, int $orderId = 1): string
     {
-        return '/'.str_replace('{address}', (string) $addressId, $uri);
+        return '/'.str_replace(['{address}', '{order}'], [(string) $addressId, (string) $orderId], $uri);
     }
 
     /** @return array<string, string> */
@@ -51,7 +52,7 @@ class CustomerSurfaceSecurityTest extends TestCase
 
     public function test_the_customer_surface_is_what_was_designed(): void
     {
-        $this->assertCount(11, $this->customerEndpoints());
+        $this->assertCount(12, $this->customerEndpoints());
 
         foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
             if (str_starts_with($route->uri(), 'api/v1/customer/')) {
@@ -117,5 +118,20 @@ class CustomerSurfaceSecurityTest extends TestCase
 
         $this->assertSame(4, $checked);
         $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_another_customers_order_is_not_found(): void
+    {
+        $alice = $this->customer();
+        $bob = $this->customer();
+        $factory = Factory::factory()->create();
+        $bobsOrder = $this->newOrder($factory, FactoryCustomerFactory::new()->for($factory)->forUser($bob)->create());
+        $walkInOrder = $this->newOrder($factory);
+
+        foreach ([$bobsOrder, $walkInOrder] as $order) {
+            $this->assertApiError($this->signedInAs($alice)->getJson("/api/v1/customer/orders/{$order->id}/calculation"), 404);
+        }
+        $this->assertApiSuccess($this->signedInAs($bob)->getJson("/api/v1/customer/orders/{$bobsOrder->id}/calculation"));
+        $this->assertApiError($this->signedInAs($bob)->getJson('/api/v1/customer/orders/abc/calculation'), 404);
     }
 }

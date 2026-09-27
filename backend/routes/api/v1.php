@@ -14,10 +14,13 @@ use App\Http\Controllers\Api\V1\Organization\DashboardController;
 use App\Http\Controllers\Api\V1\Organization\EmployeeAccessController;
 use App\Http\Controllers\Api\V1\Organization\EmployeeController;
 use App\Http\Controllers\Api\V1\Organization\EmployeePermissionController;
+use App\Http\Controllers\Api\V1\Organization\OrderCalculationController;
+use App\Http\Controllers\Api\V1\Organization\PricingController;
 use App\Http\Controllers\Api\V1\Organization\ProfileController;
 use App\Http\Controllers\Api\V1\Organization\ServiceController;
 use App\Http\Controllers\Api\V1\Organization\ServicePriceController;
 use App\Http\Controllers\Api\V1\Organization\SettingsController;
+use App\Http\Controllers\Api\V1\Public\EstimateController;
 use App\Http\Controllers\Api\V1\Public\FactoryDirectoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +54,10 @@ Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryContr
     Route::get('nearby', 'nearby')->name('nearby');
     Route::get('{factory}', 'show')->whereNumber('factory')->name('show');
 });
+
+// Public estimate: computes, stores nothing (docs/architecture/PRICING_ENGINE.md).
+Route::post('factories/{factory}/estimate', EstimateController::class)
+    ->whereNumber('factory')->middleware('throttle:estimates')->name('factories.estimate');
 
 Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
@@ -137,6 +144,14 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
             Route::get('{customer}/payments', 'payments')->middleware(['can:customers.view', 'can:payments.view'])->name('payments');
         });
 
+        Route::post('pricing/preview', [PricingController::class, 'preview'])->middleware('can:pricing.view')->name('pricing.preview');
+
+        Route::prefix('orders/{order}/calculation')->name('orders.calculation.')->controller(OrderCalculationController::class)
+            ->middleware('can:orders.view')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::post('preview', 'preview')->name('preview');
+            });
+
         Route::get('dashboard', DashboardController::class)->middleware('can:reports.view')->name('dashboard');
         Route::get('audit-logs', AuditLogController::class)->middleware('can:audit_log.view')->name('audit-logs.index');
     });
@@ -159,4 +174,5 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
     });
 
     Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');
+    Route::get('orders/{order}/calculation', [CustomerOrderController::class, 'calculation'])->name('orders.calculation');
 });

@@ -9,8 +9,87 @@ Living document. Update after every completed phase / major milestone.
 - Phase 2 — Backend Foundation: **COMPLETED** (approved)
 - Phase 3 — Database & Domain Model: **COMPLETED** (approved)
 - Phase 4 — Factory Management: **COMPLETED** (approved)
-- Phase 5 — Customer Management & Customer Order Readiness: **COMPLETED** (awaiting approval)
-- Phase 6 — **NEXT** (not started)
+- Phase 5 — Customer Management & Customer Order Readiness: **COMPLETED** (approved)
+- Phase 6 — Pricing & Calculation Engine: **COMPLETED** (awaiting approval)
+- Phase 7 — Order Management: **NEXT** (not started)
+
+## Phase 6 Checkpoint
+
+```
+PHASE: 6
+STATUS: COMPLETED
+
+BASELINE (before any change): 347 tests / 6,087 assertions / 71 routes /
+21 migrations; clean tree at 4daa65b; 7/7 services healthy.
+
+GATE:
+[x] Audit + reconciliation documented: PRICING_ENGINE.md (E1–E10)
+[x] One canonical engine (PricingEngine over OrderCalculator); no duplicate tables
+[x] sqm / piece / fixed / additional / delivery; price history; snapshots
+[x] Inactive and unpriced services refused for new calculations
+[x] Area, quantity, half-up rounding, subtotal, extras, delivery, discount,
+    minimum order, total ≥ 0, estimate, final, difference, paid, remaining, credit
+[x] Clients cannot send prices, totals, discounts (public) or factory ids
+[x] Tenant isolation (query, domain, policy, DB, HTTP); suspended factory rules
+[x] Audit: price changes, minimum setting, order discount, final pricing
+[x] PostgreSQL tests green; Phases 1–5 regression green
+[x] Mutation check 27/27 (+1 documented equivalent mutant)
+[x] OpenAPI valid; docs sync test green; Pint; php -l; config/route cache
+[x] Live smoke through nginx; dev DB migrated forward unchanged
+
+MIGRATIONS (3 new, 0 new tables):
+- orders: minimum_order_amount snapshot, estimated/final_minimum_adjustment,
+  total/final/minimum CHECKs
+- orders: remaining_amount = max(payable − paid, 0), new credit_amount (generated)
+- triggers: order item snapshots immutable; finished calculations frozen;
+  minimum snapshot immutable
+
+ENDPOINTS (5 new; 76 in total):
+- POST factories/{factory}/estimate (public, 30/min)
+- POST organization/pricing/preview (pricing.view)
+- GET  organization/orders/{order}/calculation (orders.view)
+- POST organization/orders/{order}/calculation/preview (orders.view)
+- GET  customer/orders/{order}/calculation (own orders)
+- plus ?at= on GET organization/services/{service}/prices; credit_amount on
+  order summaries
+
+TESTS:
+Passed: 417
+Failed: 0
+Assertions: 7187
+(70 new; mutation 27/27.)
+
+VERIFIED LIVE (nginx, dev DB): public estimate 123,200 (7.35 m² × 12,000 +
+20,000 + 15,000); minimum 100,000 top-up 25,000 → 115,000; staff 10 %
+preview 122,000 discount (delivery untouched); discount 1 UZS over →
+422; client unit_price/total → 422; price 12,000 → 15,000: new estimate
+110,250, as-of lookup 12,000; demo order 1: estimate 179,000 / final
+189,980 / +10,980 / paid; customer view identical; cross-tenant 404;
+suspended factory estimate 404 / preview 403; audit entries present.
+7/7 healthy, /up 200, infra:check 5/5.
+
+KNOWN ISSUES:
+- Larastan/PHPStan still blocked here (run in CI).
+- Refunds (to settle a credit) are recorded in Phase 10; until then a
+  credit is shown, not paid out.
+- Order-level discount setting has no endpoint yet (order workflow, Phase 7).
+
+NEXT PHASE:
+PHASE 7 — ORDER MANAGEMENT
+```
+
+## Decisions required (raised in Phase 6)
+
+- **Minimum order rule** (E1): implemented as a top-up of cleaning + extras
+  − discount, delivery excluded, snapshotted per order. Confirm, or choose
+  "refuse orders below the minimum" instead.
+- **Fixed discount above the eligible base** (E3): now refused when set;
+  capped only if the base later shrinks. Confirm.
+- **Public estimate without login** (E5): prices are already public; confirm
+  estimates may stay public (rate-limited).
+- **Overpayment** (E2): shown as customer credit; settled by refund (Phase
+  10). Confirm credit is never auto-applied to another order.
+
 
 ## Phase 5 Checkpoint
 
