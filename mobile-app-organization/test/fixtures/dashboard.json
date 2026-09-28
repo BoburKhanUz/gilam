@@ -4,12 +4,18 @@
   "data": {
     "dashboard": {
       "period": {
-        "from": "2026-09-27",
-        "to": "2026-09-27",
-        "timezone": "Asia/Tashkent"
+        "type": "today",
+        "from": "2026-09-28",
+        "to": "2026-09-28",
+        "timezone": "Asia/Tashkent",
+        "previous": {
+          "from": "2026-09-27",
+          "to": "2026-09-27"
+        },
+        "next": null
       },
       "pipeline": {
-        "new": 1,
+        "new": 2,
         "accepted": 0,
         "awaiting_measurement": 1,
         "in_process": 1,
@@ -17,23 +23,54 @@
         "delivering": 0
       },
       "orders": {
-        "created": 8,
-        "completed": 2,
-        "cancelled": 1,
-        "rejected": 1
+        "created": 0,
+        "completed": 0,
+        "cancelled": 0,
+        "rejected": 0
       },
-      "billed_order_value": 320020,
-      "average_order_value": 160010,
-      "area_washed_sqm": "20.8350",
-      "cash_collected": 554020,
+      "billed_order_value": 0,
+      "average_order_value": null,
+      "area_washed_sqm": "0.0000",
+      "cash_collected": 0,
       "refunds": 0,
-      "net_cash": 554020,
-      "expenses": 3950000,
-      "operating_result": -3395980,
+      "net_cash": 0,
+      "expenses": 0,
+      "operating_result": 0,
       "receivables": {
-        "outstanding": 326040,
-        "orders_with_balance": 3
-      }
+        "outstanding": 202341541,
+        "orders_with_balance": 4
+      },
+      "credits": {
+        "outstanding": 8280,
+        "orders_with_credit": 1
+      },
+      "by_method": [
+        {
+          "method": "cash",
+          "collected": 0,
+          "refunds": 0,
+          "net": 0
+        },
+        {
+          "method": "card",
+          "collected": 0,
+          "refunds": 0,
+          "net": 0
+        },
+        {
+          "method": "bank_transfer",
+          "collected": 0,
+          "refunds": 0,
+          "net": 0
+        },
+        {
+          "method": "online",
+          "collected": 0,
+          "refunds": 0,
+          "net": 0
+        }
+      ],
+      "expenses_by_category": []
     }
   }
 }

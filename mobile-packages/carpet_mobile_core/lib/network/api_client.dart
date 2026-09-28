@@ -93,6 +93,25 @@ class ApiClient {
     ),
   );
 
+  /// A multipart form: plain [fields] plus an optional file (e.g. an
+  /// expense with its receipt in one request).
+  Future<Map<String, dynamic>> postForm(
+    String path, {
+    required Map<String, Object?> fields,
+    String? fileField,
+    Uint8List? bytes,
+    String? filename,
+  }) => _send(
+    () => _dio.post<dynamic>(
+      path,
+      data: FormData.fromMap({
+        for (final f in fields.entries)
+          if (f.value != null) f.key: '${f.value}',
+        if (fileField != null && bytes != null) fileField: MultipartFile.fromBytes(bytes, filename: filename),
+      }),
+    ),
+  );
+
   Options _options(bool anonymous) => Options(extra: {'anonymous': anonymous});
 
   static Map<String, dynamic>? _clean(Map<String, dynamic>? query) =>

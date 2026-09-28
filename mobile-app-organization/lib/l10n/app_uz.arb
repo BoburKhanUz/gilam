@@ -275,7 +275,7 @@
   "paid": "Toʻlangan",
   "remaining": "Qoldiq",
   "credit": "Ortiqcha toʻlov",
-  "creditHint": "Ortiqcha toʻlov shu buyurtmada qoladi; boshqa buyurtmaga avtomatik oʻtkazilmaydi.",
+  "creditHint": "Ortiqcha toʻlovni «Qaytarish» orqali mijozga qaytaring; u boshqa buyurtmaga avtomatik oʻtkazilmaydi.",
   "payments": "Toʻlovlar",
   "details": "Tafsilotlar",
   "pickupAddress": "Olib ketish manzili",
@@ -531,5 +531,158 @@
   "permGroupReports": "Hisobotlar",
   "permGroupServices": "Xizmatlar",
   "permGroupSettings": "Sozlamalar",
-  "permGroupSubscription": "Obuna"
+  "permGroupSubscription": "Obuna",
+  "periodWeek": "Hafta",
+  "periodMonth": "Oy",
+  "periodQuarter": "Chorak",
+  "periodYear": "Yil",
+  "periodCustom": "Boshqa",
+  "previousPeriod": "Oldingi davr",
+  "nextPeriod": "Keyingi davr",
+  "quarterLabel": "{quarter}-chorak, {year}",
+  "@quarterLabel": {
+    "placeholders": {
+      "quarter": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "byPaymentMethod": "Toʻlov usullari boʻyicha",
+  "collectedAndRefunded": "Qabul: {collected} · Qaytarildi: {refunded}",
+  "@collectedAndRefunded": {
+    "placeholders": {
+      "collected": {
+        "type": "String"
+      },
+      "refunded": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesByCategory": "Xarajatlar turlari boʻyicha",
+  "noExpensesInPeriod": "Bu davrda xarajat yoʻq",
+  "entriesCount": "{count} ta yozuv",
+  "@entriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pointInTime": "hozirgi holat",
+  "creditsToRefund": "Qaytarilishi kerak",
+  "showOrders": "Buyurtmalarni koʻrish",
+  "categoryElectricity": "Elektr energiyasi",
+  "categoryWater": "Suv",
+  "categoryGas": "Gaz",
+  "categoryRent": "Ijara",
+  "categorySalary": "Ish haqi",
+  "categoryDetergent": "Yuvish vositalari",
+  "categoryTransport": "Transport",
+  "categoryEquipmentRepair": "Uskuna taʼmiri",
+  "categoryAdvertising": "Reklama",
+  "categoryOther": "Boshqa",
+  "refund": "Qaytarish",
+  "refundableAmount": "Qaytarish mumkin: {amount}",
+  "@refundableAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "refundAmountHint": "Mijozga qaytariladigan summa. Ortiqcha toʻlovdan oshmasligi kerak.",
+  "refundMethod": "Qaytarish usuli",
+  "notes": "Izoh",
+  "refundConfirmTitle": "Pulni qaytarasizmi?",
+  "refundConfirmMessage": "Mijozga {amount} ({method}) qaytariladi. Bu yozuv oʻchirilmaydi.",
+  "@refundConfirmMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "refundRecorded": "Qaytarish qayd etildi",
+  "errorNoCredit": "Bu buyurtmada qaytariladigan ortiqcha toʻlov yoʻq.",
+  "errorRefundExceedsCredit": "Summa ortiqcha toʻlovdan katta.",
+  "addExpense": "Xarajat qoʻshish",
+  "editExpense": "Xarajatni tahrirlash",
+  "expense": "Xarajat",
+  "allCategories": "Barcha turlar",
+  "expensesTotal": "Jami xarajatlar",
+  "expensesEmpty": "Bu davrda xarajatlar yoʻq",
+  "receipt": "Chek",
+  "noReceipt": "Chek biriktirilmagan",
+  "receiptUnavailable": "Chekni yuklab boʻlmadi",
+  "addReceipt": "Chek biriktirish",
+  "replaceReceipt": "Chekni almashtirish",
+  "removeReceipt": "Chekni olib tashlash",
+  "receiptHint": "Rasm (JPG, PNG, WEBP), 5 MB gacha",
+  "receiptSaved": "Chek saqlandi",
+  "receiptRemoved": "Chek olib tashlandi",
+  "takePhoto": "Suratga olish",
+  "chooseFromGallery": "Galereyadan tanlash",
+  "category": "Turi",
+  "chooseCategory": "Xarajat turini tanlang",
+  "expenseDate": "Sana",
+  "expenseRecorded": "Xarajat qoʻshildi",
+  "expenseDeleted": "Xarajat oʻchirildi",
+  "deleteExpenseTitle": "Xarajatni oʻchirasizmi?",
+  "deleteExpenseMessage": "Xarajat hisobotlardan chiqariladi, lekin tarixda saqlanadi.",
+  "recordedBy": "Kiritdi",
+  "editedBy": "Tahrirladi",
+  "analytics": "Tahlil",
+  "trend": "Dinamika",
+  "noMoneyInPeriod": "Bu davrda tushum va xarajat yoʻq",
+  "servicesAnalytics": "Xizmatlar",
+  "customersAnalytics": "Mijozlar",
+  "noCompletedOrders": "Bu davrda yakunlangan buyurtmalar yoʻq",
+  "itemsCount": "{count} ta pozitsiya",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "piecesCount": "{quantity} dona",
+  "@piecesCount": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "timesCount": "{quantity} marta",
+  "@timesCount": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "percent": "{value} %",
+  "@percent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "servicesTotal": "Xizmatlar jami",
+  "orderAdjustments": "Buyurtma tuzatishlari",
+  "orderAdjustmentsHint": "Minimal buyurtma qoʻshimchasi − chegirmalar",
+  "activeCustomers": "Faol mijozlar",
+  "activeCustomersHint": "Shu davrda buyurtma berganlar",
+  "newCustomers": "Yangi mijozlar",
+  "returningCustomers": "Qaytgan mijozlar",
+  "customersWithBalance": "Qarzdor mijozlar",
+  "topCustomers": "Eng yirik mijozlar"
 }

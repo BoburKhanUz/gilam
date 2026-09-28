@@ -32,6 +32,8 @@ class MoreScreen extends ConsumerWidget {
       if (org.can(Perm.servicesView)) item(Icons.inventory_2_outlined, l.servicesAndPrices, Routes.services),
       if (org.can(Perm.employeesView)) item(Icons.badge_outlined, l.employees, Routes.employees),
       if (org.can(Perm.reportsView)) item(Icons.insights_outlined, l.report, Routes.report),
+      if (org.can(Perm.analyticsView)) item(Icons.bar_chart_rounded, l.analytics, Routes.analytics),
+      if (org.can(Perm.expensesView)) item(Icons.receipt_long_outlined, l.expenses, Routes.expenses),
     ];
     final factory = [
       if (org.can(Perm.factoryView)) item(Icons.factory_outlined, l.factoryProfile, Routes.factory),

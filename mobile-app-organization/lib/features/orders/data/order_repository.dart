@@ -4,6 +4,7 @@ import 'package:carpet_mobile_core/storage/local_store.dart';
 import 'package:carpet_mobile_core/storage/read_through.dart';
 
 import '../../../shared/models/enums.dart';
+import '../../../shared/models/report_period.dart';
 import 'order_models.dart';
 
 /// Server-side filters of `GET organization/orders` (docs/api/v1/orders.md).
@@ -198,11 +199,32 @@ class OrderRepository {
         as Map<String, dynamic>,
   );
 
-  /// The payments journal (`payments.view`, Phase 9 G6).
-  Future<ApiPage<PaymentRecord>> journal({String? from, String? to, PaymentMethod? method, int page = 1}) =>
-      _api.getPage(
-        'organization/payments',
-        PaymentRecord.fromJson,
-        query: {'from': from, 'to': to, 'method': method?.wire, 'page': page, 'per_page': pageSize},
-      );
+  /// The payments journal (`payments.view`, Phase 9 G6); [period] null = all
+  /// time, otherwise resolved by the server (Phase 10).
+  Future<ApiPage<PaymentRecord>> journal({PeriodQuery? period, PaymentMethod? method, int page = 1}) => _api.getPage(
+    'organization/payments',
+    PaymentRecord.fromJson,
+    query: {...?period?.toQuery(), 'method': method?.wire, 'page': page, 'per_page': pageSize},
+  );
+
+  /// Pays back part or all of the order's credit (`payments.create`,
+  /// Phase 10). The server caps it at the current credit and refuses with
+  /// `no_credit` / `refund_exceeds_credit`.
+  Future<OrderDetail> refund(
+    int id, {
+    required int amount,
+    required PaymentMethod method,
+    String? reference,
+    String? notes,
+  }) async => _detail(
+    await _api.post(
+      'organization/orders/$id/refunds',
+      body: {
+        'amount': amount,
+        'method': method.wire,
+        if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      },
+    ),
+  );
 }

@@ -66,6 +66,40 @@ enum PaymentMethod {
   static PaymentMethod of(Object? value) => values.firstWhere((m) => m.wire == value, orElse: () => unknown);
 }
 
+/// Fixed expense categories (BUSINESS_RULES §14).
+enum ExpenseCategory {
+  electricity('electricity'),
+  water('water'),
+  gas('gas'),
+  rent('rent'),
+  salary('salary'),
+  detergent('detergent'),
+  transport('transport'),
+  equipmentRepair('equipment_repair'),
+  advertising('advertising'),
+  other('other'),
+  unknown('');
+
+  const ExpenseCategory(this.wire);
+
+  final String wire;
+
+  static const selectable = [
+    electricity,
+    water,
+    gas,
+    rent,
+    salary,
+    detergent,
+    transport,
+    equipmentRepair,
+    advertising,
+    other,
+  ];
+
+  static ExpenseCategory of(Object? value) => values.firstWhere((c) => c.wire == value, orElse: () => unknown);
+}
+
 /// Work-queue categories of `GET organization/orders/summary` (Phase 9, G2).
 enum Attention {
   needsAcceptance('needs_acceptance'),

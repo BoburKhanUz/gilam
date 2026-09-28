@@ -1,5 +1,8 @@
 import 'package:carpet_mobile_core/models/json.dart';
 
+import '../../../shared/models/enums.dart';
+import '../../../shared/models/report_period.dart';
+
 /// `Factory` (organization/profile).
 class FactoryProfile {
   const FactoryProfile({
@@ -96,11 +99,17 @@ class WorkingDay {
   };
 }
 
-/// `Dashboard` (reports.view): every figure is the server's (FACTORY_MANAGEMENT.md §6).
+/// A method's completed money in the period (the server's sums).
+typedef MethodTotals = ({PaymentMethod method, int collected, int refunds, int net});
+
+/// A category's non-deleted expenses in the period.
+typedef CategoryTotal = ({ExpenseCategory category, int amount, int count});
+
+/// `Dashboard` (reports.view): every figure is the server's
+/// (FACTORY_MANAGEMENT.md §6, FINANCE_ANALYTICS.md §9).
 class Dashboard {
   const Dashboard({
-    required this.from,
-    required this.to,
+    required this.period,
     required this.ordersCreated,
     required this.ordersCompleted,
     required this.ordersCancelled,
@@ -113,15 +122,20 @@ class Dashboard {
     required this.operatingResult,
     required this.outstanding,
     required this.ordersWithBalance,
+    this.creditsOutstanding = 0,
+    this.ordersWithCredit = 0,
+    this.byMethod = const [],
+    this.expensesByCategory = const [],
   });
 
-  final String from;
-  final String to;
+  final ReportPeriod period;
   final int ordersCreated;
   final int ordersCompleted;
   final int ordersCancelled;
   final int billedOrderValue;
-  final int averageOrderValue;
+
+  /// Null when nothing was completed in the period.
+  final int? averageOrderValue;
   final int cashCollected;
   final int refunds;
   final int netCash;
@@ -129,20 +143,26 @@ class Dashboard {
   final int operatingResult;
   final int outstanding;
   final int ordersWithBalance;
+  final int creditsOutstanding;
+  final int ordersWithCredit;
+  final List<MethodTotals> byMethod;
+  final List<CategoryTotal> expensesByCategory;
+
+  String get from => period.from;
+  String get to => period.to;
 
   factory Dashboard.fromJson(Map<String, dynamic> json) {
-    final period = Json.map(json['period']);
     final orders = Json.map(json['orders']);
     final receivables = Json.map(json['receivables']);
+    final credits = Json.mapOrNull(json['credits']) ?? const {};
 
     return Dashboard(
-      from: period['from'] as String,
-      to: period['to'] as String,
+      period: ReportPeriod.fromJson(Json.map(json['period'])),
       ordersCreated: Json.integer(orders['created']),
       ordersCompleted: Json.integer(orders['completed']),
       ordersCancelled: Json.integer(orders['cancelled']),
       billedOrderValue: Json.integer(json['billed_order_value']),
-      averageOrderValue: Json.integerOrNull(json['average_order_value']) ?? 0,
+      averageOrderValue: Json.integerOrNull(json['average_order_value']),
       cashCollected: Json.integer(json['cash_collected']),
       refunds: Json.integer(json['refunds']),
       netCash: Json.integer(json['net_cash']),
@@ -150,6 +170,27 @@ class Dashboard {
       operatingResult: Json.integer(json['operating_result']),
       outstanding: Json.integer(receivables['outstanding']),
       ordersWithBalance: Json.integer(receivables['orders_with_balance']),
+      creditsOutstanding: Json.integerOrNull(credits['outstanding']) ?? 0,
+      ordersWithCredit: Json.integerOrNull(credits['orders_with_credit']) ?? 0,
+      byMethod: [
+        for (final m in json['by_method'] as List<dynamic>? ?? const [])
+          (
+            method: PaymentMethod.of((m as Map)['method']),
+            collected: Json.integer(m['collected']),
+            refunds: Json.integer(m['refunds']),
+            net: Json.integer(m['net']),
+          ),
+      ],
+      expensesByCategory: parseCategoryTotals(json['expenses_by_category']),
     );
   }
 }
+
+List<CategoryTotal> parseCategoryTotals(Object? json) => [
+  for (final c in json as List<dynamic>? ?? const [])
+    (
+      category: ExpenseCategory.of((c as Map)['category']),
+      amount: Json.integer(c['amount']),
+      count: Json.integer(c['count']),
+    ),
+];

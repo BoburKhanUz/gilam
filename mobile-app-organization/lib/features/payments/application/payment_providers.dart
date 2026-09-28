@@ -1,36 +1,22 @@
 import 'package:carpet_mobile_core/models/paged.dart';
 import 'package:carpet_mobile_core/network/api_page.dart';
 import 'package:carpet_mobile_core/storage/read_through.dart';
-import 'package:carpet_mobile_core/utils/tashkent_time.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../shared/models/enums.dart';
+import '../../../shared/models/report_period.dart';
 import '../../orders/application/order_providers.dart';
 import '../../orders/data/order_models.dart';
 
-/// Journal periods in business-timezone days (the server filters on `paid_at`).
-enum JournalPeriod { today, week, month, all }
-
+/// The journal's filter: a server-resolved period (null = all time) and a
+/// method. The server filters on `paid_at` in Asia/Tashkent.
 class JournalFilter {
-  const JournalFilter({this.period = JournalPeriod.today, this.method});
+  const JournalFilter({this.period = const PeriodQuery.today(), this.method});
 
-  final JournalPeriod period;
+  final PeriodQuery? period;
   final PaymentMethod? method;
 
-  /// `from` / `to` as Tashkent dates, both or neither.
-  ({String? from, String? to}) range(DateTime now) {
-    if (period == JournalPeriod.all) return (from: null, to: null);
-    final today = TashkentTime.of(now);
-    final days = switch (period) {
-      JournalPeriod.week => 6,
-      JournalPeriod.month => 29,
-      _ => 0,
-    };
-    final format = DateFormat('yyyy-MM-dd');
-
-    return (from: format.format(today.subtract(Duration(days: days))), to: format.format(today));
-  }
+  JournalFilter withPeriod(PeriodQuery? period) => JournalFilter(period: period, method: method);
 
   @override
   bool operator ==(Object other) => other is JournalFilter && other.period == period && other.method == method;
@@ -48,6 +34,9 @@ class JournalController extends AsyncNotifier<Paged<PaymentRecord>> with PagedLo
   final JournalFilter filter;
   JournalTotals totals = (payments: 0, refunds: 0, net: 0, count: 0);
 
+  /// The server's resolved period (null = all time).
+  ReportPeriod? period;
+
   @override
   Future<Paged<PaymentRecord>> build() async {
     final page = await fetchPage(1);
@@ -58,16 +47,15 @@ class JournalController extends AsyncNotifier<Paged<PaymentRecord>> with PagedLo
       net: (t['net'] as num?)?.toInt() ?? 0,
       count: (t['count'] as num?)?.toInt() ?? 0,
     );
+    final p = page.extra['period'];
+    period = p is Map<String, dynamic> ? ReportPeriod.fromJson(p) : null;
 
     return Paged.first(Loaded(page));
   }
 
   @override
-  Future<ApiPage<PaymentRecord>> fetchPage(int page) {
-    final range = filter.range(DateTime.now());
-
-    return ref.read(orderRepositoryProvider).journal(from: range.from, to: range.to, method: filter.method, page: page);
-  }
+  Future<ApiPage<PaymentRecord>> fetchPage(int page) =>
+      ref.read(orderRepositoryProvider).journal(period: filter.period, method: filter.method, page: page);
 }
 
 final journalProvider = AsyncNotifierProvider.autoDispose

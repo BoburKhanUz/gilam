@@ -1,0 +1,113 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 4,
+        "category": "rent",
+        "amount": 3000000,
+        "spent_on": "2026-09-27",
+        "description": null,
+        "has_receipt": false,
+        "created_by": {
+          "id": 3,
+          "name": "Demo Owner"
+        },
+        "updated_by": null,
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 3,
+        "category": "detergent",
+        "amount": 320000,
+        "spent_on": "2026-09-27",
+        "description": null,
+        "has_receipt": false,
+        "created_by": {
+          "id": 3,
+          "name": "Demo Owner"
+        },
+        "updated_by": null,
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 2,
+        "category": "water",
+        "amount": 180000,
+        "spent_on": "2026-09-27",
+        "description": null,
+        "has_receipt": false,
+        "created_by": {
+          "id": 3,
+          "name": "Demo Owner"
+        },
+        "updated_by": null,
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      },
+      {
+        "id": 1,
+        "category": "electricity",
+        "amount": 450000,
+        "spent_on": "2026-09-27",
+        "description": null,
+        "has_receipt": false,
+        "created_by": {
+          "id": 3,
+          "name": "Demo Owner"
+        },
+        "updated_by": null,
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "updated_at": "2026-09-27T06:31:09+00:00"
+      }
+    ],
+    "totals": {
+      "amount": 3950000,
+      "count": 4,
+      "by_category": [
+        {
+          "category": "rent",
+          "amount": 3000000,
+          "count": 1
+        },
+        {
+          "category": "electricity",
+          "amount": 450000,
+          "count": 1
+        },
+        {
+          "category": "detergent",
+          "amount": 320000,
+          "count": 1
+        },
+        {
+          "category": "water",
+          "amount": 180000,
+          "count": 1
+        }
+      ]
+    },
+    "period": {
+      "type": "year",
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "timezone": "Asia/Tashkent",
+      "previous": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "next": null
+    }
+  },
+  "meta": {
+    "pagination": {
+      "current_page": 1,
+      "per_page": 20,
+      "total": 4,
+      "last_page": 1
+    }
+  }
+}

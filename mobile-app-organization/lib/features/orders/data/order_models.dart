@@ -258,6 +258,7 @@ class StaffActions {
     this.updateDetails = false,
     this.discount = false,
     this.recordPayment = false,
+    this.refundMax,
   });
 
   static const none = StaffActions();
@@ -275,8 +276,22 @@ class StaffActions {
   final bool discount;
   final bool recordPayment;
 
+  /// The most that may be refunded now (the order's credit), when the
+  /// member may refund at all — the server's figure (Phase 10).
+  final int? refundMax;
+
+  bool get refund => refundMax != null;
+
   bool get any =>
-      accept || reject || cancel || advanceTo.isNotEmpty || confirmFinal || measure || finalize || recordPayment;
+      accept ||
+      reject ||
+      cancel ||
+      advanceTo.isNotEmpty ||
+      confirmFinal ||
+      measure ||
+      finalize ||
+      recordPayment ||
+      refund;
 
   factory StaffActions.fromJson(Object? json) {
     if (json == null) return none;
@@ -298,6 +313,7 @@ class StaffActions {
       updateDetails: Json.boolean(m['update_details']),
       discount: Json.boolean(m['discount']),
       recordPayment: Json.boolean(m['record_payment']),
+      refundMax: Json.integerOrNull(Json.mapOrNull(m['refund'])?['max_amount']),
     );
   }
 }

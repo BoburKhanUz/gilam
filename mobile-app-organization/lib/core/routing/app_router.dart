@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/activity/presentation/activity_screen.dart';
+import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/auth/application/session_controller.dart';
 import '../../features/auth/data/auth_models.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -16,6 +17,9 @@ import '../../features/customers/presentation/customers_screen.dart';
 import '../../features/employees/presentation/employee_detail_screen.dart';
 import '../../features/employees/presentation/employee_form_screen.dart';
 import '../../features/employees/presentation/employees_screen.dart';
+import '../../features/expenses/presentation/expense_detail_screen.dart';
+import '../../features/expenses/presentation/expense_form_screen.dart';
+import '../../features/expenses/presentation/expenses_screen.dart';
 import '../../features/factory/presentation/factory_profile_screen.dart';
 import '../../features/factory/presentation/report_screen.dart';
 import '../../features/factory/presentation/settings_screen.dart';
@@ -50,6 +54,9 @@ abstract final class Routes {
   static const settings = '/more/settings';
   static const workingHours = '/more/hours';
   static const report = '/more/report';
+  static const analytics = '/more/analytics';
+  static const expenses = '/more/expenses';
+  static const newExpense = '/expense-new';
   static const activity = '/more/activity';
   static const language = '/more/language';
   static const password = '/more/password';
@@ -61,6 +68,8 @@ abstract final class Routes {
   static String service(int id) => '/more/services/$id';
   static String editService(int id) => '/service-edit/$id';
   static String employee(int id) => '/more/employees/$id';
+  static String expense(int id) => '/more/expenses/$id';
+  static String editExpense(int id) => '/expense-edit/$id';
 }
 
 /// The permission a location needs (a UI guard; the API enforces it again).
@@ -79,6 +88,10 @@ List<String> permissionsFor(String location) => switch (location) {
   _ when location.startsWith(Routes.factory) => [Perm.factoryView],
   _ when location.startsWith(Routes.settings) || location.startsWith(Routes.workingHours) => [Perm.settingsView],
   _ when location.startsWith(Routes.report) => [Perm.reportsView],
+  _ when location.startsWith(Routes.analytics) => [Perm.analyticsView],
+  _ when location.startsWith(Routes.expenses) => [Perm.expensesView],
+  _ when location.startsWith(Routes.newExpense) => [Perm.expensesCreate],
+  _ when location.startsWith('/expense-edit') => [Perm.expensesUpdate, Perm.expensesView],
   _ when location.startsWith(Routes.activity) => [Perm.ordersView],
   _ => const [],
 };
@@ -124,6 +137,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ServiceFormScreen(serviceId: idOf(s)),
       ),
       GoRoute(path: Routes.newEmployee, builder: (_, _) => const EmployeeFormScreen()),
+      GoRoute(path: Routes.newExpense, builder: (_, _) => const ExpenseFormScreen()),
+      GoRoute(
+        path: '/expense-edit/:id',
+        builder: (_, s) => ExpenseFormScreen(expenseId: idOf(s)),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(shell: shell),
         branches: [
@@ -191,6 +209,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
                   GoRoute(path: 'hours', builder: (_, _) => const WorkingHoursScreen()),
                   GoRoute(path: 'report', builder: (_, _) => const ReportScreen()),
+                  GoRoute(path: 'analytics', builder: (_, _) => const AnalyticsScreen()),
+                  GoRoute(
+                    path: 'expenses',
+                    builder: (_, _) => const ExpensesScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, s) => ExpenseDetailScreen(expenseId: idOf(s)),
+                      ),
+                    ],
+                  ),
                   GoRoute(path: 'activity', builder: (_, _) => const ActivityScreen()),
                   GoRoute(path: 'language', builder: (_, _) => const LanguageScreen()),
                   GoRoute(path: 'password', builder: (_, _) => const ChangePasswordScreen()),

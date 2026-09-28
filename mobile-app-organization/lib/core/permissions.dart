@@ -22,6 +22,11 @@ abstract final class Perm {
   static const servicesView = 'services.view';
   static const servicesManage = 'services.manage';
   static const reportsView = 'reports.view';
+  static const analyticsView = 'analytics.view';
+  static const expensesView = 'expenses.view';
+  static const expensesCreate = 'expenses.create';
+  static const expensesUpdate = 'expenses.update';
+  static const expensesDelete = 'expenses.delete';
   static const settingsView = 'settings.view';
   static const settingsManage = 'settings.manage';
 }

@@ -1,5 +1,6 @@
 import 'package:carpet_mobile_core/network/api_client.dart';
 
+import '../../../shared/models/report_period.dart';
 import 'factory_models.dart';
 
 /// `organization/profile`, `settings`, `settings/working-hours`, `dashboard`.
@@ -38,8 +39,8 @@ class FactoryRepository {
       WorkingDay.fromJson(d as Map<String, dynamic>),
   ];
 
-  /// Business-timezone dates (`YYYY-MM-DD`), both or neither; default today.
-  Future<Dashboard> dashboard({String? from, String? to}) async => Dashboard.fromJson(
-    (await _api.get('organization/dashboard', query: {'from': from, 'to': to}))['dashboard'] as Map<String, dynamic>,
+  /// The server resolves the period (Asia/Tashkent) and echoes it.
+  Future<Dashboard> dashboard(PeriodQuery period) async => Dashboard.fromJson(
+    (await _api.get('organization/dashboard', query: period.toQuery()))['dashboard'] as Map<String, dynamic>,
   );
 }

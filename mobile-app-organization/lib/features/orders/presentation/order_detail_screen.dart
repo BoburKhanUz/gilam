@@ -85,6 +85,29 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     );
   }
 
+  Future<void> _refund(OrderDetail order) async {
+    final max = order.actions.refundMax;
+    if (max == null) return;
+    final input = await showRefundSheet(context, max: max);
+    if (input == null || !mounted) return;
+    final l = context.l10n;
+    await _confirm(
+      l.refundConfirmTitle,
+      l.refundConfirmMessage(context.money(input.amount), context.methodLabel(input.method)),
+      l.refund,
+      () => _run(
+        (r) => r.refund(
+          widget.orderId,
+          amount: input.amount,
+          method: input.method,
+          reference: input.reference,
+          notes: input.notes,
+        ),
+        l.refundRecorded,
+      ),
+    );
+  }
+
   Future<void> _discount(OrderDetail order) async {
     final input = await showDiscountSheet(context, type: order.discountType, value: order.discountValue);
     if (input == null || !mounted) return;
@@ -361,6 +384,13 @@ class _Actions extends StatelessWidget {
           onPressed: busy ? null : () => state._pay(order),
           icon: const Icon(Icons.payments_outlined),
           label: Text(l.recordPayment),
+        ),
+      if (a.refund)
+        FilledButton.tonalIcon(
+          key: const Key('action-refund'),
+          onPressed: busy ? null : () => state._refund(order),
+          icon: const Icon(Icons.undo_rounded),
+          label: Text(l.refund),
         ),
       if (a.reject)
         OutlinedButton.icon(

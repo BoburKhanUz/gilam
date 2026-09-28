@@ -23,7 +23,7 @@ class FakeResponse {
   factory FakeResponse.page(List<Map<String, dynamic>> items) => FakeResponse(200, {
     'success': true,
     'message': 'OK',
-    'data': {'items': items},
+    'data': <String, dynamic>{'items': items},
     'meta': {
       'pagination': {'current_page': 1, 'per_page': 20, 'total': items.length, 'last_page': 1},
     },
@@ -121,8 +121,24 @@ class FakeBackend implements HttpClientAdapter {
     b.json('GET organization/profile', fixture('profile'));
     b.json('GET organization/settings', fixture('settings'));
     b.json('GET organization/settings/working-hours', fixture('working_hours'));
-    b.json('GET organization/dashboard', fixture('dashboard'));
-    b.json('GET organization/payments', fixture('journal'));
+    b.on(
+      'GET organization/dashboard',
+      (r) => FakeResponse(200, fixture(r.queryParameters['period'] == 'month' ? 'dashboard_month' : 'dashboard')),
+    );
+    b.on(
+      'GET organization/payments',
+      (r) => FakeResponse(200, fixture(r.queryParameters['period'] == 'month' ? 'journal_month' : 'journal')),
+    );
+    // Phase 10 — finance & analytics (captured like the rest).
+    b.json('GET organization/expenses', fixture('expenses_page'));
+    final expense = fixtureData('expense')['expense'] as Map<String, dynamic>;
+    b.json('GET organization/expenses/${expense['id']}', fixture('expense'));
+    b.json('GET organization/analytics/trend', fixture('analytics_trend'));
+    b.json('GET organization/analytics/services', fixture('analytics_services'));
+    b.json('GET organization/analytics/customers', fixture('analytics_customers'));
+    final credit = fixtureData('order_credit')['order'] as Map<String, dynamic>;
+    b.json('GET organization/orders/${credit['id']}', fixture('order_credit'));
+    b.json('GET organization/orders/${credit['id']}/payments', fixture('order_credit_payments'));
     b.json('GET organization/activity', fixture('activity_customers'));
     b.json('POST organization/pricing/preview', fixture('pricing_preview'));
     b.json('POST auth/logout', {'success': true, 'message': 'Logged out.', 'data': <String, dynamic>{}});

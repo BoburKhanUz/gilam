@@ -20,6 +20,8 @@ class ErrorMessage {
     if (error is! ApiException) return ErrorMessage(l.errorUnknown);
 
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
+    if (error.code == 'no_credit') return ErrorMessage(l.errorNoCredit);
+    if (error.code == 'refund_exceeds_credit') return ErrorMessage(l.errorRefundExceedsCredit, error.message);
 
     return switch (error.kind) {
       ApiErrorKind.network => ErrorMessage(l.errorNetwork),

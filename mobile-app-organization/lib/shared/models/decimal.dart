@@ -13,4 +13,13 @@ abstract final class Decimal {
 
     return text.replaceFirst('.', ',');
   }
+
+  /// The server's basis points as a percentage string: `6889` → `68,89`,
+  /// `50` → `0,5`, `10000` → `100`. String formatting only (no arithmetic).
+  static String basisPoints(int bp) {
+    final digits = bp.abs().toString().padLeft(3, '0');
+    final text = '${bp < 0 ? '-' : ''}${digits.substring(0, digits.length - 2)}.${digits.substring(digits.length - 2)}';
+
+    return display(text);
+  }
 }

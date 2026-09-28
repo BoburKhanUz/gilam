@@ -6,8 +6,10 @@ import '../../../core/permissions.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/enums.dart';
+import '../../../shared/models/report_period.dart';
 import '../../../shared/widgets/badges.dart';
 import '../../../shared/widgets/context_ext.dart';
+import '../../../shared/widgets/period_selector.dart';
 import '../../../shared/widgets/select_button.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/session_controller.dart';
@@ -54,18 +56,15 @@ class _Journal extends ConsumerStatefulWidget {
 
 class _JournalState extends ConsumerState<_Journal> {
   var _filter = const JournalFilter();
+  ReportPeriod? _shown;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final journal = ref.watch(journalProvider(_filter));
-    final totals = ref.read(journalProvider(_filter).notifier).totals;
-    String periodLabel(JournalPeriod p) => switch (p) {
-      JournalPeriod.today => l.today,
-      JournalPeriod.week => l.last7Days,
-      JournalPeriod.month => l.last30Days,
-      JournalPeriod.all => l.allTime,
-    };
+    final notifier = ref.read(journalProvider(_filter).notifier);
+    final totals = notifier.totals;
+    if (journal.hasValue) _shown = notifier.period;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -75,21 +74,12 @@ class _JournalState extends ConsumerState<_Journal> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: Gaps.xxl),
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.m, Gaps.l, 0),
-            child: Row(
-              children: [
-                for (final p in JournalPeriod.values) ...[
-                  SelectButton(
-                    label: periodLabel(p),
-                    selected: _filter.period == p,
-                    onPressed: () => setState(() => _filter = JournalFilter(period: p, method: _filter.method)),
-                  ),
-                  const SizedBox(width: Gaps.s),
-                ],
-              ],
-            ),
+          PeriodSelector(
+            query: _filter.period,
+            resolved: _filter.period == null ? null : _shown,
+            allTime: true,
+            onAllTime: () => setState(() => _filter = _filter.withPeriod(null)),
+            onChanged: (q) => setState(() => _filter = _filter.withPeriod(q)),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

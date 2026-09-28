@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "customers": {
+      "period": {
+        "type": "year",
+        "from": "2026-01-01",
+        "to": "2026-12-31",
+        "timezone": "Asia/Tashkent",
+        "previous": {
+          "from": "2025-01-01",
+          "to": "2025-12-31"
+        },
+        "next": null
+      },
+      "active": 3,
+      "new": 3,
+      "returning": 0,
+      "with_balance": 2,
+      "top_by_billed": [
+        {
+          "factory_customer_id": 1,
+          "name": "Demo Customer",
+          "phone": "+998900000021",
+          "orders": 2,
+          "billed": 320020
+        },
+        {
+          "factory_customer_id": 2,
+          "name": "Walk-in customer",
+          "phone": "+998901234567",
+          "orders": 1,
+          "billed": 74400
+        },
+        {
+          "factory_customer_id": 6,
+          "name": "Abdurahmonov Muhammadalixon Shavkatbek oʻgʻli (Chilonzor filiali, 3-korpus)",
+          "phone": "+998901119988",
+          "orders": 1,
+          "billed": 74400
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "dashboard": {
+      "period": {
+        "type": "month",
+        "from": "2026-09-01",
+        "to": "2026-09-30",
+        "timezone": "Asia/Tashkent",
+        "previous": {
+          "from": "2026-08-01",
+          "to": "2026-08-31"
+        },
+        "next": null
+      },
+      "pipeline": {
+        "new": 2,
+        "accepted": 0,
+        "awaiting_measurement": 1,
+        "in_process": 1,
+        "ready": 1,
+        "delivering": 0
+      },
+      "orders": {
+        "created": 11,
+        "completed": 4,
+        "cancelled": 1,
+        "rejected": 1
+      },
+      "billed_order_value": 468820,
+      "average_order_value": 117205,
+      "area_washed_sqm": "33.2350",
+      "cash_collected": 702820,
+      "refunds": 0,
+      "net_cash": 702820,
+      "expenses": 3950000,
+      "operating_result": -3247180,
+      "receivables": {
+        "outstanding": 202341541,
+        "orders_with_balance": 4
+      },
+      "credits": {
+        "outstanding": 8280,
+        "orders_with_credit": 1
+      },
+      "by_method": [
+        {
+          "method": "cash",
+          "collected": 170040,
+          "refunds": 0,
+          "net": 170040
+        },
+        {
+          "method": "card",
+          "collected": 532780,
+          "refunds": 0,
+          "net": 532780
+        },
+        {
+          "method": "bank_transfer",
+          "collected": 0,
+          "refunds": 0,
+          "net": 0
+        },
+        {
+          "method": "online",
+          "collected": 0,
+          "refunds": 0,
+          "net": 0
+        }
+      ],
+      "expenses_by_category": [
+        {
+          "category": "rent",
+          "amount": 3000000,
+          "count": 1
+        },
+        {
+          "category": "electricity",
+          "amount": 450000,
+          "count": 1
+        },
+        {
+          "category": "detergent",
+          "amount": 320000,
+          "count": 1
+        },
+        {
+          "category": "water",
+          "amount": 180000,
+          "count": 1
+        }
+      ]
+    }
+  }
+}

@@ -6,6 +6,7 @@ import 'package:carpet_organization/features/auth/data/auth_models.dart';
 import 'package:carpet_organization/features/orders/data/order_repository.dart';
 import 'package:carpet_organization/features/payments/application/payment_providers.dart';
 import 'package:carpet_organization/shared/models/decimal.dart';
+import 'package:carpet_organization/shared/models/report_period.dart';
 import 'package:carpet_organization/shared/models/enums.dart';
 import 'package:carpet_organization/shared/widgets/form_fields.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,12 +63,48 @@ void main() {
     expect(const OrderFilter(customerId: 1).isDefault, isFalse);
   });
 
-  test('journal periods are Tashkent days', () {
-    // 20:30 UTC on the 27th is already the 28th in Tashkent (UTC+5).
-    final now = DateTime.utc(2026, 9, 27, 20, 30);
-    expect(const JournalFilter().range(now), (from: '2026-09-28', to: '2026-09-28'));
-    expect(const JournalFilter(period: JournalPeriod.week).range(now), (from: '2026-09-22', to: '2026-09-28'));
-    expect(const JournalFilter(period: JournalPeriod.all).range(now), (from: null, to: null));
+  test('report periods are sent as the server resolves them — no client date arithmetic', () {
+    expect(const PeriodQuery.today().toQuery(), {'period': 'today', 'date': null});
+    expect(const PeriodQuery(PeriodType.month, date: '2026-08-01').toQuery(), {
+      'period': 'month',
+      'date': '2026-08-01',
+    });
+    expect(const PeriodQuery.custom('2026-09-01', '2026-09-10').toQuery(), {
+      'period': 'custom',
+      'from': '2026-09-01',
+      'to': '2026-09-10',
+    });
+    // ‹ › re-ask with the server's own previous / next ranges.
+    final period = ReportPeriod.fromJson({
+      'type': 'week',
+      'from': '2026-09-21',
+      'to': '2026-09-27',
+      'timezone': 'Asia/Tashkent',
+      'previous': {'from': '2026-09-14', 'to': '2026-09-20'},
+      'next': null,
+    });
+    expect(period.previousQuery, const PeriodQuery(PeriodType.week, date: '2026-09-14'));
+    expect(period.nextQuery, isNull);
+    final custom = ReportPeriod.fromJson({
+      'type': 'custom',
+      'from': '2026-09-01',
+      'to': '2026-09-10',
+      'previous': {'from': '2026-08-22', 'to': '2026-08-31'},
+      'next': {'from': '2026-09-11', 'to': '2026-09-20'},
+    });
+    expect(custom.previousQuery, const PeriodQuery.custom('2026-08-22', '2026-08-31'));
+    expect(custom.nextQuery, const PeriodQuery.custom('2026-09-11', '2026-09-20'));
+    expect(const JournalFilter().period, const PeriodQuery.today());
+    expect(const JournalFilter().withPeriod(null).period, isNull);
+  });
+
+  test('basis points display as a percentage string', () {
+    expect(Decimal.basisPoints(6889), '68,89');
+    expect(Decimal.basisPoints(10000), '100');
+    expect(Decimal.basisPoints(50), '0,5');
+    expect(Decimal.basisPoints(5), '0,05');
+    expect(Decimal.basisPoints(0), '0');
+    expect(Decimal.basisPoints(1230), '12,3');
   });
 
   test('server decimals display with a comma and no trailing zeros', () {

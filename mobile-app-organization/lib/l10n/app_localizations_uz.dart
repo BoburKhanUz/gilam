@@ -668,7 +668,8 @@ class AppLocalizationsUz extends AppLocalizations {
   String get credit => 'Ortiqcha toʻlov';
 
   @override
-  String get creditHint => 'Ortiqcha toʻlov shu buyurtmada qoladi; boshqa buyurtmaga avtomatik oʻtkazilmaydi.';
+  String get creditHint =>
+      'Ortiqcha toʻlovni «Qaytarish» orqali mijozga qaytaring; u boshqa buyurtmaga avtomatik oʻtkazilmaydi.';
 
   @override
   String get payments => 'Toʻlovlar';
@@ -1286,4 +1287,265 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get permGroupSubscription => 'Obuna';
+
+  @override
+  String get periodWeek => 'Hafta';
+
+  @override
+  String get periodMonth => 'Oy';
+
+  @override
+  String get periodQuarter => 'Chorak';
+
+  @override
+  String get periodYear => 'Yil';
+
+  @override
+  String get periodCustom => 'Boshqa';
+
+  @override
+  String get previousPeriod => 'Oldingi davr';
+
+  @override
+  String get nextPeriod => 'Keyingi davr';
+
+  @override
+  String quarterLabel(String quarter, String year) {
+    return '$quarter-chorak, $year';
+  }
+
+  @override
+  String get byPaymentMethod => 'Toʻlov usullari boʻyicha';
+
+  @override
+  String collectedAndRefunded(String collected, String refunded) {
+    return 'Qabul: $collected · Qaytarildi: $refunded';
+  }
+
+  @override
+  String get expensesByCategory => 'Xarajatlar turlari boʻyicha';
+
+  @override
+  String get noExpensesInPeriod => 'Bu davrda xarajat yoʻq';
+
+  @override
+  String entriesCount(int count) {
+    return '$count ta yozuv';
+  }
+
+  @override
+  String get pointInTime => 'hozirgi holat';
+
+  @override
+  String get creditsToRefund => 'Qaytarilishi kerak';
+
+  @override
+  String get showOrders => 'Buyurtmalarni koʻrish';
+
+  @override
+  String get categoryElectricity => 'Elektr energiyasi';
+
+  @override
+  String get categoryWater => 'Suv';
+
+  @override
+  String get categoryGas => 'Gaz';
+
+  @override
+  String get categoryRent => 'Ijara';
+
+  @override
+  String get categorySalary => 'Ish haqi';
+
+  @override
+  String get categoryDetergent => 'Yuvish vositalari';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryEquipmentRepair => 'Uskuna taʼmiri';
+
+  @override
+  String get categoryAdvertising => 'Reklama';
+
+  @override
+  String get categoryOther => 'Boshqa';
+
+  @override
+  String get refund => 'Qaytarish';
+
+  @override
+  String refundableAmount(String amount) {
+    return 'Qaytarish mumkin: $amount';
+  }
+
+  @override
+  String get refundAmountHint => 'Mijozga qaytariladigan summa. Ortiqcha toʻlovdan oshmasligi kerak.';
+
+  @override
+  String get refundMethod => 'Qaytarish usuli';
+
+  @override
+  String get notes => 'Izoh';
+
+  @override
+  String get refundConfirmTitle => 'Pulni qaytarasizmi?';
+
+  @override
+  String refundConfirmMessage(String amount, String method) {
+    return 'Mijozga $amount ($method) qaytariladi. Bu yozuv oʻchirilmaydi.';
+  }
+
+  @override
+  String get refundRecorded => 'Qaytarish qayd etildi';
+
+  @override
+  String get errorNoCredit => 'Bu buyurtmada qaytariladigan ortiqcha toʻlov yoʻq.';
+
+  @override
+  String get errorRefundExceedsCredit => 'Summa ortiqcha toʻlovdan katta.';
+
+  @override
+  String get addExpense => 'Xarajat qoʻshish';
+
+  @override
+  String get editExpense => 'Xarajatni tahrirlash';
+
+  @override
+  String get expense => 'Xarajat';
+
+  @override
+  String get allCategories => 'Barcha turlar';
+
+  @override
+  String get expensesTotal => 'Jami xarajatlar';
+
+  @override
+  String get expensesEmpty => 'Bu davrda xarajatlar yoʻq';
+
+  @override
+  String get receipt => 'Chek';
+
+  @override
+  String get noReceipt => 'Chek biriktirilmagan';
+
+  @override
+  String get receiptUnavailable => 'Chekni yuklab boʻlmadi';
+
+  @override
+  String get addReceipt => 'Chek biriktirish';
+
+  @override
+  String get replaceReceipt => 'Chekni almashtirish';
+
+  @override
+  String get removeReceipt => 'Chekni olib tashlash';
+
+  @override
+  String get receiptHint => 'Rasm (JPG, PNG, WEBP), 5 MB gacha';
+
+  @override
+  String get receiptSaved => 'Chek saqlandi';
+
+  @override
+  String get receiptRemoved => 'Chek olib tashlandi';
+
+  @override
+  String get takePhoto => 'Suratga olish';
+
+  @override
+  String get chooseFromGallery => 'Galereyadan tanlash';
+
+  @override
+  String get category => 'Turi';
+
+  @override
+  String get chooseCategory => 'Xarajat turini tanlang';
+
+  @override
+  String get expenseDate => 'Sana';
+
+  @override
+  String get expenseRecorded => 'Xarajat qoʻshildi';
+
+  @override
+  String get expenseDeleted => 'Xarajat oʻchirildi';
+
+  @override
+  String get deleteExpenseTitle => 'Xarajatni oʻchirasizmi?';
+
+  @override
+  String get deleteExpenseMessage => 'Xarajat hisobotlardan chiqariladi, lekin tarixda saqlanadi.';
+
+  @override
+  String get recordedBy => 'Kiritdi';
+
+  @override
+  String get editedBy => 'Tahrirladi';
+
+  @override
+  String get analytics => 'Tahlil';
+
+  @override
+  String get trend => 'Dinamika';
+
+  @override
+  String get noMoneyInPeriod => 'Bu davrda tushum va xarajat yoʻq';
+
+  @override
+  String get servicesAnalytics => 'Xizmatlar';
+
+  @override
+  String get customersAnalytics => 'Mijozlar';
+
+  @override
+  String get noCompletedOrders => 'Bu davrda yakunlangan buyurtmalar yoʻq';
+
+  @override
+  String itemsCount(int count) {
+    return '$count ta pozitsiya';
+  }
+
+  @override
+  String piecesCount(String quantity) {
+    return '$quantity dona';
+  }
+
+  @override
+  String timesCount(String quantity) {
+    return '$quantity marta';
+  }
+
+  @override
+  String percent(String value) {
+    return '$value %';
+  }
+
+  @override
+  String get servicesTotal => 'Xizmatlar jami';
+
+  @override
+  String get orderAdjustments => 'Buyurtma tuzatishlari';
+
+  @override
+  String get orderAdjustmentsHint => 'Minimal buyurtma qoʻshimchasi − chegirmalar';
+
+  @override
+  String get activeCustomers => 'Faol mijozlar';
+
+  @override
+  String get activeCustomersHint => 'Shu davrda buyurtma berganlar';
+
+  @override
+  String get newCustomers => 'Yangi mijozlar';
+
+  @override
+  String get returningCustomers => 'Qaytgan mijozlar';
+
+  @override
+  String get customersWithBalance => 'Qarzdor mijozlar';
+
+  @override
+  String get topCustomers => 'Eng yirik mijozlar';
 }

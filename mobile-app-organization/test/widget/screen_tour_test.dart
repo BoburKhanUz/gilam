@@ -12,6 +12,8 @@ void main() {
   final customerId = fixtureData('customer')['customer']['id'] as int;
   final serviceId = fixtureData('service')['service']['id'] as int;
   final employeeId = fixtureData('employee')['employee']['id'] as int;
+  final expenseId = fixtureData('expense')['expense']['id'] as int;
+  final creditOrderId = fixtureData('order_credit')['order']['id'] as int;
   final orderIds = [
     for (final s in ['pending', 'awaiting', 'washing', 'ready', 'completed', 'cancelled', 'rejected'])
       fixtureData('order_$s')['order']['id'] as int,
@@ -37,6 +39,12 @@ void main() {
     Routes.settings,
     Routes.workingHours,
     Routes.report,
+    Routes.analytics,
+    Routes.expenses,
+    Routes.expense(expenseId),
+    Routes.newExpense,
+    Routes.editExpense(expenseId),
+    Routes.order(creditOrderId),
     Routes.activity,
     Routes.language,
     Routes.password,

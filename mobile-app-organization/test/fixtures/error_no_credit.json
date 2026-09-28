@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "message": "This order has no credit to refund.",
+  "errors": {},
+  "code": "no_credit"
+}

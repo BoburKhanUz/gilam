@@ -1,0 +1,56 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "services": {
+      "period": {
+        "type": "year",
+        "from": "2026-01-01",
+        "to": "2026-12-31",
+        "timezone": "Asia/Tashkent",
+        "previous": {
+          "from": "2025-01-01",
+          "to": "2025-12-31"
+        },
+        "next": null
+      },
+      "items": [
+        {
+          "service_id": 1,
+          "service_name": "Carpet washing",
+          "pricing_unit": "sqm",
+          "orders": 4,
+          "items": 4,
+          "quantity": "33.2350",
+          "amount": 398820,
+          "share_bp": 8507
+        },
+        {
+          "service_id": 4,
+          "service_name": "Disinfection",
+          "pricing_unit": "fixed",
+          "orders": 2,
+          "items": 2,
+          "quantity": "2.0000",
+          "amount": 40000,
+          "share_bp": 853
+        },
+        {
+          "service_id": 5,
+          "service_name": "Delivery",
+          "pricing_unit": "fixed",
+          "orders": 2,
+          "items": 2,
+          "quantity": "2.0000",
+          "amount": 30000,
+          "share_bp": 640
+        }
+      ],
+      "totals": {
+        "items_amount": 468820,
+        "billed_order_value": 468820,
+        "order_adjustments": 0
+      }
+    }
+  }
+}

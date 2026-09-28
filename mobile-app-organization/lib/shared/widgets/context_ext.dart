@@ -87,6 +87,33 @@ extension AppContext on BuildContext {
     PaymentMethod.unknown => '',
   };
 
+  String categoryLabel(ExpenseCategory c) => switch (c) {
+    ExpenseCategory.electricity => l10n.categoryElectricity,
+    ExpenseCategory.water => l10n.categoryWater,
+    ExpenseCategory.gas => l10n.categoryGas,
+    ExpenseCategory.rent => l10n.categoryRent,
+    ExpenseCategory.salary => l10n.categorySalary,
+    ExpenseCategory.detergent => l10n.categoryDetergent,
+    ExpenseCategory.transport => l10n.categoryTransport,
+    ExpenseCategory.equipmentRepair => l10n.categoryEquipmentRepair,
+    ExpenseCategory.advertising => l10n.categoryAdvertising,
+    ExpenseCategory.other => l10n.categoryOther,
+    ExpenseCategory.unknown => l10n.categoryOther,
+  };
+
+  IconData categoryIcon(ExpenseCategory c) => switch (c) {
+    ExpenseCategory.electricity => Icons.bolt_rounded,
+    ExpenseCategory.water => Icons.water_drop_outlined,
+    ExpenseCategory.gas => Icons.local_fire_department_outlined,
+    ExpenseCategory.rent => Icons.home_work_outlined,
+    ExpenseCategory.salary => Icons.badge_outlined,
+    ExpenseCategory.detergent => Icons.soap_outlined,
+    ExpenseCategory.transport => Icons.local_shipping_outlined,
+    ExpenseCategory.equipmentRepair => Icons.build_outlined,
+    ExpenseCategory.advertising => Icons.campaign_outlined,
+    _ => Icons.receipt_long_outlined,
+  };
+
   String attentionLabel(Attention a) => switch (a) {
     Attention.needsAcceptance => l10n.attentionNeedsAcceptance,
     Attention.needsMeasurement => l10n.attentionNeedsMeasurement,

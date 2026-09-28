@@ -1,3 +1,4 @@
+import 'package:carpet_mobile_core/utils/money.dart';
 import 'package:dio/dio.dart';
 import 'package:carpet_organization/core/routing/app_router.dart';
 import 'package:carpet_organization/features/auth/presentation/login_screen.dart';
@@ -214,6 +215,100 @@ void main() {
     expect(find.text(uz.errorNotFound), findsOneWidget);
     expect(find.byKey(const Key('action-accept')), findsNothing);
     expect(find.byKey(const Key('action-cancel')), findsNothing);
+  });
+
+  // Phase 10 journeys (FINANCE_ANALYTICS.md §14): the fake server keeps the
+  // ledger; the report and journal show what it answers.
+
+  testWidgets('G: record an expense → the report shows it', (tester) async {
+    final backend = FakeBackend.withFixtures();
+    final base = fixtureData('dashboard')['dashboard'] as Map<String, dynamic>;
+    final created = <Map<String, dynamic>>[];
+    backend.on('POST organization/expenses', (r) {
+      final body = Map<String, dynamic>.from(r.data as Map);
+      final expense = {
+        ...deepCopy(fixtureData('expense')['expense'] as Map<String, dynamic>),
+        ...body,
+        'id': 9000 + created.length,
+        'has_receipt': false,
+        'receipt': null,
+      };
+      created.add(expense);
+      backend.json('GET organization/expenses/${expense['id']}', {
+        'success': true,
+        'message': 'OK',
+        'data': {'expense': expense},
+      });
+      return FakeResponse.ok({'expense': expense}, status: 201);
+    });
+    backend.on('GET organization/dashboard', (_) {
+      final d = deepCopy(base);
+      final added = created.fold<int>(0, (sum, e) => sum + (e['amount'] as int));
+      d['expenses'] = (base['expenses'] as int) + added;
+      d['operating_result'] = (base['operating_result'] as int) - added;
+      d['expenses_by_category'] = [
+        for (final e in created) {'category': e['category'], 'amount': e['amount'], 'count': 1},
+      ];
+      return FakeResponse.ok({'dashboard': d});
+    });
+    await pumpApp(tester, backend: backend);
+
+    await goTo(tester, Routes.more);
+    await tester.tap(find.text(uz.expenses));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expense-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-category-detergent')));
+    await tester.enterText(find.byKey(const Key('expense-amount')), '150000');
+    await tapKey(tester, 'expense-submit');
+    expect(find.text(uz.expenseRecorded), findsOneWidget);
+    expect(backend.sent('POST organization/expenses').single.data, containsPair('amount', 150000));
+
+    await goTo(tester, Routes.report);
+    await scrollTo(tester, find.text(uz.categoryDetergent));
+    expect(find.text(uz.money(Money.group(150000))), findsWidgets, reason: 'the server now reports it');
+    await scrollTo(tester, find.text(uz.operatingResult));
+    expect(find.text(uz.money(Money.group((base['operating_result'] as int) - 150000))), findsWidgets);
+  });
+
+  testWidgets('H: refund an overpaid order → the journal and the report show it', (tester) async {
+    final backend = FakeBackend.withFixtures();
+    final server = FakeOrderServer(backend, fixtureData('order_credit')['order'] as Map<String, dynamic>);
+    final credit = server.payment['credit_amount'] as int;
+    final base = fixtureData('dashboard')['dashboard'] as Map<String, dynamic>;
+    List<Map<String, dynamic>> refunds() => server.payments.where((p) => p['type'] == 'refund').toList();
+    backend.on('GET organization/dashboard', (_) {
+      final d = deepCopy(base);
+      final refunded = refunds().fold<int>(0, (sum, p) => sum + (p['amount'] as int));
+      d['refunds'] = (base['refunds'] as int) + refunded;
+      d['credits'] = {'outstanding': server.payment['credit_amount'], 'orders_with_credit': refunded == credit ? 0 : 1};
+      return FakeResponse.ok({'dashboard': d});
+    });
+    backend.on('GET organization/payments', (_) {
+      final page = FakeResponse.page(refunds());
+      (page.body['data'] as Map)['totals'] = {
+        'payments': 0,
+        'refunds': credit,
+        'net': -credit,
+        'count': refunds().length,
+      };
+      (page.body['data'] as Map)['period'] = (fixture('dashboard')['data']['dashboard'] as Map)['period'];
+      return page;
+    });
+    await pumpApp(tester, backend: backend);
+
+    await goTo(tester, Routes.order(server.id));
+    await tapKey(tester, 'action-refund');
+    await tapKey(tester, 'refund-submit');
+    await confirmDialog(tester);
+    expect(refunds().single['amount'], credit, reason: 'the server maximum, not a device figure');
+    expect(server.payment['credit_amount'], 0);
+
+    await goTo(tester, Routes.payments);
+    expect(find.text('−${uz.money(Money.group(credit))}'), findsWidgets, reason: 'the refund row');
+    await goTo(tester, Routes.report);
+    await scrollTo(tester, find.text(uz.refunds));
+    expect(find.text(uz.money(Money.group(-((base['refunds'] as int) + credit)))), findsOneWidget);
   });
 }
 

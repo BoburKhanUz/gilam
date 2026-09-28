@@ -6,6 +6,7 @@ import '../../../core/permissions.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/enums.dart';
+import '../../../shared/models/report_period.dart';
 import '../../../shared/widgets/badges.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -261,7 +262,7 @@ class _TodayMoney extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final dashboard = ref.watch(dashboardProvider(null));
+    final dashboard = ref.watch(dashboardProvider(const PeriodQuery.today()));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

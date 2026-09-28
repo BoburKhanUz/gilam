@@ -1,12 +1,15 @@
 import 'package:carpet_mobile_core/network/api_page.dart';
 import 'package:carpet_organization/features/activity/data/activity.dart';
+import 'package:carpet_organization/features/analytics/data/analytics_models.dart';
 import 'package:carpet_organization/features/auth/data/auth_models.dart';
 import 'package:carpet_organization/features/catalog/data/catalog_models.dart';
 import 'package:carpet_organization/features/customers/data/customer_models.dart';
 import 'package:carpet_organization/features/employees/data/employee_models.dart';
+import 'package:carpet_organization/features/expenses/data/expense_models.dart';
 import 'package:carpet_organization/features/factory/data/factory_models.dart';
 import 'package:carpet_organization/features/orders/data/order_models.dart';
 import 'package:carpet_organization/shared/models/enums.dart';
+import 'package:carpet_organization/shared/models/report_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_backend.dart';
@@ -124,5 +127,64 @@ void main() {
     final activity = ApiPage.parse(fixture('activity_customers'), ActivityEvent.fromJson);
     expect(activity.items.every((e) => e.byCustomer), isTrue);
     expect(Quote.fromJson(fixtureData('pricing_preview')['calculation'] as Map<String, dynamic>).total, greaterThan(0));
+  });
+
+  group('Phase 10 — finance & analytics', () {
+    test('dashboard: the server period, four methods, categories and credits', () {
+      final d = Dashboard.fromJson(fixtureData('dashboard_month')['dashboard'] as Map<String, dynamic>);
+      expect(d.period.type, PeriodType.month);
+      expect(d.period.next, isNull, reason: 'the next month has not started');
+      expect(d.period.previousQuery.type, PeriodType.month);
+      expect(d.byMethod.map((m) => m.method), PaymentMethod.recordable);
+      expect(d.expensesByCategory.map((c) => c.category), isNot(contains(ExpenseCategory.unknown)));
+      expect(d.creditsOutstanding, greaterThanOrEqualTo(0));
+      final today = Dashboard.fromJson(fixtureData('dashboard')['dashboard'] as Map<String, dynamic>);
+      expect([today.period.type, today.from, today.to], [PeriodType.today, today.period.from, today.period.from]);
+    });
+
+    test('expenses: page with totals and period; detail with creator', () {
+      final page = ApiPage.parse(fixture('expenses_page'), ExpenseRecord.fromJson);
+      expect(page.items, isNotEmpty);
+      expect(page.items.map((e) => e.category), isNot(contains(ExpenseCategory.unknown)));
+      expect((page.extra['totals'] as Map)['amount'], isA<int>());
+      expect(ReportPeriod.fromJson(page.extra['period'] as Map<String, dynamic>).type, PeriodType.year);
+      final e = ExpenseRecord.fromJson(fixtureData('expense')['expense'] as Map<String, dynamic>);
+      expect([e.amount > 0, e.createdBy, RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(e.spentOn)], [true, isNotNull, true]);
+    });
+
+    test('an order holding credit offers a refund up to it', () {
+      final o = OrderDetail.fromJson(fixtureData('order_credit')['order'] as Map<String, dynamic>);
+      expect(o.payment.creditAmount, greaterThan(0));
+      expect(o.actions.refundMax, o.payment.creditAmount, reason: 'the server maximum is the credit');
+      for (final state in ['pending', 'completed']) {
+        expect(
+          OrderDetail.fromJson(fixtureData('order_$state')['order'] as Map<String, dynamic>).actions.refund,
+          isFalse,
+        );
+      }
+      expect(fixture('error_no_credit')['code'], 'no_credit');
+    });
+
+    test('analytics: trend buckets, services, customers', () {
+      final t = Trend.fromJson(fixtureData('analytics_trend')['trend'] as Map<String, dynamic>);
+      expect([t.period.type, t.bucket], [PeriodType.month, 'day']);
+      expect(t.series.first.start, t.period.from);
+      expect(t.series.last.end, t.period.to);
+      final s = ServicesReport.fromJson(fixtureData('analytics_services')['services'] as Map<String, dynamic>);
+      expect(
+        s.itemsAmount + s.orderAdjustments,
+        s.billedOrderValue,
+        reason: 'the server reconciles; checked, not computed',
+      );
+      final c = CustomersReport.fromJson(fixtureData('analytics_customers')['customers'] as Map<String, dynamic>);
+      expect(c.returning, c.active - c.newCustomers);
+      expect(c.top, isNotNull, reason: 'captured as the owner (customers.view)');
+    });
+
+    test('journal: the period the server resolved', () {
+      final page = ApiPage.parse(fixture('journal_month'), PaymentRecord.fromJson);
+      expect(ReportPeriod.fromJson(page.extra['period'] as Map<String, dynamic>).type, PeriodType.month);
+      expect(ApiPage.parse(fixture('journal'), PaymentRecord.fromJson).extra['period'], isNull, reason: 'all time');
+    });
   });
 }

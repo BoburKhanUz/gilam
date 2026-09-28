@@ -1373,7 +1373,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditHint.
   ///
   /// In uz, this message translates to:
-  /// **'Ortiqcha toʻlov shu buyurtmada qoladi; boshqa buyurtmaga avtomatik oʻtkazilmaydi.'**
+  /// **'Ortiqcha toʻlovni «Qaytarish» orqali mijozga qaytaring; u boshqa buyurtmaga avtomatik oʻtkazilmaydi.'**
   String get creditHint;
 
   /// No description provided for @payments.
@@ -2581,6 +2581,492 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Obuna'**
   String get permGroupSubscription;
+
+  /// No description provided for @periodWeek.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hafta'**
+  String get periodWeek;
+
+  /// No description provided for @periodMonth.
+  ///
+  /// In uz, this message translates to:
+  /// **'Oy'**
+  String get periodMonth;
+
+  /// No description provided for @periodQuarter.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chorak'**
+  String get periodQuarter;
+
+  /// No description provided for @periodYear.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yil'**
+  String get periodYear;
+
+  /// No description provided for @periodCustom.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boshqa'**
+  String get periodCustom;
+
+  /// No description provided for @previousPeriod.
+  ///
+  /// In uz, this message translates to:
+  /// **'Oldingi davr'**
+  String get previousPeriod;
+
+  /// No description provided for @nextPeriod.
+  ///
+  /// In uz, this message translates to:
+  /// **'Keyingi davr'**
+  String get nextPeriod;
+
+  /// No description provided for @quarterLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'{quarter}-chorak, {year}'**
+  String quarterLabel(String quarter, String year);
+
+  /// No description provided for @byPaymentMethod.
+  ///
+  /// In uz, this message translates to:
+  /// **'Toʻlov usullari boʻyicha'**
+  String get byPaymentMethod;
+
+  /// No description provided for @collectedAndRefunded.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qabul: {collected} · Qaytarildi: {refunded}'**
+  String collectedAndRefunded(String collected, String refunded);
+
+  /// No description provided for @expensesByCategory.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajatlar turlari boʻyicha'**
+  String get expensesByCategory;
+
+  /// No description provided for @noExpensesInPeriod.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu davrda xarajat yoʻq'**
+  String get noExpensesInPeriod;
+
+  /// No description provided for @entriesCount.
+  ///
+  /// In uz, this message translates to:
+  /// **'{count} ta yozuv'**
+  String entriesCount(int count);
+
+  /// No description provided for @pointInTime.
+  ///
+  /// In uz, this message translates to:
+  /// **'hozirgi holat'**
+  String get pointInTime;
+
+  /// No description provided for @creditsToRefund.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qaytarilishi kerak'**
+  String get creditsToRefund;
+
+  /// No description provided for @showOrders.
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtmalarni koʻrish'**
+  String get showOrders;
+
+  /// No description provided for @categoryElectricity.
+  ///
+  /// In uz, this message translates to:
+  /// **'Elektr energiyasi'**
+  String get categoryElectricity;
+
+  /// No description provided for @categoryWater.
+  ///
+  /// In uz, this message translates to:
+  /// **'Suv'**
+  String get categoryWater;
+
+  /// No description provided for @categoryGas.
+  ///
+  /// In uz, this message translates to:
+  /// **'Gaz'**
+  String get categoryGas;
+
+  /// No description provided for @categoryRent.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ijara'**
+  String get categoryRent;
+
+  /// No description provided for @categorySalary.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ish haqi'**
+  String get categorySalary;
+
+  /// No description provided for @categoryDetergent.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yuvish vositalari'**
+  String get categoryDetergent;
+
+  /// No description provided for @categoryTransport.
+  ///
+  /// In uz, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// No description provided for @categoryEquipmentRepair.
+  ///
+  /// In uz, this message translates to:
+  /// **'Uskuna taʼmiri'**
+  String get categoryEquipmentRepair;
+
+  /// No description provided for @categoryAdvertising.
+  ///
+  /// In uz, this message translates to:
+  /// **'Reklama'**
+  String get categoryAdvertising;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boshqa'**
+  String get categoryOther;
+
+  /// No description provided for @refund.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qaytarish'**
+  String get refund;
+
+  /// No description provided for @refundableAmount.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qaytarish mumkin: {amount}'**
+  String refundableAmount(String amount);
+
+  /// No description provided for @refundAmountHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mijozga qaytariladigan summa. Ortiqcha toʻlovdan oshmasligi kerak.'**
+  String get refundAmountHint;
+
+  /// No description provided for @refundMethod.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qaytarish usuli'**
+  String get refundMethod;
+
+  /// No description provided for @notes.
+  ///
+  /// In uz, this message translates to:
+  /// **'Izoh'**
+  String get notes;
+
+  /// No description provided for @refundConfirmTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Pulni qaytarasizmi?'**
+  String get refundConfirmTitle;
+
+  /// No description provided for @refundConfirmMessage.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mijozga {amount} ({method}) qaytariladi. Bu yozuv oʻchirilmaydi.'**
+  String refundConfirmMessage(String amount, String method);
+
+  /// No description provided for @refundRecorded.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qaytarish qayd etildi'**
+  String get refundRecorded;
+
+  /// No description provided for @errorNoCredit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu buyurtmada qaytariladigan ortiqcha toʻlov yoʻq.'**
+  String get errorNoCredit;
+
+  /// No description provided for @errorRefundExceedsCredit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Summa ortiqcha toʻlovdan katta.'**
+  String get errorRefundExceedsCredit;
+
+  /// No description provided for @addExpense.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajat qoʻshish'**
+  String get addExpense;
+
+  /// No description provided for @editExpense.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajatni tahrirlash'**
+  String get editExpense;
+
+  /// No description provided for @expense.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajat'**
+  String get expense;
+
+  /// No description provided for @allCategories.
+  ///
+  /// In uz, this message translates to:
+  /// **'Barcha turlar'**
+  String get allCategories;
+
+  /// No description provided for @expensesTotal.
+  ///
+  /// In uz, this message translates to:
+  /// **'Jami xarajatlar'**
+  String get expensesTotal;
+
+  /// No description provided for @expensesEmpty.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu davrda xarajatlar yoʻq'**
+  String get expensesEmpty;
+
+  /// No description provided for @receipt.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chek'**
+  String get receipt;
+
+  /// No description provided for @noReceipt.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chek biriktirilmagan'**
+  String get noReceipt;
+
+  /// No description provided for @receiptUnavailable.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chekni yuklab boʻlmadi'**
+  String get receiptUnavailable;
+
+  /// No description provided for @addReceipt.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chek biriktirish'**
+  String get addReceipt;
+
+  /// No description provided for @replaceReceipt.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chekni almashtirish'**
+  String get replaceReceipt;
+
+  /// No description provided for @removeReceipt.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chekni olib tashlash'**
+  String get removeReceipt;
+
+  /// No description provided for @receiptHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Rasm (JPG, PNG, WEBP), 5 MB gacha'**
+  String get receiptHint;
+
+  /// No description provided for @receiptSaved.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chek saqlandi'**
+  String get receiptSaved;
+
+  /// No description provided for @receiptRemoved.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chek olib tashlandi'**
+  String get receiptRemoved;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In uz, this message translates to:
+  /// **'Suratga olish'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In uz, this message translates to:
+  /// **'Galereyadan tanlash'**
+  String get chooseFromGallery;
+
+  /// No description provided for @category.
+  ///
+  /// In uz, this message translates to:
+  /// **'Turi'**
+  String get category;
+
+  /// No description provided for @chooseCategory.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajat turini tanlang'**
+  String get chooseCategory;
+
+  /// No description provided for @expenseDate.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sana'**
+  String get expenseDate;
+
+  /// No description provided for @expenseRecorded.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajat qoʻshildi'**
+  String get expenseRecorded;
+
+  /// No description provided for @expenseDeleted.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajat oʻchirildi'**
+  String get expenseDeleted;
+
+  /// No description provided for @deleteExpenseTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajatni oʻchirasizmi?'**
+  String get deleteExpenseTitle;
+
+  /// No description provided for @deleteExpenseMessage.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xarajat hisobotlardan chiqariladi, lekin tarixda saqlanadi.'**
+  String get deleteExpenseMessage;
+
+  /// No description provided for @recordedBy.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kiritdi'**
+  String get recordedBy;
+
+  /// No description provided for @editedBy.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tahrirladi'**
+  String get editedBy;
+
+  /// No description provided for @analytics.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tahlil'**
+  String get analytics;
+
+  /// No description provided for @trend.
+  ///
+  /// In uz, this message translates to:
+  /// **'Dinamika'**
+  String get trend;
+
+  /// No description provided for @noMoneyInPeriod.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu davrda tushum va xarajat yoʻq'**
+  String get noMoneyInPeriod;
+
+  /// No description provided for @servicesAnalytics.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmatlar'**
+  String get servicesAnalytics;
+
+  /// No description provided for @customersAnalytics.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mijozlar'**
+  String get customersAnalytics;
+
+  /// No description provided for @noCompletedOrders.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu davrda yakunlangan buyurtmalar yoʻq'**
+  String get noCompletedOrders;
+
+  /// No description provided for @itemsCount.
+  ///
+  /// In uz, this message translates to:
+  /// **'{count} ta pozitsiya'**
+  String itemsCount(int count);
+
+  /// No description provided for @piecesCount.
+  ///
+  /// In uz, this message translates to:
+  /// **'{quantity} dona'**
+  String piecesCount(String quantity);
+
+  /// No description provided for @timesCount.
+  ///
+  /// In uz, this message translates to:
+  /// **'{quantity} marta'**
+  String timesCount(String quantity);
+
+  /// No description provided for @percent.
+  ///
+  /// In uz, this message translates to:
+  /// **'{value} %'**
+  String percent(String value);
+
+  /// No description provided for @servicesTotal.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmatlar jami'**
+  String get servicesTotal;
+
+  /// No description provided for @orderAdjustments.
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtma tuzatishlari'**
+  String get orderAdjustments;
+
+  /// No description provided for @orderAdjustmentsHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Minimal buyurtma qoʻshimchasi − chegirmalar'**
+  String get orderAdjustmentsHint;
+
+  /// No description provided for @activeCustomers.
+  ///
+  /// In uz, this message translates to:
+  /// **'Faol mijozlar'**
+  String get activeCustomers;
+
+  /// No description provided for @activeCustomersHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Shu davrda buyurtma berganlar'**
+  String get activeCustomersHint;
+
+  /// No description provided for @newCustomers.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yangi mijozlar'**
+  String get newCustomers;
+
+  /// No description provided for @returningCustomers.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qaytgan mijozlar'**
+  String get returningCustomers;
+
+  /// No description provided for @customersWithBalance.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qarzdor mijozlar'**
+  String get customersWithBalance;
+
+  /// No description provided for @topCustomers.
+  ///
+  /// In uz, this message translates to:
+  /// **'Eng yirik mijozlar'**
+  String get topCustomers;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

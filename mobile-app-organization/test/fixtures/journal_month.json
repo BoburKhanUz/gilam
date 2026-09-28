@@ -1,0 +1,177 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 9,
+        "order_id": 12,
+        "order_number": "GW-2026-000012",
+        "type": "payment",
+        "method": "card",
+        "status": "completed",
+        "amount": 74400,
+        "reference": null,
+        "paid_at": "2026-09-27T18:17:23+00:00",
+        "created_at": "2026-09-27T18:17:23+00:00",
+        "customer": {
+          "id": 6,
+          "name": "Abdurahmonov Muhammadalixon Shavkatbek oʻgʻli (Chilonzor filiali, 3-korpus)"
+        }
+      },
+      {
+        "id": 8,
+        "order_id": 10,
+        "order_number": "GW-2026-000010",
+        "type": "payment",
+        "method": "card",
+        "status": "completed",
+        "amount": 74400,
+        "reference": null,
+        "paid_at": "2026-09-27T17:29:06+00:00",
+        "created_at": "2026-09-27T17:29:06+00:00",
+        "customer": {
+          "id": 2,
+          "name": "Walk-in customer"
+        }
+      },
+      {
+        "id": 7,
+        "order_id": 8,
+        "order_number": "GW-2026-000008",
+        "type": "payment",
+        "method": "card",
+        "status": "completed",
+        "amount": 144000,
+        "reference": "DEMO-3",
+        "paid_at": "2026-09-27T11:07:04+00:00",
+        "created_at": "2026-09-27T11:07:04+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      },
+      {
+        "id": 6,
+        "order_id": 7,
+        "order_number": "GW-2026-000007",
+        "type": "payment",
+        "method": "cash",
+        "status": "completed",
+        "amount": 40000,
+        "reference": null,
+        "paid_at": "2026-09-27T11:07:04+00:00",
+        "created_at": "2026-09-27T11:07:04+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      },
+      {
+        "id": 5,
+        "order_id": 6,
+        "order_number": "GW-2026-000006",
+        "type": "payment",
+        "method": "card",
+        "status": "completed",
+        "amount": 50000,
+        "reference": "DEMO-1",
+        "paid_at": "2026-09-27T11:07:04+00:00",
+        "created_at": "2026-09-27T11:07:04+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      },
+      {
+        "id": 4,
+        "order_id": 3,
+        "order_number": "GW-2026-000003",
+        "type": "payment",
+        "method": "cash",
+        "status": "completed",
+        "amount": 30040,
+        "reference": null,
+        "paid_at": "2026-09-27T10:22:45+00:00",
+        "created_at": "2026-09-27T10:22:45+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      },
+      {
+        "id": 3,
+        "order_id": 3,
+        "order_number": "GW-2026-000003",
+        "type": "payment",
+        "method": "card",
+        "status": "completed",
+        "amount": 100000,
+        "reference": "POS-7",
+        "paid_at": "2026-09-27T10:22:45+00:00",
+        "created_at": "2026-09-27T10:22:45+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      },
+      {
+        "id": 2,
+        "order_id": 1,
+        "order_number": "GW-2026-000001",
+        "type": "payment",
+        "method": "card",
+        "status": "completed",
+        "amount": 89980,
+        "reference": "POS-0001",
+        "paid_at": "2026-09-27T06:31:09+00:00",
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      },
+      {
+        "id": 1,
+        "order_id": 1,
+        "order_number": "GW-2026-000001",
+        "type": "payment",
+        "method": "cash",
+        "status": "completed",
+        "amount": 100000,
+        "reference": null,
+        "paid_at": "2026-09-27T06:31:09+00:00",
+        "created_at": "2026-09-27T06:31:09+00:00",
+        "customer": {
+          "id": 1,
+          "name": "Demo Customer"
+        }
+      }
+    ],
+    "totals": {
+      "payments": 702820,
+      "refunds": 0,
+      "net": 702820,
+      "count": 9
+    },
+    "period": {
+      "type": "month",
+      "from": "2026-09-01",
+      "to": "2026-09-30",
+      "timezone": "Asia/Tashkent",
+      "previous": {
+        "from": "2026-08-01",
+        "to": "2026-08-31"
+      },
+      "next": null
+    }
+  },
+  "meta": {
+    "pagination": {
+      "current_page": 1,
+      "per_page": 20,
+      "total": 9,
+      "last_page": 1
+    }
+  }
+}

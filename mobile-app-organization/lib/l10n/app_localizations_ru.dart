@@ -667,7 +667,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get credit => 'Переплата';
 
   @override
-  String get creditHint => 'Переплата остаётся на этом заказе и не переносится на другие заказы автоматически.';
+  String get creditHint =>
+      'Верните переплату клиенту кнопкой «Возврат»; на другие заказы она автоматически не переносится.';
 
   @override
   String get payments => 'Оплаты';
@@ -1285,4 +1286,265 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get permGroupSubscription => 'Подписка';
+
+  @override
+  String get periodWeek => 'Неделя';
+
+  @override
+  String get periodMonth => 'Месяц';
+
+  @override
+  String get periodQuarter => 'Квартал';
+
+  @override
+  String get periodYear => 'Год';
+
+  @override
+  String get periodCustom => 'Другой';
+
+  @override
+  String get previousPeriod => 'Предыдущий период';
+
+  @override
+  String get nextPeriod => 'Следующий период';
+
+  @override
+  String quarterLabel(String quarter, String year) {
+    return '$quarter квартал $year';
+  }
+
+  @override
+  String get byPaymentMethod => 'По способам оплаты';
+
+  @override
+  String collectedAndRefunded(String collected, String refunded) {
+    return 'Получено: $collected · Возвращено: $refunded';
+  }
+
+  @override
+  String get expensesByCategory => 'Расходы по статьям';
+
+  @override
+  String get noExpensesInPeriod => 'За этот период расходов нет';
+
+  @override
+  String entriesCount(int count) {
+    return 'записей: $count';
+  }
+
+  @override
+  String get pointInTime => 'на текущий момент';
+
+  @override
+  String get creditsToRefund => 'К возврату клиентам';
+
+  @override
+  String get showOrders => 'Показать заказы';
+
+  @override
+  String get categoryElectricity => 'Электроэнергия';
+
+  @override
+  String get categoryWater => 'Вода';
+
+  @override
+  String get categoryGas => 'Газ';
+
+  @override
+  String get categoryRent => 'Аренда';
+
+  @override
+  String get categorySalary => 'Зарплата';
+
+  @override
+  String get categoryDetergent => 'Моющие средства';
+
+  @override
+  String get categoryTransport => 'Транспорт';
+
+  @override
+  String get categoryEquipmentRepair => 'Ремонт оборудования';
+
+  @override
+  String get categoryAdvertising => 'Реклама';
+
+  @override
+  String get categoryOther => 'Прочее';
+
+  @override
+  String get refund => 'Возврат';
+
+  @override
+  String refundableAmount(String amount) {
+    return 'Можно вернуть: $amount';
+  }
+
+  @override
+  String get refundAmountHint => 'Сумма, которую вы возвращаете клиенту. Не больше переплаты.';
+
+  @override
+  String get refundMethod => 'Способ возврата';
+
+  @override
+  String get notes => 'Комментарий';
+
+  @override
+  String get refundConfirmTitle => 'Оформить возврат?';
+
+  @override
+  String refundConfirmMessage(String amount, String method) {
+    return 'Клиенту будет возвращено $amount ($method). Эту запись нельзя удалить.';
+  }
+
+  @override
+  String get refundRecorded => 'Возврат оформлен';
+
+  @override
+  String get errorNoCredit => 'По этому заказу нет переплаты для возврата.';
+
+  @override
+  String get errorRefundExceedsCredit => 'Сумма больше переплаты.';
+
+  @override
+  String get addExpense => 'Добавить расход';
+
+  @override
+  String get editExpense => 'Изменить расход';
+
+  @override
+  String get expense => 'Расход';
+
+  @override
+  String get allCategories => 'Все статьи';
+
+  @override
+  String get expensesTotal => 'Всего расходов';
+
+  @override
+  String get expensesEmpty => 'За этот период расходов нет';
+
+  @override
+  String get receipt => 'Чек';
+
+  @override
+  String get noReceipt => 'Чек не прикреплён';
+
+  @override
+  String get receiptUnavailable => 'Не удалось загрузить чек';
+
+  @override
+  String get addReceipt => 'Прикрепить чек';
+
+  @override
+  String get replaceReceipt => 'Заменить чек';
+
+  @override
+  String get removeReceipt => 'Удалить чек';
+
+  @override
+  String get receiptHint => 'Фото (JPG, PNG, WEBP), до 5 МБ';
+
+  @override
+  String get receiptSaved => 'Чек сохранён';
+
+  @override
+  String get receiptRemoved => 'Чек удалён';
+
+  @override
+  String get takePhoto => 'Сфотографировать';
+
+  @override
+  String get chooseFromGallery => 'Выбрать из галереи';
+
+  @override
+  String get category => 'Статья';
+
+  @override
+  String get chooseCategory => 'Выберите статью расхода';
+
+  @override
+  String get expenseDate => 'Дата';
+
+  @override
+  String get expenseRecorded => 'Расход добавлен';
+
+  @override
+  String get expenseDeleted => 'Расход удалён';
+
+  @override
+  String get deleteExpenseTitle => 'Удалить расход?';
+
+  @override
+  String get deleteExpenseMessage => 'Расход исчезнет из отчётов, но останется в истории.';
+
+  @override
+  String get recordedBy => 'Добавил(а)';
+
+  @override
+  String get editedBy => 'Изменил(а)';
+
+  @override
+  String get analytics => 'Аналитика';
+
+  @override
+  String get trend => 'Динамика';
+
+  @override
+  String get noMoneyInPeriod => 'За этот период нет поступлений и расходов';
+
+  @override
+  String get servicesAnalytics => 'Услуги';
+
+  @override
+  String get customersAnalytics => 'Клиенты';
+
+  @override
+  String get noCompletedOrders => 'За этот период нет завершённых заказов';
+
+  @override
+  String itemsCount(int count) {
+    return 'позиций: $count';
+  }
+
+  @override
+  String piecesCount(String quantity) {
+    return '$quantity шт.';
+  }
+
+  @override
+  String timesCount(String quantity) {
+    return '$quantity раз';
+  }
+
+  @override
+  String percent(String value) {
+    return '$value %';
+  }
+
+  @override
+  String get servicesTotal => 'Итого по услугам';
+
+  @override
+  String get orderAdjustments => 'Корректировки заказов';
+
+  @override
+  String get orderAdjustmentsHint => 'Доплата до минимального заказа − скидки';
+
+  @override
+  String get activeCustomers => 'Активные клиенты';
+
+  @override
+  String get activeCustomersHint => 'Оформили заказ за период';
+
+  @override
+  String get newCustomers => 'Новые клиенты';
+
+  @override
+  String get returningCustomers => 'Повторные клиенты';
+
+  @override
+  String get customersWithBalance => 'Клиенты с долгом';
+
+  @override
+  String get topCustomers => 'Крупнейшие клиенты';
 }

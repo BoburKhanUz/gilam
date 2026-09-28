@@ -6,8 +6,8 @@
         python3 tool/capture_fixtures.py
 
 Needs the demo data (DemoDataSeeder + DemoOrderScenariosSeeder) and a factory
-owner login. Read-only: only GET requests plus one price preview (stores
-nothing). Credentials come from the environment only; tokens are never
+owner login. Read-only: GET requests plus one price preview and one refused
+refund (both store nothing). Credentials come from the environment only; tokens are never
 written to the fixtures.
 """
 import json
@@ -53,6 +53,8 @@ def main():
     services = call('GET', '/organization/services?per_page=50', token=token)[1]['data']['items']
     main_sqm = next(s for s in services if s['pricing_unit'] == 'sqm' and s['is_active'])['id']
     employees = call('GET', '/organization/employees?per_page=50', token=token)[1]['data']['items']
+    credit = call('GET', '/organization/orders?payment_state=overpaid&per_page=1', token=token)[1]['data']['items']
+    expenses = call('GET', '/organization/expenses?per_page=1', token=token)[1]['data']['items']
 
     captures = [
         ('me', 'GET', '/auth/me', None),
@@ -75,6 +77,15 @@ def main():
         ('working_hours', 'GET', '/organization/settings/working-hours', None),
         ('dashboard', 'GET', '/organization/dashboard', None),
         ('journal', 'GET', '/organization/payments?per_page=20', None),
+        # Phase 10 — finance & analytics
+        ('dashboard_month', 'GET', '/organization/dashboard?period=month', None),
+        ('journal_month', 'GET', '/organization/payments?period=month&per_page=20', None),
+        ('expenses_page', 'GET', '/organization/expenses?period=year&per_page=20', None),
+        ('analytics_trend', 'GET', '/organization/analytics/trend?period=month', None),
+        ('analytics_services', 'GET', '/organization/analytics/services?period=year', None),
+        ('analytics_customers', 'GET', '/organization/analytics/customers?period=year', None),
+        # A refund the server refuses (the pending order holds no credit): stores nothing.
+        ('error_no_credit', 'POST', f"/organization/orders/{by_state['pending']}/refunds", {'amount': 1, 'method': 'cash'}),
         ('activity_customers', 'GET', '/organization/activity?actor=customer&per_page=30', None),
         ('pricing_preview', 'POST', '/organization/pricing/preview',
          {'items': [{'service_id': main_sqm, 'length': '3.60', 'width': '2.20'}]}),
@@ -83,6 +94,11 @@ def main():
     ]
     if employees:
         captures.append(('employee', 'GET', f"/organization/employees/{employees[0]['id']}", None))
+    if credit:
+        captures.append(('order_credit', 'GET', f"/organization/orders/{credit[0]['id']}", None))
+        captures.append(('order_credit_payments', 'GET', f"/organization/orders/{credit[0]['id']}/payments", None))
+    if expenses:
+        captures.append(('expense', 'GET', f"/organization/expenses/{expenses[0]['id']}", None))
     for state, order_id in by_state.items():
         captures.append((f'order_{state}', 'GET', f'/organization/orders/{order_id}', None))
         captures.append((f'order_{state}_payments', 'GET', f'/organization/orders/{order_id}/payments', None))

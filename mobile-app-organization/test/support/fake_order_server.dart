@@ -21,6 +21,7 @@ class FakeOrderServer {
     backend.on('POST $base/finalize', (_) => _finalize());
     backend.on('POST $base/confirm-final', (_) => _confirm());
     backend.on('POST $base/payments', (r) => _pay(r));
+    backend.on('POST $base/refunds', (r) => _refund(r));
     for (final item in items) {
       backend.on('POST $base/items/${item['id']}/measurement', (r) => _measure(item, r));
     }
@@ -80,6 +81,7 @@ class FakeOrderServer {
       'update_details': true,
       'discount': !_priced,
       'record_payment': !['cancelled', 'rejected'].contains(s) && remaining > 0,
+      if ((payment['credit_amount'] as int) > 0) 'refund': {'max_amount': payment['credit_amount']},
     };
   }
 
@@ -95,7 +97,10 @@ class FakeOrderServer {
     _history(to, note: note);
     order['status'] = to;
     if (to == 'completed') order['completed_at'] = DateTime.now().toUtc().toIso8601String();
-    if (to == 'cancelled' || to == 'rejected') order['cancellation_reason'] = note;
+    if (to == 'cancelled' || to == 'rejected') {
+      order['cancellation_reason'] = note;
+      _setPayable(0); // cancelled / rejected orders are worth nothing: all paid is credit
+    }
     _recomputeActions();
 
     return _ok();
@@ -177,6 +182,34 @@ class FakeOrderServer {
       'created_at': DateTime.now().toUtc().toIso8601String(),
     });
     payment['paid_amount'] = (payment['paid_amount'] as int) + amount;
+    _setPayable(payment['payable_total'] as int);
+    _recomputeActions();
+
+    return FakeResponse.ok({'payment': payments.last, 'order': deepCopy(order)}, status: 201);
+  }
+
+  /// Mirrors App\Domain\Payments\RecordRefund: only the credit, never more.
+  FakeResponse _refund(RequestOptions r) {
+    final body = r.data as Map;
+    final amount = body['amount'] as int;
+    final credit = payment['credit_amount'] as int;
+    if (credit == 0) return FakeResponse.error(422, 'This order has no credit to refund.', code: 'no_credit');
+    if (amount > credit) {
+      return FakeResponse.error(422, "The refund exceeds the order's credit ($credit).", code: 'refund_exceeds_credit');
+    }
+    payments.add({
+      'id': payments.length + 100,
+      'order_id': id,
+      'order_number': order['order_number'],
+      'type': 'refund',
+      'method': body['method'],
+      'status': 'completed',
+      'amount': amount,
+      'reference': body['reference'],
+      'paid_at': DateTime.now().toUtc().toIso8601String(),
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    payment['paid_amount'] = (payment['paid_amount'] as int) - amount;
     _setPayable(payment['payable_total'] as int);
     _recomputeActions();
 

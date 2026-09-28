@@ -292,6 +292,103 @@ class _PaymentSheetState extends State<_PaymentSheet> {
   }
 }
 
+/// Refunding the order's credit (Phase 10). [max] is the server's figure
+/// (`staff_actions.refund.max_amount`); the server enforces it again.
+typedef RefundInput = ({int amount, PaymentMethod method, String? reference, String? notes});
+
+Future<RefundInput?> showRefundSheet(BuildContext context, {required int max}) =>
+    _sheet(context, _RefundSheet(max: max));
+
+class _RefundSheet extends StatefulWidget {
+  const _RefundSheet({required this.max});
+
+  final int max;
+
+  @override
+  State<_RefundSheet> createState() => _RefundSheetState();
+}
+
+class _RefundSheetState extends State<_RefundSheet> {
+  final _form = GlobalKey<FormState>();
+  late final _amount = TextEditingController(text: MoneyField.format(widget.max));
+  final _reference = TextEditingController();
+  final _notes = TextEditingController();
+  var _method = PaymentMethod.cash;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _reference.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+
+    return Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _title(context, l.refund, l.refundableAmount(context.money(widget.max))),
+          MoneyField(
+            key: const Key('refund-amount'),
+            controller: _amount,
+            label: l.amount,
+            helperText: l.refundAmountHint,
+            validator: (v) => (MoneyField.parse(v ?? '') ?? 0) > 0 ? null : l.amountInvalid,
+          ),
+          const SizedBox(height: Gaps.s),
+          Text(l.refundMethod, style: context.theme.textTheme.titleSmall),
+          const SizedBox(height: Gaps.s),
+          Wrap(
+            spacing: Gaps.s,
+            runSpacing: Gaps.s,
+            children: [
+              for (final m in PaymentMethod.recordable)
+                SelectButton(
+                  key: Key('refund-method-${m.wire}'),
+                  label: context.methodLabel(m),
+                  selected: m == _method,
+                  onPressed: () => setState(() => _method = m),
+                ),
+            ],
+          ),
+          const SizedBox(height: Gaps.l),
+          TextFormField(
+            controller: _reference,
+            maxLength: 100,
+            decoration: InputDecoration(labelText: l.paymentReference, helperText: l.optional),
+          ),
+          TextFormField(
+            controller: _notes,
+            maxLength: 500,
+            maxLines: 2,
+            decoration: InputDecoration(labelText: l.notes, helperText: l.optional),
+          ),
+          const SizedBox(height: Gaps.m),
+          FilledButton(
+            key: const Key('refund-submit'),
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              String? text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+              Navigator.of(context).pop((
+                amount: MoneyField.parse(_amount.text)!,
+                method: _method,
+                reference: text(_reference),
+                notes: text(_notes),
+              ));
+            },
+            child: Text(l.refund),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A discount before final pricing (`orders.update` + `pricing.manage`).
 typedef DiscountInput = ({String? type, int? value});
 
