@@ -282,4 +282,22 @@ completed` only without delivery. Invalid jumps → 422.
 "POS-1", "notes": null }` — whole UZS, 1 … remaining amount; methods
 `cash`, `card`, `bank_transfer`, `online`. Not on cancelled / rejected
 orders. `status`, `type` → 422. **201** `data.payment` + `data.order`.
-Audited as `payment.recorded`. Refunds: Phase 10.
+Audited as `payment.recorded`. Refunds: below.
+
+## POST /api/v1/organization/orders/{order}/refunds
+
+`payments.create` (Phase 10). Pays back the order's **credit** — money paid
+beyond what the order is worth (cancelled / rejected orders are worth 0).
+`{ "amount": 100000, "method": "cash", "reference": null, "notes": null }` —
+whole soʻm, 1 … `credit_amount`; methods `cash`, `card`, `bank_transfer`,
+`online`. The order row is locked and the credit re-read in the same
+transaction, so concurrent refunds can never exceed it. **201**
+`data.payment` (a completed `type: refund` row, `paid_at` now) +
+`data.order` (paid / credit / payment state recomputed). Refusals: **422**
+`code: no_credit` (nothing to refund), `code: refund_exceeds_credit`;
+`order_id`, `type`, `status`, `paid_at`, `factory_id` → 422. Audited as
+`payment.refunded` with `order_id`, `amount`, `method`, `credit_before`,
+`credit_after`. Payment rows are never changed or deleted; a mistaken
+payment is not voided (deferred). The staff order detail shows
+`staff_actions.refund: { "max_amount": 37020 }` only while a refund is
+possible for the caller — the maximum comes from the server.

@@ -5,10 +5,12 @@ namespace Tests\Feature\FactoryManagement;
 use App\Domain\Orders\AddOrderItem;
 use App\Enums\Permission;
 use App\Models\Employee;
+use App\Models\Expense;
 use App\Models\Factory;
 use App\Models\FactoryCustomer;
 use App\Models\Service;
 use App\Models\User;
+use Database\Factories\ExpenseFactory;
 use Database\Factories\FactoryCustomerFactory;
 use Database\Factories\ServiceFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,6 +60,7 @@ class FactoryManagementSecurityTest extends TestCase
             'employee' => $this->employeeOf($factory)->id,
             'service' => ServiceFactory::new()->for($factory)->priced(10_000)->create()->id,
             'customer' => FactoryCustomerFactory::new()->for($factory)->create()->id,
+            'expense' => ExpenseFactory::new()->for($factory)->create()->id,
             ...$this->orderWithItem($factory),
         ];
     }
@@ -77,7 +80,7 @@ class FactoryManagementSecurityTest extends TestCase
     {
         $state = [];
         foreach (['users', 'factories', 'employees', 'employee_permissions', 'services', 'service_prices', 'factory_customers', 'factory_working_hours', 'media', 'audit_logs',
-            'orders', 'order_items', 'order_status_histories', 'payments'] as $table) {
+            'orders', 'order_items', 'order_status_histories', 'payments', 'expenses'] as $table) {
             $state[$table] = md5(json_encode(DB::table($table)->orderBy(DB::raw('1'))->get()));
         }
 
@@ -107,7 +110,7 @@ class FactoryManagementSecurityTest extends TestCase
 
     public function test_every_endpoint_requires_authentication(): void
     {
-        $ids = ['employee' => 1, 'service' => 1, 'customer' => 1, 'order' => 1, 'item' => 1];
+        $ids = ['employee' => 1, 'service' => 1, 'customer' => 1, 'order' => 1, 'item' => 1, 'expense' => 1];
 
         foreach ($this->organizationEndpoints() as ['method' => $method, 'uri' => $uri]) {
             $this->assertSame(401, $this->json($method, $this->url($uri, $ids))->status(), "{$method} {$uri}");
@@ -188,6 +191,7 @@ class FactoryManagementSecurityTest extends TestCase
             ['POST', '/api/v1/organization/employees', ['first_name' => 'A', 'last_name' => 'B', 'phone' => '+998901112244', ...$this->validPassword()]],
             ['PATCH', '/api/v1/organization/profile', ['display_name' => 'X']],
             ['PATCH', '/api/v1/organization/settings', ['accepts_orders' => false]],
+            ['POST', '/api/v1/organization/expenses', ['category' => 'rent', 'amount' => 1_000, 'spent_on' => '2026-01-01']],
         ] as [$method, $uri, $body]) {
             $this->assertSame(422, $this->asOwnerOf($factory)->json($method, $uri, [...$body, 'factory_id' => $other->id])->status(), "{$method} {$uri}");
         }
@@ -195,6 +199,7 @@ class FactoryManagementSecurityTest extends TestCase
         $this->assertSame(0, FactoryCustomer::withoutGlobalScopes()->where('factory_id', $other->id)->where('phone', '+998901112233')->count());
         $this->assertSame(0, Service::withoutGlobalScopes()->where('factory_id', $other->id)->count());
         $this->assertSame(0, Employee::withoutGlobalScopes()->where('factory_id', $other->id)->count());
+        $this->assertSame(0, Expense::withoutGlobalScopes()->count());
         $this->assertSame('Theirs', $other->fresh()->display_name);
     }
 
@@ -218,6 +223,9 @@ class FactoryManagementSecurityTest extends TestCase
         foreach (['factory_id', 'user_id', 'created_by', 'blocked_at'] as $privileged) {
             $this->assertArrayNotHasKey($privileged, $customer->getAttributes());
         }
+
+        $expense = new Expense(['factory_id' => 1, 'created_by' => 1, 'updated_by' => 1, 'deleted_by' => 1, 'deleted_at' => now(), 'amount' => 5]);
+        $this->assertSame(['amount' => 5], $expense->getAttributes());
 
         $service = new Service(['factory_id' => 1, 'created_by' => 1, 'name' => 'n']);
         $this->assertArrayNotHasKey('factory_id', $service->getAttributes());

@@ -71,7 +71,9 @@ class DashboardTest extends TestCase
 
         $d = $this->assertApiSuccess($this->asOwnerOf($factory)->getJson('/api/v1/organization/dashboard'))['dashboard'];
 
-        $this->assertSame(['from' => '2026-09-27', 'to' => '2026-09-27', 'timezone' => 'Asia/Tashkent'], $d['period']);
+        // Phase 10 added type / previous / next; from / to / timezone are unchanged.
+        $this->assertSame(['type' => 'today', 'from' => '2026-09-27', 'to' => '2026-09-27', 'timezone' => 'Asia/Tashkent',
+            'previous' => ['from' => '2026-09-26', 'to' => '2026-09-26'], 'next' => null], $d['period']);
         $this->assertSame(['new' => 1, 'accepted' => 0, 'awaiting_measurement' => 1, 'in_process' => 0, 'ready' => 0, 'delivering' => 0], $d['pipeline']);
         $this->assertSame(['created' => 5, 'completed' => 1, 'cancelled' => 1, 'rejected' => 1], $d['orders']);
         $this->assertSame(189_980, $d['billed_order_value']);

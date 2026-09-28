@@ -2043,22 +2043,12 @@ paths:
       tags:
       - Organization
       summary: Payments journal of the factory
-      description: 'Permission: `payments.view`. Payments and refunds of the factory''s own orders, newest `paid_at` first, with order number and customer name (Phase 9). Dates are business-timezone days on `paid_at`, inclusive, both or neither.'
+      description: 'Permission: `payments.view`. Payments and refunds of the factory''s own orders, newest `paid_at` first, with order number and customer name (Phase 9). Optional period on `paid_at` (Phase 10 presets or from/to, Asia/Tashkent days); without one: all time. `period` echoes the resolved period (null = all time).'
       parameters:
-      - name: from
-        in: query
-        required: false
-        description: Paid on/after this business-timezone date (required with `to`)
-        schema:
-          type: string
-          format: date
-      - name: to
-        in: query
-        required: false
-        description: Paid on/before this business-timezone date (required with `from`; ≥ from)
-        schema:
-          type: string
-          format: date
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
       - name: method
         in: query
         required: false
@@ -2120,6 +2110,10 @@ paths:
                               type: integer
                             count:
                               type: integer
+                        period:
+                          oneOf:
+                          - $ref: '#/components/schemas/ReportPeriod'
+                          - type: 'null'
                     meta:
                       type: object
                       required:
@@ -2196,22 +2190,12 @@ paths:
       tags:
       - Organization
       summary: Operational and financial figures for a period
-      description: 'Permission: `reports.view`. Every metric has one exact definition: docs/architecture/FACTORY_MANAGEMENT.md §6. Dates are business-timezone dates, inclusive; default today; max 366 days.'
+      description: 'Permission: `reports.view`. Every metric has one exact definition: docs/architecture/FACTORY_MANAGEMENT.md §6 and FINANCE_ANALYTICS.md §9. Period: `period` / `date` / `from` / `to` (Phase 10), default today; plain from/to still works. Receivables and credits are point in time. Phase 10 added `period.type/previous/next`, `by_method`, `expenses_by_category` and `credits`; existing fields are unchanged.'
       parameters:
-      - name: from
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-        description: Required with `to`
-      - name: to
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-        description: Required with `from`; ≥ from
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
       responses:
         '200':
           description: Dashboard
@@ -2233,6 +2217,469 @@ paths:
         '403': *id002
         '422':
           $ref: '#/components/responses/ValidationError'
+  /organization/expenses:
+    get:
+      operationId: listExpenses
+      tags:
+      - Organization
+      summary: Expenses of the factory
+      description: 'Permission: `expenses.view`. Optional period on `spent_on` (presets or from/to); without one: all time. `?category=` filters one category.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      - name: category
+        in: query
+        required: false
+        description: Expense category
+        schema:
+          type: string
+          enum:
+          - electricity
+          - water
+          - gas
+          - rent
+          - salary
+          - detergent
+          - transport
+          - equipment_repair
+          - advertising
+          - other
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of expenses (newest spent_on first) with totals of the whole filter
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      - totals
+                      - period
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Expense'
+                        totals:
+                          type: object
+                          required:
+                          - amount
+                          - count
+                          - by_category
+                          description: Whole filter (not just the page); deleted expenses excluded
+                          properties:
+                            amount:
+                              type: integer
+                            count:
+                              type: integer
+                            by_category:
+                              type: array
+                              items:
+                                $ref: '#/components/schemas/ExpenseCategoryTotal'
+                        period:
+                          oneOf:
+                          - $ref: '#/components/schemas/ReportPeriod'
+                          - type: 'null'
+                          description: Resolved period; null = all time
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      operationId: createExpense
+      tags:
+      - Organization
+      summary: Record an expense
+      description: 'Permission: `expenses.create` (Phase 10; docs/architecture/FINANCE_ANALYTICS.md §6.1; BUSINESS_RULES §14). Whole soʻm; `spent_on` is a business date (Asia/Tashkent), not in the future, not before 2020-01-01. The server sets factory, creator and timestamps: factory_id / created_by / updated_by / deleted_by → 422. JSON, or multipart with an optional `receipt`. Audited as `expense.created`.'
+      responses:
+        '201':
+          description: Expense recorded
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - expense
+                      properties:
+                        expense:
+                          $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInput'
+          multipart/form-data:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/ExpenseInput'
+              - type: object
+                properties:
+                  receipt:
+                    type: string
+                    format: binary
+                    description: 'Optional receipt: jpg / png / webp / pdf, at most 5 MB'
+  /organization/expenses/{expense}:
+    get:
+      operationId: getExpense
+      tags:
+      - Organization
+      summary: An expense
+      description: 'Permission: `expenses.view`. Includes creator, last editor and the receipt with a signed URL (30 minutes).'
+      parameters:
+      - name: expense
+        in: path
+        required: true
+        description: Expense id (own factory only; other factories' and deleted expenses → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Expense
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - expense
+                      properties:
+                        expense:
+                          $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    put:
+      operationId: updateExpense
+      tags:
+      - Organization
+      summary: Edit an expense
+      description: 'Permission: `expenses.update`. Replaces category, amount, spent_on and description (same rules as create; the receipt has its own endpoints). Changes are audited as `expense.updated` with old/new values.'
+      parameters:
+      - name: expense
+        in: path
+        required: true
+        description: Expense id (own factory only; other factories' and deleted expenses → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInput'
+      responses:
+        '200':
+          description: Expense updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - expense
+                      properties:
+                        expense:
+                          $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: deleteExpense
+      tags:
+      - Organization
+      summary: Delete an expense
+      description: 'Permission: `expenses.delete`. Soft delete (deleted_at, deleted_by): the expense leaves every list, total and report but stays traceable. Audited as `expense.deleted`.'
+      parameters:
+      - name: expense
+        in: path
+        required: true
+        description: Expense id (own factory only; other factories' and deleted expenses → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptySuccess'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organization/expenses/{expense}/receipt:
+    post:
+      operationId: uploadExpenseReceipt
+      tags:
+      - Organization
+      summary: Replace the receipt
+      description: 'Permission: `expenses.update`. Private object storage, one receipt per expense (the previous file is removed); the detail gives a signed URL valid 30 minutes. Audited as `expense.receipt_updated` (no URL is logged).'
+      parameters:
+      - name: expense
+        in: path
+        required: true
+        description: Expense id (own factory only; other factories' and deleted expenses → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Receipt saved
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - expense
+                      properties:
+                        expense:
+                          $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - receipt
+              properties:
+                receipt:
+                  type: string
+                  format: binary
+                  description: jpg / png / webp / pdf, at most 5 MB
+    delete:
+      operationId: removeExpenseReceipt
+      tags:
+      - Organization
+      summary: Remove the receipt
+      description: 'Permission: `expenses.update`. Audited as `expense.receipt_removed` (nothing is audited when there was no receipt).'
+      parameters:
+      - name: expense
+        in: path
+        required: true
+        description: Expense id (own factory only; other factories' and deleted expenses → 404)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Receipt removed
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - expense
+                      properties:
+                        expense:
+                          $ref: '#/components/schemas/Expense'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organization/analytics/trend:
+    get:
+      operationId: getAnalyticsTrend
+      tags:
+      - Organization
+      summary: Money and orders over time
+      description: 'Permission: `analytics.view` (Phase 10; docs/architecture/FINANCE_ANALYTICS.md §6.5, §9). Buckets cover the period exactly (clipped to its ends; weeks Monday … Sunday), empty buckets are zeros. Default bucket: day (≤ 31 days), week (≤ 92 days), month. `bucket` overrides it while the period has at most 62 buckets (else 422). Σ buckets = `totals` = the dashboard for the same period.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      - name: bucket
+        in: query
+        required: false
+        description: Bucket size
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+      responses:
+        '200':
+          description: Trend
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - trend
+                      properties:
+                        trend:
+                          $ref: '#/components/schemas/AnalyticsTrend'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organization/analytics/services:
+    get:
+      operationId: getAnalyticsServices
+      tags:
+      - Organization
+      summary: Revenue and volume per service
+      description: 'Permission: `analytics.view`. Items of orders completed in the period, grouped by service and pricing unit (extras and delivery count under their own service). Σ items[].amount + totals.order_adjustments = totals.billed_order_value = the dashboard billed value. `share_bp` = amount × 10000 ÷ items_amount, half up per row.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      responses:
+        '200':
+          description: Services
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - services
+                      properties:
+                        services:
+                          $ref: '#/components/schemas/AnalyticsServices'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organization/analytics/customers:
+    get:
+      operationId: getAnalyticsCustomers
+      tags:
+      - Organization
+      summary: Customer counts
+      description: 'Permission: `analytics.view`. `top_by_billed` carries names and phones: it is returned only when the caller also holds `customers.view`, otherwise null.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      responses:
+        '200':
+          description: Customers
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - customers
+                      properties:
+                        customers:
+                          $ref: '#/components/schemas/AnalyticsCustomers'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /organization/audit-logs:
     get:
       operationId: listAuditLogs
@@ -3971,6 +4418,61 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /organization/orders/{order}/refunds:
+    post:
+      operationId: recordOrderRefund
+      tags:
+      - Orders
+      summary: Refund an order's credit
+      description: 'Permission: `payments.create` (Phase 10; docs/architecture/FINANCE_ANALYTICS.md §6.2). Pays back money the order holds as credit (paid beyond what it is worth; cancelled / rejected orders are worth 0) as a completed `refund` row with `paid_at` = now. The order row is locked and its credit re-read in the transaction, so concurrent refunds never exceed it. 422 with `code: no_credit` when the order has no credit, `code: refund_exceeds_credit` above it. order_id / type / status / paid_at / factory_id are never accepted (422). Payment rows are never changed or deleted; mistaken payments are not voided. Audited as `payment.refunded`. The order detail shows `staff_actions.refund.max_amount` (the current credit) when a refund is possible.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' orders → 404)
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordRefundRequest'
+            example:
+              amount: 100000
+              method: cash
+              reference: null
+              notes: null
+      responses:
+        '201':
+          description: Refund recorded
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - payment
+                      - order
+                      properties:
+                        payment:
+                          $ref: '#/components/schemas/Payment'
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /customer/factories/{factory}/orders:
     post:
       operationId: placeOwnOrder
@@ -4191,6 +4693,44 @@ components:
       description: Factory customer id (own factory only)
       schema:
         type: integer
+    ReportPeriodType:
+      name: period
+      in: query
+      required: false
+      description: Report period (Asia/Tashkent). Presets are FULL calendar periods containing `date` (week = Monday … Sunday); `custom` takes `from` + `to`. Plain `from` + `to` without `period` = custom (backward compatible).
+      schema:
+        type: string
+        enum:
+        - today
+        - week
+        - month
+        - quarter
+        - year
+        - custom
+    ReportDate:
+      name: date
+      in: query
+      required: false
+      description: 'Anchor date of a preset (default: today in Asia/Tashkent). Not with `custom` / `from` / `to`.'
+      schema:
+        type: string
+        format: date
+    ReportFrom:
+      name: from
+      in: query
+      required: false
+      description: Custom period start (required with `to`; not with a preset)
+      schema:
+        type: string
+        format: date
+    ReportTo:
+      name: to
+      in: query
+      required: false
+      description: Custom period end (required with `from`; ≥ from; at most 366 days inclusive)
+      schema:
+        type: string
+        format: date
     Search:
       name: search
       in: query
@@ -4954,19 +5494,10 @@ components:
           format: date-time
     Dashboard:
       type: object
-      description: 'Definitions: docs/architecture/FACTORY_MANAGEMENT.md §6. Amounts whole UZS.'
+      description: 'Definitions: docs/architecture/FACTORY_MANAGEMENT.md §6, FINANCE_ANALYTICS.md §9. Amounts whole soʻm (integers).'
       properties:
         period:
-          type: object
-          properties:
-            from:
-              type: string
-              format: date
-            to:
-              type: string
-              format: date
-            timezone:
-              type: string
+          $ref: '#/components/schemas/ReportPeriod'
         pipeline:
           type: object
           description: Current counts (not period-bound)
@@ -5029,6 +5560,50 @@ components:
               description: 'Now: Σ positive remaining_amount of open/completed orders'
             orders_with_balance:
               type: integer
+        credits:
+          type: object
+          description: 'Point in time (not period-bound): money to pay back to customers'
+          required:
+          - outstanding
+          - orders_with_credit
+          properties:
+            outstanding:
+              type: integer
+              description: Σ credit_amount > 0 of all orders
+            orders_with_credit:
+              type: integer
+        by_method:
+          type: array
+          description: 'Always four rows in this order: cash, card, bank_transfer, online. Completed rows with paid_at in the period; Σ net = net_cash'
+          minItems: 4
+          maxItems: 4
+          items:
+            type: object
+            required:
+            - method
+            - collected
+            - refunds
+            - net
+            properties:
+              method:
+                type: string
+                enum:
+                - cash
+                - card
+                - bank_transfer
+                - online
+              collected:
+                type: integer
+              refunds:
+                type: integer
+              net:
+                type: integer
+                description: collected − refunds
+        expenses_by_category:
+          type: array
+          description: Non-deleted expenses with spent_on in the period, non-zero categories only, amount descending; Σ amount = expenses
+          items:
+            $ref: '#/components/schemas/ExpenseCategoryTotal'
     FactoryProfileInput:
       type: object
       properties:
@@ -6979,6 +7554,14 @@ components:
       - discount
       - record_payment
       properties:
+        refund:
+          type: object
+          description: Present only when the order holds credit and the caller has `payments.create` (Phase 10). `max_amount` is the current credit, computed by the server.
+          required:
+          - max_amount
+          properties:
+            max_amount:
+              type: integer
         accept:
           type: boolean
         reject:
@@ -7108,3 +7691,376 @@ components:
         created_at:
           type: string
           format: date-time
+    ReportPeriod:
+      type: object
+      description: The resolved report period (Asia/Tashkent business days, inclusive). previous / next come from the server; `next` is null when it would start after today.
+      required:
+      - type
+      - from
+      - to
+      - timezone
+      - previous
+      - next
+      properties:
+        type:
+          type: string
+          enum:
+          - today
+          - week
+          - month
+          - quarter
+          - year
+          - custom
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+          example: Asia/Tashkent
+        previous:
+          type: object
+          required:
+          - from
+          - to
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        next:
+          oneOf:
+          - type: object
+            required:
+            - from
+            - to
+            properties:
+              from:
+                type: string
+                format: date
+              to:
+                type: string
+                format: date
+          - type: 'null'
+    ExpenseCategoryTotal:
+      type: object
+      required:
+      - category
+      - amount
+      - count
+      properties:
+        category:
+          type: string
+          enum:
+          - electricity
+          - water
+          - gas
+          - rent
+          - salary
+          - detergent
+          - transport
+          - equipment_repair
+          - advertising
+          - other
+        amount:
+          type: integer
+        count:
+          type: integer
+    Expense:
+      type: object
+      description: Whole soʻm. The list gives has_receipt; the detail adds receipt.
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          enum:
+          - electricity
+          - water
+          - gas
+          - rent
+          - salary
+          - detergent
+          - transport
+          - equipment_repair
+          - advertising
+          - other
+        amount:
+          type: integer
+        spent_on:
+          type: string
+          format: date
+        description:
+          type:
+          - string
+          - 'null'
+        has_receipt:
+          type: boolean
+        receipt:
+          oneOf:
+          - type: object
+            properties:
+              url:
+                type: string
+                description: Signed, valid 30 minutes
+              mime_type:
+                type: string
+              size_bytes:
+                type: integer
+              original_name:
+                type: string
+          - type: 'null'
+        created_by:
+          oneOf:
+          - $ref: '#/components/schemas/PersonRef'
+          - type: 'null'
+        updated_by:
+          oneOf:
+          - $ref: '#/components/schemas/PersonRef'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PersonRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    ExpenseInput:
+      type: object
+      required:
+      - category
+      - amount
+      - spent_on
+      additionalProperties: true
+      properties:
+        category:
+          type: string
+          enum:
+          - electricity
+          - water
+          - gas
+          - rent
+          - salary
+          - detergent
+          - transport
+          - equipment_repair
+          - advertising
+          - other
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 10000000000
+        spent_on:
+          type: string
+          format: date
+          description: Not in the future (Asia/Tashkent); not before 2020-01-01
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+    RecordRefundRequest:
+      type: object
+      required:
+      - amount
+      - method
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          description: Whole soʻm, at most the order's credit
+        method:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+        reference:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+    TrendValues:
+      type: object
+      required:
+      - gross_revenue
+      - refunds
+      - net_revenue
+      - expenses
+      - operating_result
+      - orders_completed
+      - billed_order_value
+      properties:
+        gross_revenue:
+          type: integer
+        refunds:
+          type: integer
+        net_revenue:
+          type: integer
+          description: gross_revenue − refunds
+        expenses:
+          type: integer
+        operating_result:
+          type: integer
+          description: net_revenue − expenses (a profit indicator, not accounting profit)
+        orders_completed:
+          type: integer
+        billed_order_value:
+          type: integer
+    AnalyticsTrend:
+      type: object
+      required:
+      - period
+      - bucket
+      - series
+      - totals
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportPeriod'
+        bucket:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+        series:
+          type: array
+          items:
+            allOf:
+            - type: object
+              required:
+              - bucket_start
+              - bucket_end
+              properties:
+                bucket_start:
+                  type: string
+                  format: date
+                bucket_end:
+                  type: string
+                  format: date
+            - $ref: '#/components/schemas/TrendValues'
+        totals:
+          $ref: '#/components/schemas/TrendValues'
+    AnalyticsServices:
+      type: object
+      required:
+      - period
+      - items
+      - totals
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportPeriod'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - service_id
+            - service_name
+            - pricing_unit
+            - orders
+            - items
+            - quantity
+            - amount
+            - share_bp
+            properties:
+              service_id:
+                type: integer
+              service_name:
+                type: string
+              pricing_unit:
+                type: string
+                enum:
+                - sqm
+                - piece
+                - fixed
+              orders:
+                type: integer
+              items:
+                type: integer
+              quantity:
+                type: string
+                description: Decimal string, 4 places (m² / pieces / count)
+                example: '25.8300'
+              amount:
+                type: integer
+              share_bp:
+                type: integer
+                description: Basis points of items_amount (10000 = 100 %), half up
+        totals:
+          type: object
+          required:
+          - items_amount
+          - billed_order_value
+          - order_adjustments
+          properties:
+            items_amount:
+              type: integer
+            billed_order_value:
+              type: integer
+            order_adjustments:
+              type: integer
+              description: 'billed_order_value − items_amount: minimum-order top-up − discount'
+    AnalyticsCustomers:
+      type: object
+      required:
+      - period
+      - active
+      - new
+      - returning
+      - with_balance
+      - top_by_billed
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportPeriod'
+        active:
+          type: integer
+          description: Distinct customers with an order created in the period (any status)
+        new:
+          type: integer
+          description: Active customers whose first order at this factory is in the period
+        returning:
+          type: integer
+          description: active − new
+        with_balance:
+          type: integer
+          description: 'Point in time: distinct customers owing on a non-cancelled / non-rejected order'
+        top_by_billed:
+          oneOf:
+          - type: array
+            maxItems: 10
+            items:
+              type: object
+              properties:
+                factory_customer_id:
+                  type: integer
+                name:
+                  type: string
+                phone:
+                  type: string
+                orders:
+                  type: integer
+                billed:
+                  type: integer
+                  description: Σ final_total of their orders completed in the period
+          - type: 'null'
+          description: 'Up to 10, billed descending (ties: customer id); null without `customers.view`'

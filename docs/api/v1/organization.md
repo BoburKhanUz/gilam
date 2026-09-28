@@ -288,31 +288,57 @@ customer's orders, newest first.
 
 ## GET /api/v1/organization/dashboard
 
-`reports.view`. Query `from`, `to` (`YYYY-MM-DD`, business-timezone dates,
-inclusive, both or neither, max 366 days; default today). Every figure has
-one exact definition (FACTORY_MANAGEMENT.md §6):
+`reports.view`. The report period (Phase 10, shared by the dashboard,
+expenses list, payments journal and analytics — FINANCE_ANALYTICS.md §6.3):
+
+| Query | Meaning |
+|---|---|
+| `period=today` (default) | the business day `date` (default today, Asia/Tashkent) |
+| `period=week` | Monday … Sunday of the week containing `date` |
+| `period=month` / `quarter` / `year` | the full calendar month / quarter / year containing `date` |
+| `period=custom&from=&to=` | any range, `to ≥ from`, at most 366 days inclusive |
+| `from=&to=` (no `period`) | the same as custom — Phase 4 consumers keep working |
+
+`date` is only for presets; `from`/`to` only for custom (else 422). Every
+response echoes `period` with the server's `previous` and `next` periods
+(`next` is null when it would start after today), so clients never do date
+arithmetic. Every figure has one exact definition (FACTORY_MANAGEMENT.md §6,
+FINANCE_ANALYTICS.md §9):
 
 ```json
 { "dashboard": {
-  "period": { "from": "2026-09-27", "to": "2026-09-27", "timezone": "Asia/Tashkent" },
+  "period": { "type": "today", "from": "2026-09-27", "to": "2026-09-27", "timezone": "Asia/Tashkent",
+              "previous": { "from": "2026-09-26", "to": "2026-09-26" }, "next": null },
   "pipeline": { "new": 1, "accepted": 0, "awaiting_measurement": 1, "in_process": 0, "ready": 0, "delivering": 0 },
   "orders": { "created": 5, "completed": 1, "cancelled": 1, "rejected": 1 },
   "billed_order_value": 189980, "average_order_value": 189980, "area_washed_sqm": "12.9150",
   "cash_collected": 279980, "refunds": 10000, "net_cash": 269980,
   "expenses": 50000, "operating_result": 219980,
-  "receivables": { "outstanding": 109980, "orders_with_balance": 2 } } }
+  "receivables": { "outstanding": 109980, "orders_with_balance": 2 },
+  "credits": { "outstanding": 37020, "orders_with_credit": 1 },
+  "by_method": [
+    { "method": "cash", "collected": 189980, "refunds": 10000, "net": 179980 },
+    { "method": "card", "collected": 90000, "refunds": 0, "net": 90000 },
+    { "method": "bank_transfer", "collected": 0, "refunds": 0, "net": 0 },
+    { "method": "online", "collected": 0, "refunds": 0, "net": 0 } ],
+  "expenses_by_category": [ { "category": "rent", "amount": 50000, "count": 1 } ] } }
 ```
 
 `operating_result` = net cash − expenses: the approved profit *indicator*,
-not accounting profit.
+not accounting profit. `receivables` and `credits` (money to pay back,
+Σ `credit_amount`) are point in time, not bound to the period. `by_method`
+always has the four methods in this order; Σ `net` = `net_cash`.
+`expenses_by_category` lists non-zero categories, largest first; Σ = `expenses`.
+Phase 10 added `period.type/previous/next`, `credits`, `by_method` and
+`expenses_by_category`; every earlier field is unchanged.
 
 ## GET /api/v1/organization/payments
 
 `payments.view` (Phase 9). The factory's payments journal: payments and
 refunds of its own orders, newest `paid_at` first, each with
-`order_number` and `customer` (`id`, `name`). Query: `from` + `to`
-(business-timezone dates on `paid_at`, inclusive, both or neither),
-`method` (`cash` | `card` | `bank_transfer` | `online`), `type`
+`order_number` and `customer` (`id`, `name`). Query: the report period
+(`period` / `date` / `from` / `to`, as for the dashboard, on `paid_at`;
+optional — without one the journal covers all time), `method` (`cash` | `card` | `bank_transfer` | `online`), `type`
 (`payment` | `refund`), `per_page`, `page`. `data.totals` sums the
 **completed** rows of the whole filter (not only the page), same
 definition as the dashboard's cash figures:
@@ -321,8 +347,110 @@ definition as the dashboard's cash figures:
 { "items": [ { "id": 81, "order_id": 40, "order_number": "CP-2026-000040", "type": "payment", "method": "cash",
     "status": "completed", "amount": 50000, "reference": null, "paid_at": "2026-09-27T09:15:00+00:00",
     "created_at": "2026-09-27T09:15:00+00:00", "customer": { "id": 12, "name": "Aziza Yusupova" } } ],
-  "totals": { "payments": 50000, "refunds": 0, "net": 50000, "count": 1 } }
+  "totals": { "payments": 50000, "refunds": 0, "net": 50000, "count": 1 },
+  "period": { "type": "today", "from": "2026-09-27", "to": "2026-09-27", "timezone": "Asia/Tashkent", "previous": { "from": "2026-09-26", "to": "2026-09-26" }, "next": null } }
 ```
+
+`period` echoes the resolved period (null: all time). For the same period,
+`totals.net` equals the dashboard's `net_cash`.
+
+## Expenses (Phase 10)
+
+Business costs (BUSINESS_RULES §14): a fixed category (`electricity`,
+`water`, `gas`, `rent`, `salary`, `detergent`, `transport`,
+`equipment_repair`, `advertising`, `other`), a whole-soʻm `amount`
+(1 … 10,000,000,000), the business date `spent_on` (Asia/Tashkent, not in
+the future, not before 2020-01-01), an optional `description` (≤ 500) and an
+optional private receipt. The server sets the factory, creator, editor and
+timestamps — `factory_id`, `created_by`, `updated_by`, `deleted_by` → 422.
+Other factories' and deleted expenses → 404. Every change is audited.
+
+```json
+{ "expense": { "id": 14, "category": "electricity", "amount": 1250000, "spent_on": "2026-09-25",
+  "description": "September bill", "has_receipt": true,
+  "receipt": { "url": "https://…signed…", "mime_type": "application/pdf", "size_bytes": 307200, "original_name": "receipt.pdf" },
+  "created_by": { "id": 3, "name": "Demo Owner" }, "updated_by": null,
+  "created_at": "2026-09-27T05:00:00+00:00", "updated_at": "2026-09-27T05:00:00+00:00" } }
+```
+
+## GET /api/v1/organization/expenses
+
+`expenses.view`. Newest `spent_on` first. Query: the report period on
+`spent_on` (optional — without one, all time), `category`, `per_page`,
+`page`. List items carry `has_receipt` (no URL). `data.totals` covers the
+whole filter: `{ "amount": 3250000, "count": 3, "by_category": [ { "category":
+"rent", "amount": 3000000, "count": 1 }, … ] }` (largest first);
+`data.period` echoes the resolved period (null: all time).
+
+## POST /api/v1/organization/expenses
+
+`expenses.create`. JSON `{ "category": "rent", "amount": 3000000,
+"spent_on": "2026-09-01", "description": null }`, or multipart with an
+optional `receipt` (jpg / png / webp / pdf, ≤ 5 MB). **201** `data.expense`.
+Audited as `expense.created`.
+
+## GET /api/v1/organization/expenses/{expense}
+
+`expenses.view`. The expense with creator, last editor and `receipt`
+(signed URL, valid 30 minutes; null without a receipt).
+
+## PUT /api/v1/organization/expenses/{expense}
+
+`expenses.update`. Replaces `category`, `amount`, `spent_on`,
+`description` (same rules as create; the receipt has its own endpoints).
+Audited as `expense.updated` with `{field: [old, new]}` changes.
+
+## DELETE /api/v1/organization/expenses/{expense}
+
+`expenses.delete`. Soft delete (`deleted_at`, `deleted_by`): the expense
+leaves every list, total, dashboard and analytics figure but stays
+traceable. Audited as `expense.deleted`.
+
+## POST /api/v1/organization/expenses/{expense}/receipt
+
+`expenses.update`. Multipart `receipt` (jpg / png / webp / pdf, ≤ 5 MB).
+Private object storage, one receipt per expense (the previous file is
+removed). Audited as `expense.receipt_updated` (never with the URL).
+
+## DELETE /api/v1/organization/expenses/{expense}/receipt
+
+`expenses.update`. Removes the receipt; audited as `expense.receipt_removed`
+(nothing is audited when there was none).
+
+## Analytics (Phase 10)
+
+`analytics.view`. Every endpoint takes the report period (default today)
+and echoes it. Definitions: FINANCE_ANALYTICS.md §9. No export — that is
+Phase 11 (plan feature gating).
+
+## GET /api/v1/organization/analytics/trend
+
+Money and orders per bucket: `bucket_start`, `bucket_end`, `gross_revenue`,
+`refunds`, `net_revenue`, `expenses`, `operating_result`,
+`orders_completed`, `billed_order_value`. Buckets cover the period exactly
+(clipped at its ends; weeks Monday … Sunday); empty buckets are zeros. The
+server picks `day` (≤ 31 days), `week` (≤ 92) or `month`; `?bucket=` may
+override while the period has at most 62 buckets (else 422). `data.trend.totals`
+= Σ buckets = the dashboard for the same period.
+
+## GET /api/v1/organization/analytics/services
+
+Items of orders **completed** in the period, per service and pricing unit
+(extras and delivery under their own service): `service_id`,
+`service_name`, `pricing_unit`, `orders`, `items`, `quantity` (decimal
+string, 4 places), `amount`, `share_bp` (basis points of the items amount,
+10000 = 100 %, half up per row). `totals`: `items_amount`,
+`billed_order_value`, `order_adjustments` (= billed − items: minimum-order
+top-up − discount). Σ amounts + adjustments = billed value.
+
+## GET /api/v1/organization/analytics/customers
+
+`active` (distinct customers with an order created in the period, any
+status), `new` (their first order at this factory is in the period),
+`returning` (= active − new), `with_balance` (point in time: owing on a
+non-cancelled / non-rejected order), `top_by_billed` (up to 10: `factory_customer_id`,
+`name`, `phone`, `orders`, `billed` of orders completed in the period,
+ties by id) — **only with `customers.view` as well**, otherwise null.
 
 ## GET /api/v1/organization/activity
 
