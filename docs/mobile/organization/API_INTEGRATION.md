@@ -18,7 +18,7 @@ mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, ca
   signs out.
 - **Pagination:** `data.items` + `meta.pagination`; lists load 20 per page
   with a "load more" footer (`PagedLoading`). `ApiPage.extra` keeps other
-  `data` keys (the journal's `totals`). Nothing loads "everything"; the
+  `data` keys (the journal's and expenses' `totals` and `period`). Nothing loads "everything"; the
   service catalogue (a handful of rows) is read as one page of 100.
 - **State:** Riverpod 3 (`ProviderScope(retry: null)`: errors show with a
   retry button, never silent retries). Order details are an
@@ -34,11 +34,13 @@ mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, ca
 | Orders | `GET/POST organization/orders`, `GET/PATCH organization/orders/{id}` (+ `staff_actions`, G4), `accept`, `reject`, `cancel`, `status`, `confirm-final`, `finalize`, `items`, `items/{item}/measurement`, `discount`, `payments` |
 | Quote | `POST organization/pricing/preview` |
 | Customers | `organization/customers`, `/{id}`, `/statistics`, `/orders`, `/payments`, `/block`, `/unblock` |
-| Payments | `GET organization/payments` (journal + totals, G6) |
+| Payments | `GET organization/payments?period=&date=` (journal + totals + resolved period, G6 / Phase 10), `POST organization/orders/{id}/refunds` (Phase 10) |
+| Expenses | `GET/POST organization/expenses` (JSON or multipart with `receipt`), `GET/PUT/DELETE organization/expenses/{id}`, `POST/DELETE …/{id}/receipt` (Phase 10) |
+| Analytics | `GET organization/analytics/trend`, `/services`, `/customers` (Phase 10) |
 | Activity | `GET organization/activity?actor=customer` (G5) |
 | Catalogue | `organization/services`, `/{id}`, `/activate`, `/deactivate`, `/{id}/prices` |
 | Staff | `organization/employees`, `/{id}`, `/permissions`, access actions, `organization/permissions` |
-| Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard` |
+| Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard?period=&date=&from=&to=` |
 
 Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
 
@@ -49,6 +51,12 @@ Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
   whole soʻm integers, sizes as decimal strings (`"3.6"`).
 - Never computes money, workflow conditions or permissions beyond hiding
   UI; `staff_actions` decides order buttons.
+- **Report periods (Phase 10):** the app sends `period` (+ `date` for
+  presets, `from` / `to` for a picked custom range) and shows the period the
+  server resolved; ‹ › re-ask with the server's `previous` / `next`. No
+  report date arithmetic on the device (the old rolling 7 / 30-day windows
+  are gone). Shares arrive as basis points and are only formatted; bar
+  lengths in the trend are a visual scale of the server's numbers.
 - Business-rule refusals (422 without field errors) show the server's
   message as detail; field errors are shown on their fields.
 

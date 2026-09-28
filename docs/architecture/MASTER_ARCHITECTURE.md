@@ -315,11 +315,12 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–9 are complete (see `docs/development/PROJECT_STATE.md`).
+Phases 1–10 are complete (see `docs/development/PROJECT_STATE.md`).
 Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
 [`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6),
 [`ORDER_MANAGEMENT.md`](ORDER_MANAGEMENT.md) (7),
 [`CUSTOMER_MOBILE_APP.md`](CUSTOMER_MOBILE_APP.md) (8, with `docs/mobile/`),
-[`ORGANIZATION_MOBILE_APP.md`](ORGANIZATION_MOBILE_APP.md) (9, with `docs/mobile/organization/`).
-Next: Phase 10 — Finance & Analytics.
+[`ORGANIZATION_MOBILE_APP.md`](ORGANIZATION_MOBILE_APP.md) (9, with `docs/mobile/organization/`),
+[`FINANCE_ANALYTICS.md`](FINANCE_ANALYTICS.md) (10).
+Next: Phase 11 — Subscription / SaaS.

@@ -305,11 +305,12 @@ append-only and powers customer-app tracking. `completed_at` /
 ## 13. Payments
 
 Order payment state is derived, not stored: `unpaid` (paid 0),
-`partially_paid`, `paid` (remaining ≤ 0).
+`partially_paid`, `paid` (paid = payable), `overpaid` (credit > 0, Phase 6).
 
 ```
 paid_amount      = Σ completed payments − Σ completed refunds
-remaining_amount = (final_total ?? estimated_total) − paid_amount   (generated column)
+remaining_amount = max(payable − paid_amount, 0)   (generated; payable = final_total ?? estimated_total, 0 when cancelled / rejected)
+credit_amount    = max(paid_amount − payable, 0)   (generated; money to refund)
 ```
 
 - Multiple payments per order (e.g. 100,000 now, 89,980 on delivery).
@@ -323,6 +324,18 @@ remaining_amount = (final_total ?? estimated_total) − paid_amount   (generated
   payable, 0)`, and the payment state is `overpaid`; it is settled with a
   refund (Phase 10). Finalization is never blocked by a prepayment.
   Example: final 80,000, paid 100,000 → remaining 0, credit 20,000.
+- **Phase 10 — refunds** (`payments.create`, `RecordRefund`): a refund pays
+  back the order's credit and nothing else — at most the current
+  `credit_amount`, re-read with the order row locked so concurrent refunds
+  can never exceed it; refused with `no_credit` / `refund_exceeds_credit`.
+  It is a completed `refund` row (`paid_at` = now, methods cash / card /
+  bank transfer / online) and lowers `paid_amount`; allowed in any status,
+  including cancelled, rejected and completed. Audited as
+  `payment.refunded` (amount, method, credit before / after).
+- **Phase 10 — no voiding:** a completed payment is never changed to
+  cancelled (that would rewrite past cash-basis reports). Mistaken payments
+  are corrected only through a refund where credit exists; anything else is
+  deferred to a later, explicitly approved rule.
 - Overpayment is rejected unless a specific business rule explicitly allows it
   (none defined yet — default is reject).
 - **Phase 7:** staff record payments per order (`payments.create`), at most
@@ -342,6 +355,14 @@ Worked examples (tested per prompt §79.12):
 - Expenses are never customer payments and are stored separately.
 - Each expense: category, amount, date, description, optional attachment,
   creator (audited).
+- **Phase 10 rules:** amount a whole number of soʻm, 1 … 10,000,000,000;
+  `spent_on` a business date (Asia/Tashkent), not in the future and not
+  before 2020-01-01; description ≤ 500. The server sets factory, creator,
+  editor and timestamps. The receipt is one private file (jpg / png / webp /
+  pdf ≤ 5 MB) shown through a 30-minute signed URL. Deleting is a soft
+  delete: the expense leaves every list and report but stays traceable.
+  Permissions `expenses.view / create / update / delete`; audit actions
+  `expense.created / updated / deleted / receipt_updated / receipt_removed`.
 
 ## 15. Financial Reporting & Terminology (final, Phase 3)
 
@@ -361,8 +382,16 @@ The data model supports a **cash-basis operating view**, not formal
 
 Revenue (customer payments) and expenses are separate tables and are never
 mixed. Online and manual orders count identically. All figures are computed
-by the backend from stored records; reporting periods (today … custom range)
-arrive in Phase 10.
+by the backend from stored records.
+
+**Phase 10 — periods.** A period is a set of whole business days in
+Asia/Tashkent: today, the calendar week (Monday … Sunday), month, quarter or
+year containing a date, or a custom range of at most 366 days. The server
+resolves the dates and the previous / next period; clients never do report
+date arithmetic. Receivables and credits (money to refund) are point-in-time
+figures, never bound to a period. Every report metric (formula, source,
+statuses, timezone, rounding, permission) is listed in
+`docs/architecture/FINANCE_ANALYTICS.md` §9.
 
 ## 16. Subscriptions (Platform Revenue Model)
 

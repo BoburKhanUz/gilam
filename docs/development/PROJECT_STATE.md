@@ -13,8 +13,71 @@ Living document. Update after every completed phase / major milestone.
 - Phase 6 — Pricing & Calculation Engine: **COMPLETED** (approved)
 - Phase 7 — Order Management: **COMPLETED** (approved)
 - Phase 8 — Customer Mobile Application: **COMPLETED**
-- Phase 9 — Organization Mobile Application: **COMPLETED** (awaiting approval)
-- Phase 10 — Finance & Analytics: **NEXT** (not started)
+- Phase 9 — Organization Mobile Application: **COMPLETED**
+- Phase 10 — Finance & Analytics: **COMPLETED** (awaiting approval)
+- Phase 11 — Subscription / SaaS: **NEXT** (not started)
+
+## Phase 10 Checkpoint
+
+```
+PHASE: 10
+STATUS: COMPLETED
+
+BASELINE (before any change): 480 backend tests / 11,546 assertions /
+102 API routes / 28 migrations; clean tree at 10edf7d (design 0e0f489).
+
+GATE:
+[x] Design + audit: FINANCE_ANALYTICS.md (X1–X7, D1–D5 approved)
+[x] Report periods: ReportPeriod (today / week Mon–Sun / month / quarter /
+    year / custom ≤ 366 days, Asia/Tashkent, previous / next by the server);
+    plain from/to still works
+[x] Expenses: CRUD + private receipt (jpg/png/webp/pdf ≤ 5 MB, 30-min
+    signed URL), soft delete, audit, expenses.* permissions
+[x] Refunds: POST orders/{order}/refunds (payments.create), capped by the
+    credit under a row lock (no_credit / refund_exceeds_credit), audit
+    payment.refunded, staff_actions.refund.max_amount; no payment voiding
+[x] Dashboard: by_method (4 rows), expenses_by_category, credits; existing
+    fields unchanged; journal takes the same periods
+[x] Analytics (analytics.view): trend (day/week/month buckets, zero-filled),
+    services (share_bp, reconciliation to billed value), customers (top
+    customers only with customers.view)
+[x] No migration (schema unchanged: 28 migrations, 0 pending)
+[x] Backend 535 tests / 14,196 assertions (55 new finance tests incl.
+    two-connection refund concurrency; security sweep covers every new
+    endpoint); Pint; syntax; OpenAPI valid (113 unique operationIds);
+    docs synced
+[x] Mutation: 101 mutants — 99 killed, 2 logically equivalent, 0 others
+[x] Organization app: report (periods, methods, categories, receivables /
+    credits drill-downs), expenses (list / form / detail / receipt),
+    refund sheet, analytics; journal on server periods; uz + ru
+[x] Flutter: org 62 + 4 live, customer 68, core 5; analyze / format clean;
+    live contract against Docker (owner, employee, other factory)
+[x] Web build screenshots (uz / ru, 360 / 320 dp, owner / employee, empty,
+    zero, large, long text); release APK (HTTPS only, INTERNET only)
+[x] Security scan clean; Docker 7/7 healthy, /up 200, infra:check 5/5
+
+BACKEND ADDITIONS (11 routes; 113 in total):
+- GET/POST organization/expenses, GET/PUT/DELETE organization/expenses/{id},
+  POST/DELETE organization/expenses/{id}/receipt
+- POST organization/orders/{order}/refunds
+- GET organization/analytics/trend | services | customers
+- dashboard / payments journal: ?period=&date= (+ from/to), period echo
+- dashboard: by_method, expenses_by_category, credits
+- staff order detail: staff_actions.refund {max_amount}
+- audit: payment.refunded, expense.created / updated / deleted /
+  receipt_updated / receipt_removed
+
+KNOWN ISSUES:
+- Local Docker only: private-media signed URLs carry the internal host
+  `minio:9000`, so receipt previews (like logos / avatars) cannot load in a
+  browser or device against the dev stack; the screen falls back to
+  "Chekni yuklab boʻlmadi". Production storage has a public endpoint.
+- Release signing needs android/key.properties (not in the repo).
+- No Android device / emulator here (build + widget tests + web build).
+
+NEXT PHASE:
+PHASE 11 — Subscription / SaaS
+```
 
 ## Phase 9 Checkpoint
 

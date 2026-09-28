@@ -98,7 +98,9 @@ keep their snapshot. Display order: `PUT organization/services/order`.
 
 Period `from`–`to` are **dates in the business timezone**
 (`platform.business_timezone`, default `Asia/Tashkent`), inclusive; default
-today. All amounts whole UZS.
+today. All amounts whole soʻm. Since Phase 10 the period can also be a
+server-resolved preset (`period=today|week|month|quarter|year|custom`,
+`date`), echoed with its previous / next period — FINANCE_ANALYTICS.md §6.3.
 
 | Metric | Definition |
 |---|---|
@@ -114,6 +116,9 @@ today. All amounts whole UZS.
 | `expenses` | Σ non-deleted expenses with `spent_on` in period |
 | `operating_result` | `net_cash − expenses` — the approved profit indicator, not accounting profit |
 | `receivables.outstanding` | now: Σ positive `remaining_amount` of non-cancelled, non-rejected orders |
+| `credits.outstanding` (Phase 10) | now: Σ positive `credit_amount` of all orders (money to refund); `orders_with_credit` their count |
+| `by_method[]` (Phase 10) | per method, always cash, card, bank_transfer, online: `collected` / `refunds` = completed rows of that type with `paid_at` in period, `net` = collected − refunds; Σ net = `net_cash` |
+| `expenses_by_category[]` (Phase 10) | per category: Σ and count of non-deleted expenses with `spent_on` in period; non-zero only, amount descending; Σ = `expenses` |
 
 ## 7. Public directory and nearby search
 

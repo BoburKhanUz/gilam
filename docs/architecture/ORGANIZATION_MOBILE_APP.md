@@ -235,7 +235,7 @@ permissions (403, no mutation).
 - **API:** 102 routes (+3), OpenAPI valid (102 unique operationIds, 2
   pre-existing warnings), markdown references synced; no migrations.
 - **Flutter:** organization app 39 tests (17 unit, 14 widget including a
-  116-render screen tour — 29 screens × uz / ru × phone / 320 dp —, 6
+  116-render screen tour — 29 screens × uz / ru × phone / 320 dp (Phase 10: 35 screens, 140 renders) —, 6
   journeys A–F, 2 live contract tests passed against the Docker API);
   customer app 68 (unchanged after the core moved into the shared
   package); shared package 5. `flutter analyze` and `dart format` clean.

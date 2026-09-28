@@ -79,9 +79,50 @@ address and the addresses on its orders.
 
 ## Payments tab
 
-Journal (Bugun / 7 kun / 30 kun / Hammasi × method) with the server's
-totals (received, refunds, net) and each payment's customer and order;
-"Toʻlov kutilmoqda" lists orders with money due now.
+Journal (Hammasi / Bugun / Hafta / Oy / Chorak / Yil / Boshqa × method) with
+the server's totals (received, refunds, net), the server-resolved period
+with ‹ › navigation, and each payment's customer and order (refunds as
+"−…"); "Toʻlov kutilmoqda" lists orders with money due now.
+
+## Refund (journey H, Phase 10)
+
+An order holding credit (paid more than it is worth — also every paid
+cancelled / rejected order) shows **Qaytarish / Возврат** when the server's
+`staff_actions.refund` is present. The sheet shows the refundable amount
+(the server's `max_amount`), starts at it, and asks for the method (naqd /
+karta / bank oʻtkazmasi / onlayn), an optional reference and note; a
+confirmation dialog repeats amount and method. The server refuses more than
+the credit (`refund_exceeds_credit`) or a refund without credit
+(`no_credit`), shown in the user's language. The order, journal and report
+refresh from the server.
+
+## Report (Phase 10)
+
+Period chips Bugun · Hafta · Oy · Chorak · Yil · Boshqa (a date-range
+picker); the title and ‹ › come from the server's period. Sections: Pul
+(received, refunds, net, expenses, operating result — "not accounting
+profit"), by payment method (four rows), expenses by category (link to
+Xarajatlar), orders, receivables (drill-down to unpaid / partially paid
+orders) and credits to refund (drill-down to overpaid orders); the last two
+are "hozirgi holat" (point in time).
+
+## Expenses (journey G, Phase 10)
+
+List for a period (default: this month) and a category, with the server's
+total and per-category totals; add (category chips, amount in soʻm, date not
+later than today, description, receipt photo from camera / gallery — sent in
+the same request), detail (who recorded / edited it, the receipt through a
+short-lived link), edit, replace / remove the receipt, delete with
+confirmation (the expense leaves the reports but stays in the history).
+
+## Analytics (Phase 10)
+
+Tahlil for a period (default: this month): the trend (bars per day / week /
+month as the server buckets them; tap a bar for all its figures), services
+(amount, orders, items, quantity and the server's share) with the
+reconciliation to the billed value, and customer counts (active, new,
+returning, with balance); the top customers only when the server sends them
+(`customers.view`).
 
 ## Koʻproq
 
@@ -89,7 +130,7 @@ Faoliyat (what customers did: new app orders, confirmations, declines,
 cancellations — in-app; push comes in Phase 13), services and prices
 (history, new price effective now — existing orders keep theirs),
 employees (permissions, access), factory profile, settings, working hours,
-report, language, password, sign out. Each item only with its permission.
+report, analytics, expenses, language, password, sign out. Each item only with its permission.
 
 ## Offline
 

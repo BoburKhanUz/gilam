@@ -274,6 +274,26 @@ Verify: reports computed server-side only; profit never conflated with raw
 revenue or with cash collected vs. receivable, per the documented
 definitions.
 
+**Status: COMPLETED.** Design and metric definitions:
+`docs/architecture/FINANCE_ANALYTICS.md` (decisions D1–D5 approved).
+Delivered:
+- Server-resolved report periods (`ReportPeriod`: today, calendar week /
+  month / quarter / year, custom ≤ 366 days; Asia/Tashkent; previous / next)
+  on the dashboard, payments journal, expenses list and analytics.
+- Expenses (`expenses.*`): CRUD, private receipt, soft delete, audit.
+- Refunds (`payments.create`): settle order credit only, row-locked,
+  audited; `staff_actions.refund`. No payment voiding (D2).
+- Dashboard breakdowns: by payment method, by expense category, credits.
+- Analytics (`analytics.view`): trend, services, customers (+ top customers
+  with `customers.view`).
+- Organization app: report, expenses, refund, analytics; journal on server
+  periods; uz + ru.
+- No migration; 11 routes (113); 55 backend tests; mutation 99/101 (2
+  equivalent); Flutter unit / widget / journeys G–H / live tests.
+- Deferred: export (Phase 11 plan gating, D4), subscription gating (11),
+  platform revenue (12), notifications / gateway refunds (13), voiding a
+  mistaken payment (needs an approved rule).
+
 ## PHASE 11 — Subscription / SaaS
 
 Tasks: plans, plan features, subscriptions, expiration + grace period

@@ -185,7 +185,9 @@ stated otherwise.
 - Estimated: `estimated_subtotal`, `estimated_additional_total`, `estimated_delivery_total`, `estimated_discount`, `estimated_total` bigint not null default 0
 - Final: `final_subtotal`, `final_additional_total`, `final_delivery_total`, `final_discount`, `final_total` bigint nullable (set together)
 - Discount input: `discount_type` enum `fixed|percent` nullable; `discount_value` bigint nullable (UZS, or basis points: 1000 = 10.00 %)
-- `paid_amount` bigint ≥ 0 default 0; `remaining_amount` bigint **generated** `coalesce(final_total, estimated_total) − paid_amount` (negative = refund owed)
+- `paid_amount` bigint ≥ 0 default 0 (Σ completed payments − Σ completed refunds)
+- `remaining_amount` bigint **generated**, never negative: what the customer still owes = `max(payable − paid_amount, 0)`, payable = `coalesce(final_total, estimated_total)` (0 for cancelled / rejected orders)
+- `credit_amount` bigint **generated**, never negative: money owed back to the customer = `max(paid_amount − payable, 0)` (all of `paid_amount` for cancelled / rejected orders); settled by refunds (Phase 10). `remaining_amount` and `credit_amount` are separate concepts and at most one of them is non-zero
 - `final_priced_at`, `final_priced_by` (FK users, nullable); `completed_at`, `cancelled_at`, `cancellation_reason`
 - `created_by` FK → users nullable (customer for app orders, staff for manual)
 - **CK** every amount ≥ 0; `estimated_total = subtotal + additional + delivery − discount`; same for final when set; all-or-none final columns; discount ≤ subtotal + additional; discount type/value together; percent ≤ 10000
@@ -387,6 +389,15 @@ Expiry never deletes factory data (master spec §44).
 | `reviews` | 8 (customer app) | requires completed-order flows |
 | `notifications` | 13 | FCM/notification architecture |
 | `subscription_payments`, gateway fields on `payments` | 11 / 13 | no gateway yet (D3) |
+
+## 14a. Phase 10 (finance & analytics) — no migration
+
+Phase 10 reuses the existing schema unchanged (28 migrations, none added):
+refunds are `payments` rows with `type = refund`; expenses and their
+receipts use `expenses` and the polymorphic `media` table (collection
+`receipt`); new audit actions are values of the `audit_logs.action` string.
+Every period query runs on an existing `(factory_id, <date>)` index; see
+`docs/architecture/FINANCE_ANALYTICS.md` §5, §13.
 
 ## 15. Phase 4 forward migrations
 

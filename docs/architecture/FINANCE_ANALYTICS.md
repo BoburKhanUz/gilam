@@ -1,10 +1,11 @@
 # Finance & Analytics (Phase 10)
 
-Status: **audit / design** — nothing in this document is implemented yet
-unless it is marked *existing*. The repository is the source of truth;
-where it disagrees with an older specification the conflict is listed in
-§1.3 and resolved in favour of the repository (or of the verified business
-rules), never silently.
+Status: **implemented (Phase 10)** — designed in `0e0f489`, decisions D1–D5
+approved (§17), implemented and verified as described here; §18 lists where
+the implementation refined the design. The repository is the source of
+truth; where it disagrees with an older specification the conflict is listed
+in §1.3 and resolved in favour of the repository (or of the verified
+business rules), never silently.
 
 Related: `BUSINESS_RULES.md` §13–§16, §19 · `FACTORY_MANAGEMENT.md` §6 ·
 `PRICING_ENGINE.md` · `ORDER_MANAGEMENT.md` · `DATABASE_DESIGN.md` §4.6 ·
@@ -325,7 +326,7 @@ Common to every metric:
 | Trend bucket | the metrics above per bucket | as above | as above | — | analytics.view |
 | Service amount | Σ final_amount of items (fallback estimated_amount only when final is null, which cannot happen on completed orders) | order_items ⋈ orders | orders completed in period; child/extra items attributed to their own service | — | analytics.view |
 | Service share | amount × 10 000 ÷ items_amount | derived | | half-up, basis points | analytics.view |
-| Order adjustments | billed_order_value − Σ item amounts (delivery, discount, minimum-order top-up) | derived | | — | analytics.view |
+| Order adjustments | billed_order_value − Σ item amounts = minimum-order top-up − discount (delivery is itself an item of the delivery service) | derived | | — | analytics.view |
 | Active customers | distinct factory_customer_id | orders | created_at in period, any status | — | analytics.view |
 | New customers | active customers whose **first** order (any status) is in the period | orders | | — | analytics.view |
 | Returning customers | active − new | derived | | — | analytics.view |
@@ -540,12 +541,39 @@ Flutter:
    - this file.
 8. Commits in logical groups; push; clean tree.
 
-## 17. Decisions requested
+## 17. Decisions (approved)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
-| D1 | Refunds under `payments.create`? | Yes, with no new key |
-| D2 | Void a mistaken completed payment (status → cancelled)? | Defer. Record corrections as refunds only when credit exists |
-| D3 | Analytics set (§6.5 trend / services / customers) enough for "Analytics"? | Yes. Nothing broader without a written requirement |
-| D4 | Export | Defer (X4) |
-| D5 | Periods are full calendar periods (not "to date") with `date` navigation | Yes |
+| D1 | Refunds under `payments.create`? | **Approved:** `payments.create`, credit > 0, amount ≤ current credit; no new key or role |
+| D2 | Void a mistaken completed payment (status → cancelled)? | **Approved: not implemented.** Payment rows stay immutable; corrections only through refunds where credit exists |
+| D3 | Analytics set | **Approved:** exactly trend, services, customers (+ top customers with `customers.view`) |
+| D4 | Export | **Approved: not implemented** (CSV / XLSX / PDF belong to plan feature gating, Phase 11) |
+| D5 | Periods | **Approved:** full calendar periods (week Monday … Sunday) resolved by the server with previous / next; custom ≤ 366 days |
+
+## 18. Implementation notes (refinements of the design)
+
+- **Period echo:** every report response carries `period: {type, from, to,
+  timezone, previous, next}`; `next` is null when it would start after
+  today. The dashboard keeps `from` / `to` / `timezone` (existing clients
+  unaffected). `date` is only for presets, `from` / `to` only for custom
+  (422 otherwise). The payments journal and the expenses list take the same
+  period but it is optional there (no period = all time, as before;
+  `data.period` is then null).
+- **`staff_actions.refund`** is omitted (not `false` / `null`) unless the
+  order holds credit and the caller has `payments.create`.
+- **`top_by_billed`** is `null` (not an empty list) without
+  `customers.view`; an empty list means no completed orders.
+- **Services** are grouped by service **and pricing unit** (quantities in
+  different units are never summed); the name is the service's current name.
+- **Expense list** items carry `has_receipt` and creator / editor names but
+  no receipt URL; the detail adds `receipt` with a 30-minute signed URL.
+  The organization app attaches photos (camera / gallery); PDF receipts are
+  accepted by the API (other clients) and opened externally in the app.
+- **Tenant context** is method-injected in the new controllers: Laravel
+  caches controller instances per route, so constructor-injected request
+  state could leak between requests in long-lived workers (found by the
+  analytics permission test, fixed before completion).
+- **Mobile:** the payments journal also moved from device-computed rolling
+  7 / 30-day windows to server periods; no report date arithmetic remains on
+  the device. Trend bar lengths are a visual scale of server figures only.

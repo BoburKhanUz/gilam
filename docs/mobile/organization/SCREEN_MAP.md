@@ -13,12 +13,13 @@ Bosh sahifa (the API enforces the same permission again). "—" = always.
 | · accept / reject / cancel / status / confirm-final | sheet / dialog | from `staff_actions` | `orders/{id}/accept`, `reject`, `cancel`, `status`, `confirm-final` |
 | · measurement / finalize | sheet / dialog | from `staff_actions` | `orders/{id}/items/{item}/measurement`, `finalize` |
 | · payment | sheet | from `staff_actions` | `POST orders/{id}/payments` |
+| · refund (Qaytarish / Возврат, Phase 10) | sheet + confirm | `staff_actions.refund` (credit > 0, `payments.create`) | `POST orders/{id}/refunds` |
 | · discount / add item / internal note | sheets | from `staff_actions` | `PUT orders/{id}/discount`, `POST orders/{id}/items`, `PATCH orders/{id}` |
 | New order | `/new-order[?customer=id]` | `orders.create` + `customers.view` | `customers`, `services?status=active`, `pricing/preview` (`pricing.view`), `POST orders` |
 | **Mijozlar** (tab) | `/customers` | `customers.view` | `organization/customers` (search, type, status, balance) |
 | Customer | `/customers/:id` | `customers.view` | `customers/{id}`, `statistics`, `orders` (`orders.view`), `payments` (`payments.view`), `block` / `unblock` (`customers.update`) |
 | New / edit customer | `/customer-new`, `/customer-edit/:id` | `customers.create` / `customers.update` | `POST` / `PATCH customers` |
-| **Toʻlovlar** (tab) | `/payments` | `payments.view` | `organization/payments` (journal + totals); "due now" = `orders?attention=outstanding_balance` (`orders.view`) |
+| **Toʻlovlar** (tab) | `/payments` | `payments.view` | `organization/payments?period=` (journal + totals + resolved period); "due now" = `orders?attention=outstanding_balance` (`orders.view`) |
 | **Koʻproq** (tab) | `/more` | — | — |
 | Activity | `/more/activity` | `orders.view` | `organization/activity?actor=customer` |
 | Services and prices | `/more/services`, `/more/services/:id` | `services.view` | `services`, `services/{id}`, `prices` (`pricing.view`), `POST prices` (`pricing.manage`), `activate` / `deactivate` (`services.manage`) |
@@ -28,7 +29,10 @@ Bosh sahifa (the API enforces the same permission again). "—" = always.
 | Factory profile | `/more/factory` | `factory.view` (edit: `factory.manage`) | `profile` |
 | Settings | `/more/settings` | `settings.view` (edit: `settings.manage`) | `settings` |
 | Working hours | `/more/hours` | `settings.view` (edit: `settings.manage`) | `settings/working-hours` |
-| Report | `/more/report` | `reports.view` | `dashboard?from=&to=` |
+| Report | `/more/report` | `reports.view` | `dashboard?period=&date=` (or custom `from` / `to`); drill-downs to `orders?payment_state=unpaid|partially_paid|overpaid` (`orders.view`) |
+| Analytics (Tahlil, Phase 10) | `/more/analytics` | `analytics.view` | `analytics/trend`, `analytics/services`, `analytics/customers` (top customers only with `customers.view`) |
+| Expenses (Phase 10) | `/more/expenses`, `/more/expenses/:id` | `expenses.view` (edit / receipt: `expenses.update`; delete: `expenses.delete`) | `expenses?period=&category=`, `expenses/{id}`, `PUT`, `DELETE`, `POST/DELETE expenses/{id}/receipt` |
+| New / edit expense | `/expense-new`, `/expense-edit/:id` | `expenses.create` / `expenses.update` | `POST expenses` (JSON or multipart with `receipt`), `PUT expenses/{id}` |
 | Language | `/more/language` | — | local |
 | Change password | `/more/password` | — | `auth/change-password` |
 | Sign out | Koʻproq | — | `auth/logout` |

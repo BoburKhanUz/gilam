@@ -13,6 +13,11 @@
   Hisob-kitob, Qoldiq, Ortiqcha toʻlov, Naqd / Karta / Bank oʻtkazmasi /
   Onlayn; Russian: Принять, Отклонить, Замер, Итоговая цена, Ожидает
   подтверждения клиента, Стирка, Сушка, Готов, Остаток, Переплата.
+  Phase 10: Qaytarish / Возврат, Xarajatlar / Расходы, Tahlil / Аналитика,
+  Bugun · Hafta · Oy · Chorak · Yil · Boshqa / Сегодня · Неделя · Месяц ·
+  Квартал · Год · Другой, Qaytarilishi kerak / К возврату клиентам,
+  Elektr energiyasi, Suv, Gaz, Ijara, Ish haqi, Yuvish vositalari,
+  Transport, Uskuna taʼmiri, Reklama, Boshqa.
 - **Permissions** are shown by localized names (the server's English label
   is a fallback for unknown future keys).
 - **Money:** whole soʻm, groups of three with a non-breaking space:
@@ -23,7 +28,10 @@
 - **Phones:** typed as `XX XXX XX XX` after a fixed `+998`, shown as
   `+998 90 123 45 67`, sent as E.164.
 - **Time:** Asia/Tashkent (UTC+5) whatever the device zone; `27 sentabr,
-  14:05`, `27.09.2026`; journal and report periods are Tashkent days.
+  14:05`, `27.09.2026`; journal and report periods are Tashkent days,
+  resolved by the server (`Sentabr 2026`, `3-chorak, 2026` / `3 квартал
+  2026`, `2026`).
+- **Shares:** the server's basis points shown as `68,89 %`.
 - **Checked by:** `test/unit/localization_test.dart` (key and placeholder
   parity, apostrophes, currency words) and the screen tour in both
   languages.

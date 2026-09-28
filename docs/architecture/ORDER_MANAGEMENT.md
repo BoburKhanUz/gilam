@@ -103,7 +103,9 @@ final totals, discount and item snapshots/measurements.
   never reopened (a new order is created instead).
 - **Payments on cancellation:** nothing is deleted; the order owes nothing
   (`remaining_amount = 0`) and everything paid becomes `credit_amount`,
-  settled by a refund (Phase 10). No further payments can be recorded.
+  settled by a refund (Phase 10: `POST organization/orders/{order}/refunds`,
+  `payments.create`, at most the credit; `staff_actions.refund.max_amount`
+  shows it). No further payments can be recorded.
 - **Completion prerequisites:** reached only through READY (or
   DELIVERING when delivered), hence always finally priced and confirmed;
   full payment is **not** required (receivable stays visible; O5).

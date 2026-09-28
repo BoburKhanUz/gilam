@@ -6,12 +6,12 @@ web build for checks). Design and decisions:
 
 | Guide | Contents |
 |---|---|
-| [UX_FLOW.md](UX_FLOW.md) | Journeys: sign-in, work queue, order workflow, measurement, final price, payment, customers |
+| [UX_FLOW.md](UX_FLOW.md) | Journeys: sign-in, work queue, order workflow, measurement, final price, payment, customers; Phase 10 report, expenses, refund, analytics |
 | [SCREEN_MAP.md](SCREEN_MAP.md) | Every screen, its route, its permission and its endpoints |
 | [API_INTEGRATION.md](API_INTEGRATION.md) | Client architecture, endpoints used, errors, pagination, cache |
 | [PERMISSIONS.md](PERMISSIONS.md) | The backend permission keys and what each shows in the app |
 | [LOCALIZATION.md](LOCALIZATION.md) | Uzbek (Latin) / Russian, money, phones, time |
-| [TESTING.md](TESTING.md) | Unit, widget, journeys A–F, live contract test, screenshots |
+| [TESTING.md](TESTING.md) | Unit, widget, journeys A–H, live contract tests, screenshots |
 
 ## Run
 
