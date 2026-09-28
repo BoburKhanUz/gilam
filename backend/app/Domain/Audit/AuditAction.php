@@ -48,6 +48,12 @@ enum AuditAction: string
     case ORDER_FINAL_CONFIRMED = 'order.final_confirmed';
     case ORDER_STATUS_CHANGED = 'order.status_changed';
     case PAYMENT_RECORDED = 'payment.recorded';
+    case PAYMENT_REFUNDED = 'payment.refunded';
+    case EXPENSE_CREATED = 'expense.created';
+    case EXPENSE_UPDATED = 'expense.updated';
+    case EXPENSE_DELETED = 'expense.deleted';
+    case EXPENSE_RECEIPT_UPDATED = 'expense.receipt_updated';
+    case EXPENSE_RECEIPT_REMOVED = 'expense.receipt_removed';
 
     case CUSTOMER_CREATED = 'customer.created';
     case CUSTOMER_UPDATED = 'customer.updated';

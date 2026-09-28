@@ -6,15 +6,18 @@ namespace App\Domain\Reports;
 
 use App\Domain\Orders\OrderCalculator;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Support\Decimal;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Factory dashboard figures. Every metric has one exact definition —
- * docs/architecture/FACTORY_MANAGEMENT.md §6. Periods are whole dates in the
- * business timezone; timestamps are stored in UTC.
+ * docs/architecture/FACTORY_MANAGEMENT.md §6 and FINANCE_ANALYTICS.md §9.
+ * Periods are whole dates in the business timezone; timestamps are stored
+ * in UTC. Receivables and credits are point-in-time figures.
  */
 final class FactoryDashboard
 {
@@ -28,11 +31,10 @@ final class FactoryDashboard
     ];
 
     /** @return array<string, mixed> */
-    public function build(int $factoryId, CarbonImmutable $from, CarbonImmutable $to): array
+    public function build(int $factoryId, ReportPeriod $period): array
     {
-        $timezone = (string) config('platform.business_timezone');
-        $start = $from->setTimezone($timezone)->startOfDay()->utc();
-        $end = $to->setTimezone($timezone)->addDay()->startOfDay()->utc(); // exclusive
+        $start = $period->startUtc();
+        $end = $period->endUtcExclusive();
 
         $orders = fn (): Builder => DB::table('orders')->where('factory_id', $factoryId);
         $completed = fn (): Builder => $orders()->where('status', OrderStatus::COMPLETED->value)
@@ -41,23 +43,40 @@ final class FactoryDashboard
             ->where('cancelled_at', '>=', $start)->where('cancelled_at', '<', $end)->count();
 
         $byStatus = $orders()->select('status', DB::raw('count(*) as total'))->groupBy('status')->pluck('total', 'status');
-        $completedCount = $completed()->count();
-        $billed = (int) $completed()->sum('final_total');
-        $payments = fn (string $type): int => (int) DB::table('payments')->where('factory_id', $factoryId)
-            ->where('status', 'completed')->where('type', $type)
-            ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)->sum('amount');
-        $cash = $payments('payment');
-        $refunds = $payments('refund');
-        $expenses = (int) DB::table('expenses')->where('factory_id', $factoryId)->whereNull('deleted_at')
-            ->whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])->sum('amount');
+        $done = $completed()->selectRaw('count(*) AS n, COALESCE(SUM(final_total), 0) AS billed')->first();
+        $completedCount = (int) $done->n;
+        $billed = (int) $done->billed;
+
+        // Completed payments / refunds in the period, per method (one query).
+        $money = DB::table('payments')->where('factory_id', $factoryId)
+            ->where('status', PaymentStatus::COMPLETED->value)
+            ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
+            ->select('method', 'type', DB::raw('SUM(amount) AS total'))->groupBy('method', 'type')->get();
+        $sum = fn (PaymentType $type, ?PaymentMethod $method = null): int => (int) $money
+            ->where('type', $type->value)
+            ->when($method !== null, fn ($rows) => $rows->where('method', $method->value))
+            ->sum('total');
+        $cash = $sum(PaymentType::PAYMENT);
+        $refunds = $sum(PaymentType::REFUND);
+
+        // Non-deleted expenses in the period, per category (one query).
+        $expenseRows = DB::table('expenses')->where('factory_id', $factoryId)->whereNull('deleted_at')
+            ->where('spent_on', '>=', $period->fromDate())->where('spent_on', '<=', $period->toDate())
+            ->select('category', DB::raw('SUM(amount) AS amount'), DB::raw('COUNT(*) AS n'))->groupBy('category')->get();
+        $expenses = (int) $expenseRows->sum('amount');
+
         $area = DB::table('order_items')
             ->joinSub($completed()->select('id'), 'done', 'done.id', '=', 'order_items.order_id')
             ->where('order_items.kind', 'main')->where('order_items.pricing_unit', 'sqm')
             ->sum('order_items.final_quantity');
-        $open = fn (): Builder => $orders()->whereNotIn('status', [OrderStatus::CANCELLED->value, OrderStatus::REJECTED->value]);
+        $receivables = $orders()->whereNotIn('status', [OrderStatus::CANCELLED->value, OrderStatus::REJECTED->value])
+            ->where('remaining_amount', '>', 0)
+            ->selectRaw('COALESCE(SUM(remaining_amount), 0) AS total, COUNT(*) AS n')->first();
+        $credits = $orders()->where('credit_amount', '>', 0)
+            ->selectRaw('COALESCE(SUM(credit_amount), 0) AS total, COUNT(*) AS n')->first();
 
         return [
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'timezone' => $timezone],
+            'period' => $period->toArray(),
             'pipeline' => array_map(
                 fn (array $statuses) => (int) collect($statuses)->sum(fn (OrderStatus $s) => $byStatus[$s->value] ?? 0),
                 self::PIPELINE,
@@ -77,9 +96,24 @@ final class FactoryDashboard
             'expenses' => $expenses,
             'operating_result' => $cash - $refunds - $expenses,
             'receivables' => [
-                'outstanding' => (int) $open()->where('remaining_amount', '>', 0)->sum('remaining_amount'),
-                'orders_with_balance' => $open()->where('remaining_amount', '>', 0)->count(),
+                'outstanding' => (int) $receivables->total,
+                'orders_with_balance' => (int) $receivables->n,
             ],
+            'credits' => [
+                'outstanding' => (int) $credits->total,
+                'orders_with_credit' => (int) $credits->n,
+            ],
+            'by_method' => array_map(fn (PaymentMethod $method) => [
+                'method' => $method->value,
+                'collected' => $sum(PaymentType::PAYMENT, $method),
+                'refunds' => $sum(PaymentType::REFUND, $method),
+                'net' => $sum(PaymentType::PAYMENT, $method) - $sum(PaymentType::REFUND, $method),
+            ], PaymentMethod::cases()),
+            'expenses_by_category' => $expenseRows
+                ->map(fn ($row) => ['category' => $row->category, 'amount' => (int) $row->amount, 'count' => (int) $row->n])
+                ->filter(fn (array $row) => $row['amount'] > 0)
+                ->sortBy([['amount', 'desc'], ['category', 'asc']])
+                ->values()->all(),
         ];
     }
 }

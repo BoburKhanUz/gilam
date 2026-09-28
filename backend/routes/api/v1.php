@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotif
 use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Api\V1\Customer\ProfileController as CustomerProfileController;
 use App\Http\Controllers\Api\V1\Organization\ActivityController;
+use App\Http\Controllers\Api\V1\Organization\AnalyticsController;
 use App\Http\Controllers\Api\V1\Organization\AuditLogController;
 use App\Http\Controllers\Api\V1\Organization\ContextController;
 use App\Http\Controllers\Api\V1\Organization\CustomerController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\Organization\DashboardController;
 use App\Http\Controllers\Api\V1\Organization\EmployeeAccessController;
 use App\Http\Controllers\Api\V1\Organization\EmployeeController;
 use App\Http\Controllers\Api\V1\Organization\EmployeePermissionController;
+use App\Http\Controllers\Api\V1\Organization\ExpenseController;
 use App\Http\Controllers\Api\V1\Organization\OrderCalculationController;
 use App\Http\Controllers\Api\V1\Organization\OrderController as OrganizationOrderController;
 use App\Http\Controllers\Api\V1\Organization\OrderItemController;
@@ -179,6 +181,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
 
             Route::get('{order}/payments', [OrderPaymentController::class, 'index'])->middleware('can:payments.view')->name('payments.index');
             Route::post('{order}/payments', [OrderPaymentController::class, 'store'])->middleware('can:payments.create')->name('payments.store');
+            Route::post('{order}/refunds', [OrderPaymentController::class, 'refund'])->middleware('can:payments.create')->name('refunds.store');
         });
 
         Route::prefix('orders/{order}/calculation')->name('orders.calculation.')->controller(OrderCalculationController::class)
@@ -190,6 +193,23 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
         Route::get('payments', [OrganizationPaymentController::class, 'index'])->middleware('can:payments.view')->name('payments.index');
         Route::get('activity', ActivityController::class)->middleware('can:orders.view')->name('activity');
         Route::get('dashboard', DashboardController::class)->middleware('can:reports.view')->name('dashboard');
+
+        Route::prefix('analytics')->name('analytics.')->controller(AnalyticsController::class)->middleware('can:analytics.view')->group(function () {
+            Route::get('trend', 'trend')->name('trend');
+            Route::get('services', 'services')->name('services');
+            Route::get('customers', 'customers')->name('customers');
+        });
+
+        // Expenses (Phase 10; BUSINESS_RULES §14).
+        Route::prefix('expenses')->name('expenses.')->controller(ExpenseController::class)->group(function () {
+            Route::get('/', 'index')->middleware('can:expenses.view')->name('index');
+            Route::post('/', 'store')->middleware('can:expenses.create')->name('store');
+            Route::get('{expense}', 'show')->middleware('can:expenses.view')->name('show');
+            Route::put('{expense}', 'update')->middleware('can:expenses.update')->name('update');
+            Route::delete('{expense}', 'destroy')->middleware('can:expenses.delete')->name('destroy');
+            Route::post('{expense}/receipt', 'uploadReceipt')->middleware('can:expenses.update')->name('receipt.store');
+            Route::delete('{expense}/receipt', 'removeReceipt')->middleware('can:expenses.update')->name('receipt.destroy');
+        });
         Route::get('audit-logs', AuditLogController::class)->middleware('can:audit_log.view')->name('audit-logs.index');
     });
 

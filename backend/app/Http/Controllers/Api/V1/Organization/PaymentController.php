@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Organization;
 
+use App\Domain\Reports\ReportPeriod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Http\Controllers\Controller;
@@ -17,15 +18,16 @@ use Illuminate\Http\JsonResponse;
 /**
  * The factory's payments journal (Phase 9, G6): payments and refunds of its
  * own orders, newest first. `totals` sums the completed rows of the same
- * filter (same definition as the dashboard's cash figures).
+ * filter (same definition as the dashboard's cash figures); `period` echoes
+ * the resolved period (null: all time).
  */
 class PaymentController extends Controller
 {
     public function index(ListPaymentsRequest $request): JsonResponse
     {
+        $period = $request->reportPeriod(defaultToday: false);
         $filtered = fn (): Builder => Payment::query()
-            ->when($request->fromUtc(), fn (Builder $q, $from) => $q->where('paid_at', '>=', $from))
-            ->when($request->toUtcExclusive(), fn (Builder $q, $to) => $q->where('paid_at', '<', $to))
+            ->when($period, fn (Builder $q, ReportPeriod $p) => $q->where('paid_at', '>=', $p->startUtc())->where('paid_at', '<', $p->endUtcExclusive()))
             ->when($request->validated('method'), fn (Builder $q, string $m) => $q->where('method', $m))
             ->when($request->validated('type'), fn (Builder $q, string $t) => $q->where('type', $t));
 
@@ -46,6 +48,7 @@ class PaymentController extends Controller
             'net' => $sum(PaymentType::PAYMENT) - $sum(PaymentType::REFUND),
             'count' => (int) $sums->sum('n'),
         ];
+        $body['data']['period'] = $period?->toArray();
 
         return $response->setData($body);
     }

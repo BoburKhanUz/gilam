@@ -8,17 +8,20 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentType;
 use Illuminate\Validation\Rule;
 
-/** ?from=&to=&method=&type=&per_page=&page= (dates: business-timezone days, inclusive, on paid_at). */
+/**
+ * ?period=&date=&from=&to=&method=&type=&per_page=&page= — the period
+ * (ReportPeriodInput, business-timezone days on paid_at) is optional:
+ * without one the journal covers all time.
+ */
 class ListPaymentsRequest extends ListRequest
 {
-    use BusinessDateRange;
+    use ReportPeriodInput;
 
     public function rules(): array
     {
         return [
             ...array_diff_key(parent::rules(), ['status' => true, 'search' => true]),
-            'from' => ['required_with:to', 'date_format:Y-m-d'],
-            'to' => ['required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
+            ...$this->periodRules(),
             'method' => ['sometimes', Rule::enum(PaymentMethod::class)],
             'type' => ['sometimes', Rule::enum(PaymentType::class)],
         ];

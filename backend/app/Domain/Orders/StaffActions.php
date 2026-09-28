@@ -21,7 +21,12 @@ use App\Tenancy\FactoryMembership;
  */
 final class StaffActions
 {
-    /** @return array<string, bool|list<string>> */
+    /**
+     * `refund` is present only when the order holds credit and the member may
+     * record payments; its max_amount is the current credit (server-side).
+     *
+     * @return array<string, bool|list<string>|array{max_amount: int}>
+     */
     public static function for(Order $order, FactoryMembership $membership): array
     {
         $can = fn (Permission $p) => $membership->allows($p);
@@ -30,7 +35,7 @@ final class StaffActions
         $moves = $can(Permission::ORDERS_STATUS_UPDATE);
         $measuringUnpriced = $status === OrderStatus::MEASURING && ! $order->isFinallyPriced();
 
-        return [
+        $actions = [
             'accept' => $moves && $status->canTransitionTo(OrderStatus::ACCEPTED),
             'reject' => $moves && $status->canTransitionTo(OrderStatus::REJECTED),
             'cancel' => $moves && $status->canTransitionTo(OrderStatus::CANCELLED),
@@ -54,5 +59,11 @@ final class StaffActions
             'record_payment' => $can(Permission::PAYMENTS_CREATE)
                 && ! in_array($status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true) && $order->remaining_amount > 0,
         ];
+
+        if ($can(Permission::PAYMENTS_CREATE) && $order->credit_amount > 0) {
+            $actions['refund'] = ['max_amount' => (int) $order->credit_amount];
+        }
+
+        return $actions;
     }
 }

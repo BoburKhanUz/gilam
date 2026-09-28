@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ExpenseCategory;
 use App\Tenancy\BelongsToFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -32,6 +33,18 @@ class Expense extends Model
             'amount' => 'integer',
             'spent_on' => 'date',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
     /** @return MorphMany<Media, $this> */

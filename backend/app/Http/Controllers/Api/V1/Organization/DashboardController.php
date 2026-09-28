@@ -11,11 +11,11 @@ use App\Http\Responses\ApiResponse;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 
-/** Metric definitions: docs/architecture/FACTORY_MANAGEMENT.md §6. */
+/** Metric definitions: docs/architecture/FACTORY_MANAGEMENT.md §6, FINANCE_ANALYTICS.md §9. */
 class DashboardController extends Controller
 {
     public function __invoke(DashboardRequest $request, FactoryDashboard $dashboard, TenantContext $context): JsonResponse
     {
-        return ApiResponse::success(['dashboard' => $dashboard->build($context->factoryId(), $request->from(), $request->to())]);
+        return ApiResponse::success(['dashboard' => $dashboard->build($context->factoryId(), $request->reportPeriod())]);
     }
 }
