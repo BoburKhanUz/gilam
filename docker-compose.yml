@@ -31,6 +31,7 @@ x-app-image: &app-image
     # One JSON object per line on stderr -> `docker compose logs`.
     LOG_STACK: stderr_json
     AUTH_TOKEN_TTL_MINUTES: ${AUTH_TOKEN_TTL_MINUTES:-43200}
+    AUTH_ADMIN_TOKEN_TTL_MINUTES: ${AUTH_ADMIN_TOKEN_TTL_MINUTES:-480}
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: s3
     AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}

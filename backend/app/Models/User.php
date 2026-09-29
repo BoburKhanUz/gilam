@@ -95,6 +95,10 @@ class User extends Authenticatable
     /** One token per device/session, with an explicit expiry the client can see. */
     public function issueAccessToken(string $deviceName): NewAccessToken
     {
-        return $this->createToken($deviceName, ['*'], now()->addMinutes(config('platform.auth.token_ttl_minutes')));
+        $ttl = $this->isSuperAdmin()
+            ? config('platform.auth.admin_token_ttl_minutes')
+            : config('platform.auth.token_ttl_minutes');
+
+        return $this->createToken($deviceName, ['*'], now()->addMinutes((int) $ttl));
     }
 }
