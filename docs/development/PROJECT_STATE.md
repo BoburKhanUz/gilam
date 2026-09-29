@@ -14,8 +14,81 @@ Living document. Update after every completed phase / major milestone.
 - Phase 7 — Order Management: **COMPLETED** (approved)
 - Phase 8 — Customer Mobile Application: **COMPLETED**
 - Phase 9 — Organization Mobile Application: **COMPLETED**
-- Phase 10 — Finance & Analytics: **COMPLETED** (awaiting approval)
-- Phase 11 — Subscription / SaaS: **NEXT** (not started)
+- Phase 10 — Finance & Analytics: **COMPLETED** (approved)
+- Phase 11 — Subscription / SaaS: **COMPLETED** (awaiting approval)
+- Phase 12 — Super Admin Web Application (Next.js): **NEXT** (not started)
+
+## Phase 11 Checkpoint
+
+```
+PHASE: 11
+STATUS: COMPLETED
+
+BASELINE (before any change): 535 backend tests / 14,196 assertions /
+113 API routes / 28 migrations; clean tree at 152943e (design e1f669f).
+
+GATE:
+[x] Audit + design: SUBSCRIPTION_SAAS.md (X1–X7; D1–D11 approved)
+[x] Entitlements from the dates on every request (trialing / active /
+    past_due + SUBSCRIPTION_GRACE_DAYS / expired / cancelled / none),
+    memoised per request; hourly subscriptions:sync persists + audits
+[x] Feature catalogue in code (analytics, exports, advanced_reports,
+    max_employees) valued in subscription_plans.limits; no plan codes
+[x] Gates: read-only 403 subscription_read_only on every organization
+    write (previews stay open); feature:<key> 403 feature_not_in_plan;
+    D5 advanced report periods; employee limit 422 plan_limit_reached
+    under a factory lock; gate order binding → permission → subscription
+[x] D10: read-only factories take no new app orders (directory,
+    profile, estimate accepts_orders false; customers keep their orders)
+[x] Ledger: subscription_payments (1 forward migration; rollback tested
+    on the test DB); Super Admin API: plans, assign / change, payments
+    (renewal), cancel; factory creation requires a plan (D1)
+[x] Organization: context.subscription, GET organization/subscription,
+    CSV exports (payments / expenses / report; BOM, formula guard,
+    streamed, 10/min) over the Phase 10 query classes
+[x] Backend 605 tests / 16,234 assertions (70 subscription tests incl.
+    write sweep, two-connection limit and assignment concurrency, export
+    reconciliation, query counts); Pint; syntax; OpenAPI valid (127
+    unique operationIds); docs synced
+[x] Mutation: 85 mutants — 85 killed (7 first-run survivors each killed
+    by a new or sharpened test; none equivalent)
+[x] Organization app: Obuna screen, banners (past due / read-only),
+    feature-unavailable, period locks, employee limit, Share CSV; uz + ru
+[x] Flutter: org 82 + 6 live, customer 68, core 7; analyze / format clean
+[x] Live verification 1–9 against Docker (45 checks); EXPLAIN on export
+    and entitlement queries
+[x] Web build screenshots (uz / ru, 360 / 320 dp; owner, restricted
+    employee, feature unavailable, limit reached, read-only, loading,
+    error, empty — 108 shots, 26 kept as p11-*); release APK (HTTPS only,
+    INTERNET only, 0.9.0+1 unchanged, debug-signed without key.properties)
+[x] Security scan clean; Docker 7/7 healthy, /up 200, infra:check 5/5
+
+BACKEND ADDITIONS (14 routes; 127 in total):
+- admin/subscription-plans (GET, POST), /{plan} (GET, PATCH),
+  /{plan}/activate, /{plan}/deactivate
+- admin/factories/{factory}/subscription (GET, POST), /payments, /cancel
+- organization/subscription; organization/exports/payments | expenses | report
+- organization/context: subscription; admin factories: subscription;
+  POST admin/factories: subscription_plan_id (+ subscription_payment)
+- audit: subscription.assigned / plan_changed / renewed / cancelled /
+  status_changed, subscription_payment.recorded,
+  subscription_plan.created / updated / activated / deactivated
+
+DEV DATA (via the Super Admin API, no reset): the three plans got the
+feature keys; factory 3 (smoke) on STARTER (trial) with one employee added
+for the limit check; one manual payment on the demo factory; factory 2
+keeps no subscription (read-only, D1).
+
+KNOWN ISSUES:
+- The export reads 500 rows per query; very large ranges re-sort per
+  chunk (acceptable at one factory's volume).
+- Local Docker only: private-media signed URLs carry `minio:9000`
+  (unchanged from Phase 10).
+- Release signing needs android/key.properties (not in the repo).
+
+NEXT PHASE:
+PHASE 12 — Super Admin Web Application (Next.js)
+```
 
 ## Phase 10 Checkpoint
 
