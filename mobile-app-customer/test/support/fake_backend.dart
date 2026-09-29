@@ -108,6 +108,19 @@ class FakeBackend implements HttpClientAdapter {
       b.json('GET customer/orders/$id', fixture(name));
     }
     b.json('GET customer/notifications', fixture('notifications'));
+    // Phase 13: stored notifications and push devices.
+    b.json('GET notifications', fixture('stored_notifications'));
+    b.json('GET notifications/unread-count', fixture('notifications_unread_count'));
+    for (final n in fixtureData('stored_notifications')['items'] as List<dynamic>) {
+      b.json('POST notifications/${(n as Map<String, dynamic>)['id']}/read', fixture('notification_read'));
+    }
+    b.json('POST notifications/read-all', {
+      'success': true,
+      'message': 'OK',
+      'data': {'marked': 1, 'unread_count': 0},
+    });
+    b.json('POST devices', fixture('device_registered'), status: 201);
+    b.json('DELETE devices', {'success': true, 'message': 'Device removed.', 'data': <String, dynamic>{}});
     b.json('POST auth/logout', {'success': true, 'message': 'Logged out.', 'data': <String, dynamic>{}});
 
     return b;

@@ -3,9 +3,9 @@ import 'package:carpet_customer/features/addresses/data/address_models.dart';
 import 'package:carpet_customer/features/auth/data/auth_models.dart';
 import 'package:carpet_customer/features/estimates/data/breakdown_models.dart';
 import 'package:carpet_customer/features/factories/data/factory_models.dart';
-import 'package:carpet_customer/features/notifications/data/notification_models.dart';
 import 'package:carpet_customer/features/orders/data/order_models.dart';
 import 'package:carpet_customer/features/profile/data/profile_models.dart';
+import 'package:carpet_mobile_core/notifications/stored_notification.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_backend.dart';
@@ -119,13 +119,23 @@ void main() {
     expect(load('order_completed').status, OrderStatus.completed);
   });
 
-  test('notifications', () {
-    final page = ApiPage.parse(fixture('notifications'), AppNotification.fromJson);
+  test('stored notifications (Phase 13)', () {
+    final page = ApiPage.parse(fixture('stored_notifications'), StoredNotification.fromJson);
     expect(page.items, isNotEmpty);
-    expect(page.items.map((n) => n.event), contains('final_priced'));
-    final priced = page.items.firstWhere((n) => n.event == 'final_priced');
-    expect(priced.finalTotal, isNotNull);
-    expect(page.items.first.id, greaterThan(page.items.last.id), reason: 'newest first');
+    expect(page.extra['unread_count'], isA<int>());
+    final priced = page.items.firstWhere((n) => n.type == 'order.final_priced');
+    expect(priced.orderId, isNotNull);
+    expect(priced.amount, greaterThan(0));
+    expect(priced.factoryName, isNotEmpty);
+    final paid = page.items.firstWhere((n) => n.type == 'payment.received');
+    expect(paid.amount, 50000);
+    expect(page.items.every((n) => n.type.startsWith('order.') || n.type.startsWith('payment.')), isTrue);
+    expect(
+      page.items.first.createdAt.isAfter(page.items.last.createdAt) ||
+          page.items.first.createdAt == page.items.last.createdAt,
+      isTrue,
+      reason: 'newest first',
+    );
   });
 
   test('unknown future values degrade gracefully', () {

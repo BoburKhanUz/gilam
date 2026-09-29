@@ -1,0 +1,12 @@
+{
+ "success": true,
+ "message": "Device registered.",
+ "data": {
+  "device": {
+   "id": 4,
+   "platform": "android",
+   "locale": "ru",
+   "last_used_at": "2026-09-29T17:46:18+00:00"
+  }
+ }
+}

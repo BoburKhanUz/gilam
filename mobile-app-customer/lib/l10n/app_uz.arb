@@ -396,7 +396,6 @@
   },
   "notificationsEmpty": "Hozircha bildirishnomalar yoʻq",
   "notificationsHint": "Buyurtmangiz holati oʻzgarganda shu yerda koʻrasiz.",
-  "notifCreated": "Buyurtma yuborildi",
   "notifFinalPriced": "Yakuniy narx aniqlandi: {amount}",
   "@notifFinalPriced": {
     "placeholders": {
@@ -405,8 +404,6 @@
       }
     }
   },
-  "notifConfirmed": "Siz narxni tasdiqladingiz",
-  "notifDeclined": "Siz narxni rad etdingiz — buyurtma bekor qilindi",
   "notifStatus": "Holat: {status}",
   "@notifStatus": {
     "placeholders": {
@@ -415,5 +412,15 @@
       }
     }
   },
-  "pushComingLater": "Push-bildirishnomalar keyingi versiyada qoʻshiladi. Hozircha yangilanishlar ilova ochilganda koʻrinadi."
+  "notifPaymentReceived": "Toʻlov qabul qilindi: {amount}",
+  "notifUnknown": "Yangi xabar",
+  "notificationsMarkAllRead": "Hammasini oʻqilgan deb belgilash",
+  "pushInfo": "Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.",
+  "@notifPaymentReceived": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

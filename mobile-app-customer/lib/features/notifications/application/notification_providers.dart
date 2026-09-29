@@ -1,42 +1,71 @@
+import 'package:carpet_mobile_core/notifications/notification_api.dart';
+import 'package:carpet_mobile_core/notifications/stored_notification.dart';
+import 'package:carpet_mobile_core/push/firebase_push_messaging.dart';
+import 'package:carpet_mobile_core/push/push_messaging.dart';
+import 'package:carpet_mobile_core/push/push_registrar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/api_exception.dart';
+import '../../../core/localization/locale_controller.dart';
 import '../../../core/network/api_page.dart';
 import '../../../core/providers.dart';
 import '../../../shared/models/paged.dart';
-import '../data/notification_models.dart';
-import '../data/notification_repository.dart';
 
-final notificationRepositoryProvider = Provider((ref) => NotificationRepository(ref.watch(apiClientProvider)));
+final notificationApiProvider = Provider((ref) => NotificationApi(ref.watch(apiClientProvider)));
 
-class NotificationsController extends AsyncNotifier<Paged<AppNotification>> with PagedLoading<AppNotification> {
+/// FCM when the build carries a Firebase configuration (D1); tests override it.
+final pushMessagingProvider = Provider<PushMessaging>((ref) => FirebasePushMessaging());
+
+final pushRegistrarProvider = Provider(
+  (ref) => PushRegistrar(
+    api: ref.watch(notificationApiProvider),
+    messaging: ref.watch(pushMessagingProvider),
+    locale: () => ref.read(localeProvider).languageCode,
+  ),
+);
+
+/// My stored notifications (Phase 13) with the server's read state.
+class NotificationsController extends AsyncNotifier<Paged<StoredNotification>> with PagedLoading<StoredNotification> {
   @override
-  Future<Paged<AppNotification>> build() async {
-    final page = await ref.watch(notificationRepositoryProvider).page();
+  Future<Paged<StoredNotification>> build() async {
+    final result = await ref.watch(notificationApiProvider).page();
 
-    return Paged(items: page.items, page: 1, hasMore: page.hasMore);
+    return Paged(items: result.page.items, page: 1, hasMore: result.page.hasMore);
   }
 
   @override
-  Future<ApiPage<AppNotification>> fetchPage(int page) => ref.read(notificationRepositoryProvider).page(page: page);
+  Future<ApiPage<StoredNotification>> fetchPage(int page) async =>
+      (await ref.read(notificationApiProvider).page(page: page)).page;
 
-  /// Opening the feed marks everything up to the newest event as seen (device-local).
-  Future<void> markAllSeen() async {
-    final newest = state.value?.items.firstOrNull?.id;
-    if (newest == null) return;
-    final store = ref.read(localStoreProvider);
-    if (newest > store.lastSeenNotificationId) await store.setLastSeenNotificationId(newest);
+  /// Opening a notification marks it read (best-effort: navigation never waits for it).
+  Future<void> markRead(StoredNotification notification) async {
+    if (notification.isRead) return;
+    _replace((n) => n.id == notification.id ? n.markedRead(DateTime.now()) : n);
+    try {
+      await ref.read(notificationApiProvider).markRead(notification.id);
+    } on ApiException {
+      // Stays unread on the server; the next refresh shows it again.
+    }
     ref.invalidate(unreadCountProvider);
+  }
+
+  /// Throws [ApiException] to the caller (shown as a snackbar).
+  Future<void> markAllRead() async {
+    await ref.read(notificationApiProvider).markAllRead();
+    _replace((n) => n.markedRead(DateTime.now()));
+    ref.invalidate(unreadCountProvider);
+  }
+
+  void _replace(StoredNotification Function(StoredNotification) change) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(items: current.items.map(change).toList()));
   }
 }
 
-final notificationsProvider = AsyncNotifierProvider.autoDispose<NotificationsController, Paged<AppNotification>>(
+final notificationsProvider = AsyncNotifierProvider.autoDispose<NotificationsController, Paged<StoredNotification>>(
   NotificationsController.new,
 );
 
-/// Events newer than this device's last-seen marker (first page only).
-final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  final page = await ref.watch(notificationRepositoryProvider).page();
-  final lastSeen = ref.read(localStoreProvider).lastSeenNotificationId;
-
-  return page.items.where((n) => n.id > lastSeen).length;
-});
+/// The server's unread count (the tab badge).
+final unreadCountProvider = FutureProvider.autoDispose<int>((ref) => ref.watch(notificationApiProvider).unreadCount());

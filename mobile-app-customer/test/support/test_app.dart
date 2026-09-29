@@ -6,6 +6,7 @@ import 'package:carpet_customer/core/storage/local_store.dart';
 import 'package:carpet_customer/core/storage/token_storage.dart';
 import 'package:carpet_customer/features/factories/application/factory_providers.dart';
 import 'package:carpet_customer/features/factories/application/location_service.dart';
+import 'package:carpet_customer/features/notifications/application/notification_providers.dart';
 import 'package:carpet_customer/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_backend.dart';
+import 'fake_push.dart';
 
 final testConfig = AppConfig(
   environment: AppEnvironment.staging, // no DEV banner in widget trees
@@ -34,9 +36,16 @@ class FakeLocation implements LocationService {
 }
 
 class TestHarness {
-  TestHarness({required this.backend, required this.tokens, required this.analytics, required this.store});
+  TestHarness({
+    required this.backend,
+    required this.tokens,
+    required this.analytics,
+    required this.store,
+    required this.push,
+  });
 
   final FakeBackend backend;
+  final FakePushMessaging push;
   final MemoryTokenStorage tokens;
   final RecordingAnalytics analytics;
   final LocalStore store;
@@ -48,6 +57,7 @@ Future<List<Override>> testOverrides({
   RecordingAnalytics? analytics,
   String? language,
   LocationService? location,
+  FakePushMessaging? push,
 }) async {
   SharedPreferences.setMockInitialValues({'settings.language': ?language});
   final prefs = await SharedPreferences.getInstance();
@@ -60,6 +70,7 @@ Future<List<Override>> testOverrides({
     analyticsProvider.overrideWithValue(analytics ?? RecordingAnalytics()),
     dioProvider.overrideWithValue(dio),
     locationServiceProvider.overrideWithValue(location ?? FakeLocation()),
+    pushMessagingProvider.overrideWithValue(push ?? FakePushMessaging()),
   ];
 }
 
@@ -73,11 +84,14 @@ Future<TestHarness> pumpApp(
   bool signedIn = true,
   String? language,
   LocationService? location,
+  FakePushMessaging? push,
 }) async {
   final b = backend ?? FakeBackend.withFixtures();
   final tokens = signedIn ? signedInTokens() : MemoryTokenStorage();
   final analytics = RecordingAnalytics();
+  final fakePush = push ?? FakePushMessaging();
   final overrides = await testOverrides(
+    push: fakePush,
     backend: b,
     tokens: tokens,
     analytics: analytics,
@@ -92,7 +106,7 @@ Future<TestHarness> pumpApp(
   await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: overrides, child: const CustomerApp()));
   await tester.pumpAndSettle();
 
-  return TestHarness(backend: b, tokens: tokens, analytics: analytics, store: LocalStore(prefs));
+  return TestHarness(backend: b, tokens: tokens, analytics: analytics, store: LocalStore(prefs), push: fakePush);
 }
 
 /// One widget inside the app's theme and localizations (no router).

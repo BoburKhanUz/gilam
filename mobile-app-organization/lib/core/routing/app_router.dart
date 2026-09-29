@@ -32,6 +32,7 @@ import '../../features/more/presentation/more_screen.dart';
 import '../../features/orders/presentation/new_order_screen.dart';
 import '../../features/orders/presentation/order_detail_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/payments/presentation/payments_screen.dart';
 import '../../features/subscription/presentation/subscription_screen.dart';
 import '../permissions.dart';
@@ -62,6 +63,8 @@ abstract final class Routes {
   static const language = '/more/language';
   static const password = '/more/password';
   static const subscription = '/more/subscription';
+  // Any member: the server decides what each one receives (Phase 13).
+  static const notifications = '/notifications';
 
   static String order(int id) => '/orders/$id';
   static String customer(int id) => '/customers/$id';
@@ -141,6 +144,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.newEmployee, builder: (_, _) => const EmployeeFormScreen()),
       GoRoute(path: Routes.newExpense, builder: (_, _) => const ExpenseFormScreen()),
+      GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen()),
       GoRoute(
         path: '/expense-edit/:id',
         builder: (_, s) => ExpenseFormScreen(expenseId: idOf(s)),

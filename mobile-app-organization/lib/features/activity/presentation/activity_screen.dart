@@ -10,8 +10,8 @@ import '../../../shared/widgets/select_button.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../data/activity.dart';
 
-/// Faoliyat: in-app notifications derived from order history. Push
-/// notifications are not part of this phase (Phase 13).
+/// Faoliyat: the factory's order events, derived from order history (all
+/// past events). Stored notifications with push are the bell (Phase 13).
 class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
 
@@ -79,7 +79,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                           MessageView(
                             icon: Icons.notifications_none_rounded,
                             title: l.activityEmpty,
-                            message: l.pushLater,
+                            message: l.activityHint,
                           ),
                         ],
                       )

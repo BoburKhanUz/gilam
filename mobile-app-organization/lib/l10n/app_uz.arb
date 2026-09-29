@@ -460,7 +460,6 @@
   "fromCustomers": "Mijozlardan",
   "allEvents": "Barchasi",
   "activityEmpty": "Hozircha voqealar yoʻq",
-  "pushLater": "Push-bildirishnomalar keyingi bosqichda qoʻshiladi. Yangiliklar ilova ochilganda koʻrinadi.",
   "activityNewAppOrder": "Ilovadan yangi buyurtma",
   "activityFinalPriced": "Yakuniy narx yuborildi: {amount}",
   "@activityFinalPriced": {
@@ -790,5 +789,35 @@
       }
     }
   },
-  "shareCsv": "CSV ulashish"
+  "shareCsv": "CSV ulashish",
+  "activityHint": "Bu yerda buyurtmalar tarixidagi voqealar koʻrinadi.",
+  "notifications": "Bildirishnomalar",
+  "notificationsEmpty": "Hozircha bildirishnomalar yoʻq",
+  "notificationsHint": "Mijoz ilovasidan yangi buyurtmalar va mijozlarning javoblari shu yerda koʻrinadi.",
+  "notificationsMarkAllRead": "Hammasini oʻqilgan deb belgilash",
+  "unreadLabel": "Yangi",
+  "notifUnknown": "Yangi xabar",
+  "notifSubscriptionExpiring": "Obuna {days} kundan keyin tugaydi ({date})",
+  "@notifSubscriptionExpiring": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSubscriptionExpired": "Obuna muddati tugadi: faqat koʻrish rejimi",
+  "notifSubscriptionPaid": "Obuna toʻlovi qayd etildi: {amount}, {date} gacha",
+  "@notifSubscriptionPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

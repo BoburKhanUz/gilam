@@ -12,6 +12,7 @@ import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/session_controller.dart';
 import '../../factory/application/factory_providers.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import '../../orders/application/order_providers.dart';
 import '../../orders/data/order_models.dart';
 import '../../orders/data/order_repository.dart';
@@ -53,6 +54,7 @@ class HomeScreen extends ConsumerWidget {
               ),
           ],
         ),
+        actions: const [NotificationBell()],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,

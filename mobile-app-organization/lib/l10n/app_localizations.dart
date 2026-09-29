@@ -2192,12 +2192,6 @@ abstract class AppLocalizations {
   /// **'Hozircha voqealar yoʻq'**
   String get activityEmpty;
 
-  /// No description provided for @pushLater.
-  ///
-  /// In uz, this message translates to:
-  /// **'Push-bildirishnomalar keyingi bosqichda qoʻshiladi. Yangiliklar ilova ochilganda koʻrinadi.'**
-  String get pushLater;
-
   /// No description provided for @activityNewAppOrder.
   ///
   /// In uz, this message translates to:
@@ -3265,6 +3259,66 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'CSV ulashish'**
   String get shareCsv;
+
+  /// No description provided for @activityHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu yerda buyurtmalar tarixidagi voqealar koʻrinadi.'**
+  String get activityHint;
+
+  /// No description provided for @notifications.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bildirishnomalar'**
+  String get notifications;
+
+  /// No description provided for @notificationsEmpty.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hozircha bildirishnomalar yoʻq'**
+  String get notificationsEmpty;
+
+  /// No description provided for @notificationsHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mijoz ilovasidan yangi buyurtmalar va mijozlarning javoblari shu yerda koʻrinadi.'**
+  String get notificationsHint;
+
+  /// No description provided for @notificationsMarkAllRead.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hammasini oʻqilgan deb belgilash'**
+  String get notificationsMarkAllRead;
+
+  /// No description provided for @unreadLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yangi'**
+  String get unreadLabel;
+
+  /// No description provided for @notifUnknown.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yangi xabar'**
+  String get notifUnknown;
+
+  /// No description provided for @notifSubscriptionExpiring.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna {days} kundan keyin tugaydi ({date})'**
+  String notifSubscriptionExpiring(int days, String date);
+
+  /// No description provided for @notifSubscriptionExpired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna muddati tugadi: faqat koʻrish rejimi'**
+  String get notifSubscriptionExpired;
+
+  /// No description provided for @notifSubscriptionPaid.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna toʻlovi qayd etildi: {amount}, {date} gacha'**
+  String notifSubscriptionPaid(String amount, String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

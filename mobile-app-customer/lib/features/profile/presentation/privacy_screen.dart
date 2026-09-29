@@ -14,7 +14,7 @@ class PrivacyScreen extends StatelessWidget {
       children: [
         Text(context.l10n.privacyText, style: context.theme.textTheme.bodyLarge),
         const SizedBox(height: Gaps.l),
-        Text(context.l10n.pushComingLater, style: TextStyle(color: context.colors.onSurfaceVariant)),
+        Text(context.l10n.pushInfo, style: TextStyle(color: context.colors.onSurfaceVariant)),
       ],
     ),
   );

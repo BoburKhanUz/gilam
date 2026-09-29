@@ -6,6 +6,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push (Phase 13, D1): android/app/google-services.json comes from the
+// Firebase console at build time and is never committed. Without it the app
+// builds and runs with push disabled (the in-app list still works).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "uz.carpetplatform.carpet_organization"
     compileSdk = flutter.compileSdkVersion

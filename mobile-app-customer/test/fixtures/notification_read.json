@@ -1,0 +1,20 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "notification": {
+   "id": "17790297-e8ac-44ae-a797-53f7ddbaa881",
+   "type": "order.final_priced",
+   "data": {
+    "status": "measuring",
+    "order_id": 22,
+    "final_total": 99360,
+    "factory_name": "Toza Gilam",
+    "order_number": "GW-2026-000022"
+   },
+   "read_at": "2026-09-29T17:46:32+00:00",
+   "created_at": "2026-09-29T17:46:25+00:00"
+  },
+  "unread_count": 3
+ }
+}

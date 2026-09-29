@@ -1,0 +1,115 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "items": [
+   {
+    "id": "b5d76b96-1490-4875-955c-281e06ed3cc8",
+    "type": "payment.received",
+    "data": {
+     "amount": 50000,
+     "order_id": 22,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000022"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:28+00:00"
+   },
+   {
+    "id": "17790297-e8ac-44ae-a797-53f7ddbaa881",
+    "type": "order.final_priced",
+    "data": {
+     "status": "measuring",
+     "order_id": 22,
+     "final_total": 99360,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000022"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:25+00:00"
+   },
+   {
+    "id": "eb85d470-8ab3-4521-9cb4-65e69324fc83",
+    "type": "order.accepted",
+    "data": {
+     "status": "accepted",
+     "order_id": 22,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000022"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:22+00:00"
+   },
+   {
+    "id": "c879e6b6-3207-4e79-8fba-de094f2dd02d",
+    "type": "order.received",
+    "data": {
+     "status": "received",
+     "order_id": 22,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000022"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:22+00:00"
+   },
+   {
+    "id": "8ef8adad-3e8a-4d65-a277-29d636db029a",
+    "type": "payment.received",
+    "data": {
+     "amount": 50000,
+     "order_id": 21,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000021"
+    },
+    "read_at": "2026-09-29T17:45:49+00:00",
+    "created_at": "2026-09-29T17:45:43+00:00"
+   },
+   {
+    "id": "b27a7bf0-5e2d-480e-a03c-7a865a3c8181",
+    "type": "order.received",
+    "data": {
+     "status": "received",
+     "order_id": 21,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000021"
+    },
+    "read_at": "2026-09-29T17:45:49+00:00",
+    "created_at": "2026-09-29T17:45:40+00:00"
+   },
+   {
+    "id": "767f317b-6653-4d99-a4ae-ebafdd91ea7e",
+    "type": "order.final_priced",
+    "data": {
+     "status": "measuring",
+     "order_id": 21,
+     "final_total": 99360,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000021"
+    },
+    "read_at": "2026-09-29T17:45:45+00:00",
+    "created_at": "2026-09-29T17:45:40+00:00"
+   },
+   {
+    "id": "2843d76e-4912-4944-9eb2-f8f986a93884",
+    "type": "order.accepted",
+    "data": {
+     "status": "accepted",
+     "order_id": 21,
+     "factory_name": "Toza Gilam",
+     "order_number": "GW-2026-000021"
+    },
+    "read_at": "2026-09-29T17:45:49+00:00",
+    "created_at": "2026-09-29T17:45:40+00:00"
+   }
+  ],
+  "unread_count": 4
+ },
+ "meta": {
+  "pagination": {
+   "current_page": 1,
+   "per_page": 10,
+   "total": 8,
+   "last_page": 1
+  }
+ }
+}

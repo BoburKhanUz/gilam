@@ -1091,9 +1091,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get activityEmpty => 'Событий пока нет';
 
   @override
-  String get pushLater => 'Push-уведомления появятся позже. Новое видно при открытии приложения.';
-
-  @override
   String get activityNewAppOrder => 'Новый заказ из приложения';
 
   @override
@@ -1668,4 +1665,38 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get shareCsv => 'Поделиться CSV';
+
+  @override
+  String get activityHint => 'Здесь видны события из истории заказов.';
+
+  @override
+  String get notifications => 'Уведомления';
+
+  @override
+  String get notificationsEmpty => 'Уведомлений пока нет';
+
+  @override
+  String get notificationsHint => 'Здесь появятся новые заказы из приложения клиента и ответы клиентов.';
+
+  @override
+  String get notificationsMarkAllRead => 'Отметить все как прочитанные';
+
+  @override
+  String get unreadLabel => 'Новое';
+
+  @override
+  String get notifUnknown => 'Новое уведомление';
+
+  @override
+  String notifSubscriptionExpiring(int days, String date) {
+    return 'Подписка заканчивается через $days дн. ($date)';
+  }
+
+  @override
+  String get notifSubscriptionExpired => 'Подписка истекла: доступен только просмотр';
+
+  @override
+  String notifSubscriptionPaid(String amount, String date) {
+    return 'Платёж за подписку зарегистрирован: $amount, до $date';
+  }
 }

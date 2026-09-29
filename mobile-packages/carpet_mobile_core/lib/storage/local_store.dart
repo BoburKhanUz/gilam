@@ -3,8 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Non-secret, per-device data: the read-only cache (first pages, profile,
-/// context …), the chosen language and the feed's last-seen marker. Never
-/// tokens or passwords.
+/// context …) and the chosen language. Never tokens or passwords.
 class LocalStore {
   LocalStore(this._prefs);
 
@@ -13,9 +12,6 @@ class LocalStore {
 
   String? get languageCode => _prefs.getString('settings.language');
   Future<void> setLanguageCode(String code) => _prefs.setString('settings.language', code);
-
-  int get lastSeenNotificationId => _prefs.getInt('notifications.last_seen_id') ?? 0;
-  Future<void> setLastSeenNotificationId(int id) => _prefs.setInt('notifications.last_seen_id', id);
 
   /// Cached JSON with the time it was stored.
   CachedJson? readCache(String key) {
@@ -40,6 +36,7 @@ class LocalStore {
     for (final key in _prefs.getKeys().where((k) => k.startsWith(_cachePrefix)).toList()) {
       await _prefs.remove(key);
     }
+    // Pre-Phase 13 device-local unread marker (read state is on the server now).
     await _prefs.remove('notifications.last_seen_id');
   }
 }

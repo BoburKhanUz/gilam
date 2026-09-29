@@ -350,7 +350,6 @@
   "fromCustomers": "От клиентов",
   "allEvents": "Все",
   "activityEmpty": "Событий пока нет",
-  "pushLater": "Push-уведомления появятся позже. Новое видно при открытии приложения.",
   "activityNewAppOrder": "Новый заказ из приложения",
   "activityFinalPriced": "Итоговая цена отправлена: {amount}",
   "activityCustomerConfirmed": "Клиент подтвердил цену",
@@ -528,5 +527,15 @@
   "errorReadOnly": "Подписка не активна: изменения недоступны. Обратитесь к платформе.",
   "noSubscriptionBanner": "Нет подписки: данные можно смотреть, но не менять.",
   "errorPlanLimit": "Достигнут лимит сотрудников по тарифу ({total}).",
-  "shareCsv": "Поделиться CSV"
+  "shareCsv": "Поделиться CSV",
+  "activityHint": "Здесь видны события из истории заказов.",
+  "notifications": "Уведомления",
+  "notificationsEmpty": "Уведомлений пока нет",
+  "notificationsHint": "Здесь появятся новые заказы из приложения клиента и ответы клиентов.",
+  "notificationsMarkAllRead": "Отметить все как прочитанные",
+  "unreadLabel": "Новое",
+  "notifUnknown": "Новое уведомление",
+  "notifSubscriptionExpiring": "Подписка заканчивается через {days} дн. ({date})",
+  "notifSubscriptionExpired": "Подписка истекла: доступен только просмотр",
+  "notifSubscriptionPaid": "Платёж за подписку зарегистрирован: {amount}, до {date}"
 }

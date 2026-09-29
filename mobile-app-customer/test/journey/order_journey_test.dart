@@ -347,15 +347,41 @@ void main() {
     expect(body.containsKey('is_default'), isFalse, reason: 'the server decides the default');
   });
 
-  testWidgets('notifications feed: final price event links to the order; unread badge clears', (tester) async {
-    await pumpApp(tester);
-    expect(find.text('10'), findsOneWidget, reason: 'unread badge (nothing seen yet on this device)');
+  testWidgets('notifications: server list and badge; a tap marks read and opens the order; mark all read', (
+    tester,
+  ) async {
+    final backend = FakeBackend.withFixtures();
+    var unread = fixtureData('notifications_unread_count')['unread_count'] as int;
+    backend.on('GET notifications/unread-count', (_) => FakeResponse.ok({'unread_count': unread}));
+    final priced = (fixtureData('stored_notifications')['items'] as List<dynamic>)
+        .cast<Map<String, dynamic>>()
+        .firstWhere((n) => n['type'] == 'order.final_priced');
+    final orderId = (priced['data'] as Map<String, dynamic>)['order_id'] as int;
+    backend.json('GET customer/orders/$orderId', fixture('order_awaiting'));
+    backend.on('POST notifications/${priced['id']}/read', (_) {
+      unread--;
+
+      return FakeResponse.ok({'notification': priced, 'unread_count': unread});
+    });
+
+    await pumpApp(tester, backend: backend);
+    expect(find.text('$unread'), findsOneWidget, reason: 'the badge is the server unread count');
     await tester.tap(find.text('Xabarlar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Yakuniy narx aniqlandi:'), findsWidgets);
+    expect(find.textContaining('Toʻlov qabul qilindi: 50'), findsWidgets);
+
     await tester.tap(find.textContaining('Yakuniy narx aniqlandi:').first);
     await tester.pumpAndSettle();
+    expect(backend.sent('POST notifications/${priced['id']}/read'), hasLength(1));
     expect(find.byType(OrderDetailScreen), findsOneWidget);
-    expect(find.text('10'), findsNothing);
+
+    await tester.tap(find.text('Xabarlar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Hammasini oʻqilgan deb belgilash'));
+    unread = 0;
+    await tester.pumpAndSettle();
+    expect(backend.sent('POST notifications/read-all'), hasLength(1));
+    expect(find.byTooltip('Hammasini oʻqilgan deb belgilash'), findsNothing);
   });
 }

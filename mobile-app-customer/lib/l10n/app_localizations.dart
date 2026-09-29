@@ -1718,29 +1718,11 @@ abstract class AppLocalizations {
   /// **'Buyurtmangiz holati oʻzgarganda shu yerda koʻrasiz.'**
   String get notificationsHint;
 
-  /// No description provided for @notifCreated.
-  ///
-  /// In uz, this message translates to:
-  /// **'Buyurtma yuborildi'**
-  String get notifCreated;
-
   /// No description provided for @notifFinalPriced.
   ///
   /// In uz, this message translates to:
   /// **'Yakuniy narx aniqlandi: {amount}'**
   String notifFinalPriced(String amount);
-
-  /// No description provided for @notifConfirmed.
-  ///
-  /// In uz, this message translates to:
-  /// **'Siz narxni tasdiqladingiz'**
-  String get notifConfirmed;
-
-  /// No description provided for @notifDeclined.
-  ///
-  /// In uz, this message translates to:
-  /// **'Siz narxni rad etdingiz — buyurtma bekor qilindi'**
-  String get notifDeclined;
 
   /// No description provided for @notifStatus.
   ///
@@ -1748,11 +1730,29 @@ abstract class AppLocalizations {
   /// **'Holat: {status}'**
   String notifStatus(String status);
 
-  /// No description provided for @pushComingLater.
+  /// No description provided for @notifPaymentReceived.
   ///
   /// In uz, this message translates to:
-  /// **'Push-bildirishnomalar keyingi versiyada qoʻshiladi. Hozircha yangilanishlar ilova ochilganda koʻrinadi.'**
-  String get pushComingLater;
+  /// **'Toʻlov qabul qilindi: {amount}'**
+  String notifPaymentReceived(String amount);
+
+  /// No description provided for @notifUnknown.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yangi xabar'**
+  String get notifUnknown;
+
+  /// No description provided for @notificationsMarkAllRead.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hammasini oʻqilgan deb belgilash'**
+  String get notificationsMarkAllRead;
+
+  /// No description provided for @pushInfo.
+  ///
+  /// In uz, this message translates to:
+  /// **'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.'**
+  String get pushInfo;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

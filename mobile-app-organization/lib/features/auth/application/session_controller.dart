@@ -3,6 +3,7 @@ import 'package:carpet_mobile_core/storage/token_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
+import '../../notifications/data/notifications.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
 
@@ -107,6 +108,8 @@ class SessionController extends AsyncNotifier<Session> {
   }
 
   Future<void> signOut() async {
+    // Unregister this device while the session is still valid (D17).
+    await ref.read(pushRegistrarProvider).stop();
     try {
       await ref.read(authRepositoryProvider).logout();
     } on ApiException {
@@ -119,6 +122,7 @@ class SessionController extends AsyncNotifier<Session> {
   /// Any 401 on an authenticated request.
   Future<void> onUnauthorized() async {
     if (state.value?.isSignedIn != true) return;
+    await ref.read(pushRegistrarProvider).forget();
     await _forget();
     state = const AsyncData(Session.signedOut(reason: SignOutReason.expired));
   }

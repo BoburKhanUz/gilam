@@ -858,18 +858,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notificationsHint => 'Здесь появятся изменения статуса ваших заказов.';
 
   @override
-  String get notifCreated => 'Заказ отправлен';
-
-  @override
   String notifFinalPriced(String amount) {
     return 'Итоговая цена определена: $amount';
   }
-
-  @override
-  String get notifConfirmed => 'Вы подтвердили цену';
-
-  @override
-  String get notifDeclined => 'Вы отказались от цены — заказ отменён';
 
   @override
   String notifStatus(String status) {
@@ -877,6 +868,17 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get pushComingLater =>
-      'Push-уведомления появятся в следующей версии. Пока обновления видны при открытии приложения.';
+  String notifPaymentReceived(String amount) {
+    return 'Оплата получена: $amount';
+  }
+
+  @override
+  String get notifUnknown => 'Новое уведомление';
+
+  @override
+  String get notificationsMarkAllRead => 'Отметить все как прочитанные';
+
+  @override
+  String get pushInfo =>
+      'Push-уведомления показывают только номер заказа, название фабрики и статус заказа. Их можно отключить в настройках телефона; уведомления останутся в разделе «События» приложения.';
 }

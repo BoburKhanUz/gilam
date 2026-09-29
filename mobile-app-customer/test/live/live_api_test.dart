@@ -11,10 +11,10 @@ import 'package:carpet_customer/features/auth/data/auth_repository.dart';
 import 'package:carpet_customer/features/estimates/data/estimate_repository.dart';
 import 'package:carpet_customer/features/factories/data/factory_models.dart';
 import 'package:carpet_customer/features/factories/data/factory_repository.dart';
-import 'package:carpet_customer/features/notifications/data/notification_repository.dart';
 import 'package:carpet_customer/features/orders/data/order_models.dart';
 import 'package:carpet_customer/features/orders/data/order_repository.dart';
 import 'package:carpet_customer/features/profile/data/profile_repository.dart';
+import 'package:carpet_mobile_core/notifications/notification_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -86,8 +86,9 @@ void main() {
         throwsA(isA<ApiException>().having((e) => e.kind, 'kind', ApiErrorKind.rule)),
       );
 
-      final feed = await NotificationRepository(api).page();
-      expect(feed.items.first.orderId, placed.id, reason: 'newest event is the cancellation');
+      final stored = await NotificationApi(api).page();
+      expect(stored.unreadCount, greaterThanOrEqualTo(0));
+      expect(stored.page.items.every((n) => n.type.startsWith('order.') || n.type.startsWith('payment.')), isTrue);
       expect(addresses.where((a) => a.isDefault).length, lessThanOrEqualTo(1));
     } finally {
       await auth.logout();

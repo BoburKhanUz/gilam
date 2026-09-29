@@ -1,0 +1,81 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "items": [
+   {
+    "id": "8abc8584-6efb-4a43-be75-adeeb397747a",
+    "type": "subscription.payment_recorded",
+    "data": {
+     "amount": 199000,
+     "period_ends_at": "2027-01-11T06:31:09+00:00"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:34+00:00"
+   },
+   {
+    "id": "71be46ff-5b94-4445-8b8a-b36e3ec771af",
+    "type": "order.price_confirmed",
+    "data": {
+     "status": "measuring",
+     "order_id": 22,
+     "order_number": "GW-2026-000022"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:28+00:00"
+   },
+   {
+    "id": "c3fc7ddb-b8bf-4216-94e0-17ebf4cb2794",
+    "type": "order.new",
+    "data": {
+     "status": "pending",
+     "order_id": 22,
+     "order_number": "GW-2026-000022"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:46:19+00:00"
+   },
+   {
+    "id": "171f6ba5-dda9-4505-bd65-5c7ea6cb3f93",
+    "type": "subscription.payment_recorded",
+    "data": {
+     "amount": 199000,
+     "period_ends_at": "2026-12-11T06:31:09+00:00"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:45:46+00:00"
+   },
+   {
+    "id": "8b865bdc-7a57-44f7-9606-eae1299ccbb9",
+    "type": "order.price_confirmed",
+    "data": {
+     "status": "measuring",
+     "order_id": 21,
+     "order_number": "GW-2026-000021"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:45:43+00:00"
+   },
+   {
+    "id": "3b53abad-182f-48fe-ab52-03b2555b7745",
+    "type": "order.new",
+    "data": {
+     "status": "pending",
+     "order_id": 21,
+     "order_number": "GW-2026-000021"
+    },
+    "read_at": null,
+    "created_at": "2026-09-29T17:45:40+00:00"
+   }
+  ],
+  "unread_count": 6
+ },
+ "meta": {
+  "pagination": {
+   "current_page": 1,
+   "per_page": 10,
+   "total": 6,
+   "last_page": 1
+  }
+ }
+}

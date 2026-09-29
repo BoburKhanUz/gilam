@@ -1,8 +1,9 @@
+import 'package:carpet_mobile_core/notifications/stored_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/providers.dart';
+import '../../../core/errors/api_exception.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/badges.dart';
@@ -10,44 +11,44 @@ import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../orders/data/order_models.dart';
 import '../application/notification_providers.dart';
-import '../data/notification_models.dart';
 
-/// The activity feed of my orders (G4). Unread = newer than this device's
-/// last-seen marker; push arrives in Phase 13.
-class NotificationsScreen extends ConsumerStatefulWidget {
+/// My notifications (Phase 13): stored on the server with their read state;
+/// the same events arrive as push when the build has Firebase (D17).
+class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
   @override
-  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
-}
-
-class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  /// The marker before this load: items newer than it are highlighted.
-  int? _lastSeenOnOpen;
-
-  @override
-  void initState() {
-    super.initState();
-    // Every (re)load of the feed marks what it shows as seen (the tab stays alive in the shell).
-    ref.listenManual(notificationsProvider, (previous, next) {
-      if (!next.hasValue || next.isLoading || previous?.value == next.value) return;
-      setState(() => _lastSeenOnOpen = ref.read(localStoreProvider).lastSeenNotificationId);
-      ref.read(notificationsProvider.notifier).markAllSeen();
-    }, fireImmediately: true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final value = ref.watch(notificationsProvider);
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.navNotifications)),
+      appBar: AppBar(
+        title: Text(l.navNotifications),
+        actions: [
+          if (unread > 0)
+            IconButton(
+              tooltip: l.notificationsMarkAllRead,
+              icon: const Icon(Icons.done_all_rounded),
+              onPressed: () async {
+                try {
+                  await ref.read(notificationsProvider.notifier).markAllRead();
+                } on ApiException catch (e) {
+                  if (context.mounted) context.showError(e);
+                }
+              },
+            ),
+        ],
+      ),
       body: AsyncBody(
         value: value,
         onRetry: () => ref.invalidate(notificationsProvider),
         data: (page) => RefreshIndicator(
-          onRefresh: () async => ref.invalidate(notificationsProvider),
+          onRefresh: () async {
+            ref.invalidate(notificationsProvider);
+            ref.invalidate(unreadCountProvider);
+          },
           child: page.items.isEmpty
               ? ListView(
                   children: [
@@ -70,8 +71,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         )
                       : NotificationTile(
                           notification: page.items[i],
-                          unread: page.items[i].id > (_lastSeenOnOpen ?? 0),
-                          onTap: () => context.go(Routes.order(page.items[i].orderId)),
+                          onTap: () {
+                            final n = page.items[i];
+                            ref.read(notificationsProvider.notifier).markRead(n);
+                            if (n.orderId != null) context.go(Routes.order(n.orderId!));
+                          },
                         ),
                 ),
         ),
@@ -81,29 +85,37 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 }
 
 class NotificationTile extends StatelessWidget {
-  const NotificationTile({super.key, required this.notification, required this.unread, required this.onTap});
+  const NotificationTile({super.key, required this.notification, required this.onTap});
 
-  final AppNotification notification;
-  final bool unread;
+  final StoredNotification notification;
   final VoidCallback onTap;
 
+  OrderStatus? get _status {
+    final status = notification.data['status'];
+
+    return status == null ? null : OrderStatus.of(status);
+  }
+
+  /// Text from the type and its parameters (D7), in the app's language.
   String _text(BuildContext context) {
     final l = context.l10n;
     final n = notification;
+    final amount = n.amount == null ? '' : context.money(n.amount!);
 
-    return switch (n.event) {
-      'created' => l.notifCreated,
-      'final_priced' => l.notifFinalPriced(n.finalTotal == null ? '' : context.money(n.finalTotal!)),
-      'final_price_confirmed' => l.notifConfirmed,
-      'final_price_declined' => l.notifDeclined,
-      _ => l.notifStatus(context.statusLabel(n.status)),
+    return switch (n.type) {
+      'order.final_priced' => l.notifFinalPriced(amount),
+      'payment.received' => l.notifPaymentReceived(amount),
+      _ when _status != null && n.type.startsWith('order.') => l.notifStatus(context.statusLabel(_status!)),
+      _ => l.notifUnknown,
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final n = notification;
-    final attention = n.event == 'final_priced';
+    final unread = !n.isRead;
+    final attention = n.type == 'order.final_priced';
+    final status = _status;
 
     return ListTile(
       onTap: onTap,
@@ -113,18 +125,23 @@ class NotificationTile extends StatelessWidget {
             ? AppColors.attention.withValues(alpha: 0.15)
             : context.colors.surfaceContainerHighest,
         child: Icon(
-          attention ? Icons.price_check_rounded : StatusBadge.iconOf(n.status),
+          attention
+              ? Icons.price_check_rounded
+              : n.type == 'payment.received'
+              ? Icons.payments_outlined
+              : status == null
+              ? Icons.notifications_outlined
+              : StatusBadge.iconOf(status),
           color: attention ? AppColors.attention : context.colors.primary,
         ),
       ),
       title: Text(_text(context), style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w500)),
       subtitle: Text(
         [
-          '${n.orderNumber} · ${n.factoryName}',
-          if (n.reason != null && (n.status == OrderStatus.cancelled || n.status == OrderStatus.rejected))
-            context.l10n.cancellationReason(n.reason!),
-          context.dateTime(n.at),
-        ].join('\n'),
+          [n.orderNumber, n.factoryName].whereType<String>().join(' · '),
+          if (n.reason != null) context.l10n.cancellationReason(n.reason!),
+          context.dateTime(n.createdAt),
+        ].where((line) => line.isNotEmpty).join('\n'),
       ),
       isThreeLine: true,
       trailing: unread

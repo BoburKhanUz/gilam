@@ -861,18 +861,9 @@ class AppLocalizationsUz extends AppLocalizations {
   String get notificationsHint => 'Buyurtmangiz holati oʻzgarganda shu yerda koʻrasiz.';
 
   @override
-  String get notifCreated => 'Buyurtma yuborildi';
-
-  @override
   String notifFinalPriced(String amount) {
     return 'Yakuniy narx aniqlandi: $amount';
   }
-
-  @override
-  String get notifConfirmed => 'Siz narxni tasdiqladingiz';
-
-  @override
-  String get notifDeclined => 'Siz narxni rad etdingiz — buyurtma bekor qilindi';
 
   @override
   String notifStatus(String status) {
@@ -880,6 +871,17 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
-  String get pushComingLater =>
-      'Push-bildirishnomalar keyingi versiyada qoʻshiladi. Hozircha yangilanishlar ilova ochilganda koʻrinadi.';
+  String notifPaymentReceived(String amount) {
+    return 'Toʻlov qabul qilindi: $amount';
+  }
+
+  @override
+  String get notifUnknown => 'Yangi xabar';
+
+  @override
+  String get notificationsMarkAllRead => 'Hammasini oʻqilgan deb belgilash';
+
+  @override
+  String get pushInfo =>
+      'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.';
 }

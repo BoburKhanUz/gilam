@@ -1092,9 +1092,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get activityEmpty => 'Hozircha voqealar yoʻq';
 
   @override
-  String get pushLater => 'Push-bildirishnomalar keyingi bosqichda qoʻshiladi. Yangiliklar ilova ochilganda koʻrinadi.';
-
-  @override
   String get activityNewAppOrder => 'Ilovadan yangi buyurtma';
 
   @override
@@ -1670,4 +1667,38 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get shareCsv => 'CSV ulashish';
+
+  @override
+  String get activityHint => 'Bu yerda buyurtmalar tarixidagi voqealar koʻrinadi.';
+
+  @override
+  String get notifications => 'Bildirishnomalar';
+
+  @override
+  String get notificationsEmpty => 'Hozircha bildirishnomalar yoʻq';
+
+  @override
+  String get notificationsHint => 'Mijoz ilovasidan yangi buyurtmalar va mijozlarning javoblari shu yerda koʻrinadi.';
+
+  @override
+  String get notificationsMarkAllRead => 'Hammasini oʻqilgan deb belgilash';
+
+  @override
+  String get unreadLabel => 'Yangi';
+
+  @override
+  String get notifUnknown => 'Yangi xabar';
+
+  @override
+  String notifSubscriptionExpiring(int days, String date) {
+    return 'Obuna $days kundan keyin tugaydi ($date)';
+  }
+
+  @override
+  String get notifSubscriptionExpired => 'Obuna muddati tugadi: faqat koʻrish rejimi';
+
+  @override
+  String notifSubscriptionPaid(String amount, String date) {
+    return 'Obuna toʻlovi qayd etildi: $amount, $date gacha';
+  }
 }

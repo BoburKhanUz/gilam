@@ -1,10 +1,17 @@
+import 'dart:async';
+
+import 'package:carpet_mobile_core/errors/api_exception.dart';
+import 'package:carpet_mobile_core/push/push_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/locale_controller.dart';
 import '../../../core/permissions.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../auth/application/session_controller.dart';
+import '../../notifications/data/notifications.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../orders/application/order_providers.dart';
 import '../../subscription/presentation/subscription_banner.dart';
 
@@ -22,22 +29,63 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   late final AppLifecycleListener _lifecycle;
+  final _subscriptions = <StreamSubscription<PushData>>[];
 
   @override
   void initState() {
     super.initState();
-    // No push (Phase 13): refresh permissions and counts when the app comes back.
+    // Push can be off or missed: refresh permissions and counts when the app comes back.
     _lifecycle = AppLifecycleListener(
       onResume: () {
         ref.read(sessionProvider.notifier).refreshContext();
-        refreshOrderLists(ref.invalidate);
+        _refresh();
       },
     );
+    // The shell exists only while signed in: register for push now (asks
+    // for permission after sign-in, D17), follow the language.
+    ref.listenManual(localeProvider, (_, _) => ref.read(pushRegistrarProvider).localeChanged());
+    unawaited(_startPush());
+  }
+
+  Future<void> _startPush() async {
+    await ref.read(pushRegistrarProvider).start();
+    if (!mounted) return;
+    final messaging = ref.read(pushMessagingProvider);
+    _subscriptions
+      ..add(messaging.foregroundMessages.listen((_) => _refresh()))
+      ..add(messaging.openedMessages.listen((push) => unawaited(_open(push))));
+    final initial = await messaging.initialMessage();
+    if (initial != null && mounted) unawaited(_open(initial));
+  }
+
+  void _refresh() {
+    ref.invalidate(unreadCountProvider);
+    ref.invalidate(notificationsProvider);
+    refreshOrderLists(ref.invalidate);
+  }
+
+  /// A tapped push opens its order or the subscription (the router's
+  /// permission guard applies) and counts as read.
+  Future<void> _open(PushData push) async {
+    final route = routeOf(push.type, push.orderId);
+    if (route != null) context.go(route);
+    final id = push.notificationId;
+    if (id != null) {
+      try {
+        await ref.read(notificationApiProvider).markRead(id);
+      } on ApiException {
+        // Stays unread; the list shows it.
+      }
+    }
+    if (mounted) _refresh();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    for (final s in _subscriptions) {
+      s.cancel();
+    }
     super.dispose();
   }
 

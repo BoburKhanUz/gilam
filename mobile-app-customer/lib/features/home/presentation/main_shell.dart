@@ -1,7 +1,13 @@
+import 'dart:async';
+
+import 'package:carpet_mobile_core/push/push_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/api_exception.dart';
+import '../../../core/localization/locale_controller.dart';
+import '../../../core/routing/app_router.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../notifications/application/notification_providers.dart';
 import '../../orders/application/order_providers.dart';
@@ -18,22 +24,57 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   late final AppLifecycleListener _lifecycle;
+  final _subscriptions = <StreamSubscription<PushData>>[];
 
   @override
   void initState() {
     super.initState();
-    // No push yet (Phase 13): refresh what changes server-side when the app comes back.
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        ref.invalidate(unreadCountProvider);
-        refreshOrders(ref.invalidate);
-      },
-    );
+    // Push can be off or missed: refresh what changes server-side when the app comes back.
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    // The shell exists only while signed in: register for push now (asks
+    // for permission after sign-in, D17), follow the language.
+    ref.listenManual(localeProvider, (_, _) => ref.read(pushRegistrarProvider).localeChanged());
+    unawaited(_startPush());
+  }
+
+  Future<void> _startPush() async {
+    await ref.read(pushRegistrarProvider).start();
+    if (!mounted) return;
+    final messaging = ref.read(pushMessagingProvider);
+    _subscriptions
+      ..add(messaging.foregroundMessages.listen((_) => _refresh()))
+      ..add(messaging.openedMessages.listen((push) => unawaited(_open(push))));
+    final initial = await messaging.initialMessage();
+    if (initial != null && mounted) unawaited(_open(initial));
+  }
+
+  void _refresh() {
+    ref.invalidate(unreadCountProvider);
+    ref.invalidate(notificationsProvider);
+    refreshOrders(ref.invalidate);
+  }
+
+  /// A tapped push opens its order (the existing deep link) and counts as read.
+  Future<void> _open(PushData push) async {
+    final orderId = push.orderId;
+    if (orderId != null) context.go(Routes.order(orderId));
+    final id = push.notificationId;
+    if (id != null) {
+      try {
+        await ref.read(notificationApiProvider).markRead(id);
+      } on ApiException {
+        // Stays unread; the list shows it.
+      }
+    }
+    if (mounted) _refresh();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    for (final s in _subscriptions) {
+      s.cancel();
+    }
     super.dispose();
   }
 
