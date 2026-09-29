@@ -9,7 +9,8 @@ Every change is written to the audit log (`docs/architecture/FACTORY_MANAGEMENT.
 
 Paginated (`data.items`, `meta.pagination`). Query: `search` (display name,
 legal name, phone, city), `status` (`active` | `suspended`), `per_page`
-(1–100, default 20), `page`. Each item includes `owner`, `employees_count`
+(1–100, default 20), `page`, `plan_id` (Phase 12: the plan of the factory's latest
+subscription term). Each item includes `owner`, `employees_count`
 and `subscription` (state, read-only, plan, features, dates).
 
 ## POST /api/v1/admin/factories

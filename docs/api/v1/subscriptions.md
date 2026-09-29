@@ -47,7 +47,8 @@ missing permission stays a plain 403 (no `code`).
 
 SUPER_ADMIN only. `data.plans`: every plan (active and inactive) by
 `sort_order`, each with `features` (the whole catalogue) and
-`subscriptions_count`.
+`subscriptions_count`. `data.features_catalogue` (Phase 12): `[{key, type:
+flag | limit}]` — forms render from it.
 
 ## POST /api/v1/admin/subscription-plans
 
@@ -122,7 +123,9 @@ optional `reference` (≤ 100), `paid_at` (default now, not in the future),
 of a running trial / paid term, otherwise now (late payment in grace, or a
 new term on the latest plan after expiry / cancellation). Clears
 cancel-at-period-end. 422 `no_subscription` if the factory never had a
-plan. **201** `data.payment` + the overview. Audit
+plan. Since Phase 12 the payment stores the plan in force
+(`subscription_payments.subscription_plan_id`); the platform ledger is
+`GET admin/subscription-payments` ([admin-platform.md](admin-platform.md)). **201** `data.payment` + the overview. Audit
 `subscription_payment.recorded`, `subscription.renewed`.
 
 ## POST /api/v1/admin/factories/{factory}/subscription/cancel

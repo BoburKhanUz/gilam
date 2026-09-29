@@ -4,7 +4,7 @@
 - Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md),
   [`v1/admin-factories.md`](v1/admin-factories.md), [`v1/organization.md`](v1/organization.md),
   [`v1/public.md`](v1/public.md), [`v1/customer.md`](v1/customer.md), [`v1/pricing.md`](v1/pricing.md),
-  [`v1/orders.md`](v1/orders.md), [`v1/subscriptions.md`](v1/subscriptions.md).
+  [`v1/orders.md`](v1/orders.md), [`v1/subscriptions.md`](v1/subscriptions.md), [`v1/admin-platform.md`](v1/admin-platform.md).
 - Every `/api/v1` route must appear in `openapi.yaml`;
   `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
 
@@ -33,7 +33,8 @@ send it as `Authorization: Bearer <token>`.
 - One token per device/session (`device_name` labels it). `logout` revokes
   only the current token. `change-password` revokes every *other* token.
 - Tokens expire after `AUTH_TOKEN_TTL_MINUTES` (default 43200 = 30 days);
-  `expires_at` is returned with the token. Expired rows are pruned daily.
+  Super Admin tokens after `AUTH_ADMIN_TOKEN_TTL_MINUTES` (default 480 =
+  8 hours, Phase 12, D3); `expires_at` is returned with the token. Expired rows are pruned daily.
 - Tokens carry a `cp_` prefix so leaked tokens are recognisable to secret
   scanners.
 - A suspended account's existing tokens stop working immediately (403).

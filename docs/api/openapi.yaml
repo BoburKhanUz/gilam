@@ -389,6 +389,12 @@ paths:
           enum:
           - active
           - suspended
+      - name: plan_id
+        in: query
+        required: false
+        description: 'Phase 12 (D7): factories whose latest subscription term is on this plan (unknown id → 422)'
+        schema:
+          type: integer
       responses:
         '200':
           description: A page of factories
@@ -4676,11 +4682,21 @@ paths:
                       type: object
                       required:
                       - plans
+                      - features_catalogue
                       properties:
                         plans:
                           type: array
                           items:
                             $ref: '#/components/schemas/SubscriptionPlan'
+                        features_catalogue:
+                          type: array
+                          description: The plan feature catalogue (Phase 12) — forms render from it, never from plan codes
+                          items:
+                            type: object
+                            required: [key, type]
+                            properties:
+                              key: { type: string, example: analytics }
+                              type: { type: string, enum: [flag, limit] }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -5191,6 +5207,279 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
       x-plan-feature: exports
+  /admin/dashboard:
+    get:
+      operationId: adminDashboard
+      tags:
+      - Admin
+      summary: Platform figures
+      description: 'SUPER_ADMIN only (Phase 12; docs/architecture/SUPER_ADMIN_WEB.md). Read-only; owner, employee and customer tokens get 403. Period (Asia/Tashkent) for the period figures: `period` / `date` / `from` / `to` as on the organization dashboard; default this month. States, plans and employees are "now".'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - dashboard
+                      properties:
+                        dashboard:
+                          $ref: '#/components/schemas/PlatformDashboard'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/subscription-payments:
+    get:
+      operationId: adminListSubscriptionPayments
+      tags:
+      - Admin
+      summary: Subscription payments received, all factories
+      description: SUPER_ADMIN only (Phase 12; docs/architecture/SUPER_ADMIN_WEB.md). Read-only; owner, employee and customer tokens get 403. The manual subscription ledger (no gateway). Optional period on `paid_at` (all time without one). `plan_id=none` lists payments whose plan was not recorded (before Phase 12).
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      - name: factory_id
+        in: query
+        required: false
+        description: One factory
+        schema:
+          type: integer
+      - name: plan_id
+        in: query
+        required: false
+        description: Plan in force at payment time, or `none`
+        schema:
+          type: string
+      - name: method
+        in: query
+        required: false
+        description: Payment method
+        schema:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Ledger rows newest first; totals of the whole filter
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      - totals
+                      - period
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/PlatformSubscriptionPayment'
+                        totals:
+                          type: object
+                          required:
+                          - amount
+                          - count
+                          - by_plan
+                          - by_method
+                          properties:
+                            amount:
+                              type: integer
+                              description: Whole soʻm
+                            count:
+                              type: integer
+                            by_plan:
+                              type: array
+                              items:
+                                type: object
+                                required:
+                                - plan
+                                - amount
+                                - count
+                                properties:
+                                  plan:
+                                    type:
+                                    - object
+                                    - 'null'
+                                    required:
+                                    - id
+                                    - code
+                                    - name
+                                    properties:
+                                      id:
+                                        type: integer
+                                      code:
+                                        type: string
+                                      name:
+                                        type: string
+                                    description: null = plan not recorded
+                                  amount:
+                                    type: integer
+                                    description: Whole soʻm
+                                  count:
+                                    type: integer
+                            by_method:
+                              type: array
+                              items:
+                                type: object
+                                required:
+                                - method
+                                - amount
+                                - count
+                                properties:
+                                  method:
+                                    type: string
+                                    enum:
+                                    - cash
+                                    - card
+                                    - bank_transfer
+                                    - online
+                                  amount:
+                                    type: integer
+                                    description: Whole soʻm
+                                  count:
+                                    type: integer
+                        period:
+                          oneOf:
+                          - $ref: '#/components/schemas/ReportPeriod'
+                          - type: 'null'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/audit-logs:
+    get:
+      operationId: adminListAuditLogs
+      tags:
+      - Admin
+      summary: Platform audit log
+      description: SUPER_ADMIN only (Phase 12; docs/architecture/SUPER_ADMIN_WEB.md). Read-only; owner, employee and customer tokens get 403. Every factory and the platform; factory-internal entries without personal / detail payloads (D2).
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        description: platform | factory
+        schema:
+          type: string
+          enum:
+          - platform
+          - factory
+      - name: action
+        in: query
+        required: false
+        description: One audit action
+        schema:
+          type: string
+      - name: factory_id
+        in: query
+        required: false
+        description: One factory
+        schema:
+          type: integer
+      - name: actor_id
+        in: query
+        required: false
+        description: One actor
+        schema:
+          type: integer
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Entries newest first
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      - actions
+                      - period
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/PlatformAuditLog'
+                        actions:
+                          type: array
+                          description: Every audit action with its scope (filter choices)
+                          items:
+                            type: object
+                            required:
+                            - action
+                            - scope
+                            properties:
+                              action:
+                                type: string
+                              scope:
+                                type: string
+                                enum:
+                                - platform
+                                - factory
+                        period:
+                          oneOf:
+                          - $ref: '#/components/schemas/ReportPeriod'
+                          - type: 'null'
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 components:
   securitySchemes:
     bearerAuth:
@@ -5406,7 +5695,7 @@ components:
       properties:
         type: { type: string, const: Bearer }
         access_token: { type: string, description: 'Send as "Authorization: Bearer <token>". Shown only once.' }
-        expires_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time, description: 'AUTH_TOKEN_TTL_MINUTES after issue (default 30 days); Super Admin tokens AUTH_ADMIN_TOKEN_TTL_MINUTES (default 8 hours, Phase 12)' }
     AuthSuccess:
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
@@ -5882,6 +6171,255 @@ components:
           type: integer
         payment:
           $ref: '#/components/schemas/SubscriptionPaymentInput'
+    PlatformDashboard:
+      type: object
+      description: 'Definitions: Phase 12; docs/architecture/SUPER_ADMIN_WEB.md §9. Money is "subscription payments received" (cash by paid_at); no revenue, profit or MRR (D6).'
+      required:
+      - period
+      - factories
+      - subscriptions
+      - plans
+      - employees
+      - payments_received
+      - new_subscriptions
+      - cancellations
+      - expirations
+      - payments_by_month
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportPeriod'
+        factories:
+          type: object
+          description: Non-deleted factories
+          required:
+          - total
+          - active
+          - suspended
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+            suspended:
+              type: integer
+        subscriptions:
+          type: object
+          description: Factories by the effective state of their latest term now — the same rules the API enforces (SUBSCRIPTION_SAAS.md §7); `none` = never subscribed. Not period-bound.
+          required:
+          - trialing
+          - active
+          - past_due
+          - expired
+          - cancelled
+          - none
+          properties:
+            trialing:
+              type: integer
+            active:
+              type: integer
+            past_due:
+              type: integer
+            expired:
+              type: integer
+            cancelled:
+              type: integer
+            none:
+              type: integer
+        plans:
+          type: array
+          description: Factories per plan among running terms (trialing, active, past due), by plan sort order
+          items:
+            type: object
+            required:
+            - plan
+            - factories
+            properties:
+              plan:
+                type: object
+                required:
+                - id
+                - code
+                - name
+                - is_active
+                properties:
+                  id:
+                    type: integer
+                  code:
+                    type: string
+                  name:
+                    type: string
+                  is_active:
+                    type: boolean
+              factories:
+                type: integer
+        employees:
+          type: object
+          required:
+          - total
+          - factories_at_limit
+          properties:
+            total:
+              type: integer
+              description: Non-deleted employees of non-deleted factories
+            factories_at_limit:
+              type: integer
+              description: Running terms whose max_employees is reached
+        payments_received:
+          type: object
+          required:
+          - amount
+          - count
+          properties:
+            amount:
+              type: integer
+              description: Whole soʻm
+            count:
+              type: integer
+              description: Payments recorded (renewals)
+        new_subscriptions:
+          type: integer
+          description: Subscription terms created in the period
+        cancellations:
+          type: integer
+          description: Terms with cancelled_at in the period
+        expirations:
+          type: integer
+          description: subscription.status_changed audit entries to expired in the period (persisted by subscriptions:sync)
+        payments_by_month:
+          type: array
+          description: Calendar months (Asia/Tashkent) of the period, zero-filled, oldest first
+          items:
+            type: object
+            required:
+            - month
+            - amount
+            - count
+            properties:
+              month:
+                type: string
+                example: 2026-10
+              amount:
+                type: integer
+                description: Whole soʻm
+              count:
+                type: integer
+    PlatformSubscriptionPayment:
+      allOf:
+      - $ref: '#/components/schemas/SubscriptionPayment'
+      - type: object
+        required:
+        - factory
+        - plan
+        - plan_recorded
+        - recorded_by_name
+        properties:
+          factory:
+            type:
+            - object
+            - 'null'
+            required:
+            - id
+            - display_name
+            properties:
+              id:
+                type: integer
+              display_name:
+                type: string
+          plan:
+            type:
+            - object
+            - 'null'
+            required:
+            - id
+            - code
+            - name
+            properties:
+              id:
+                type: integer
+              code:
+                type: string
+              name:
+                type: string
+            description: Plan in force when the payment was recorded; null when not recorded (payments before Phase 12, D4)
+          plan_recorded:
+            type: boolean
+          recorded_by_name:
+            type:
+            - string
+            - 'null'
+    PlatformAuditLog:
+      type: object
+      description: Platform actions (factory.*, owner.*, subscription*, subscription_plan.*) carry metadata and the actor name; factory-internal actions have metadata and actor name withheld (D2).
+      required:
+      - id
+      - action
+      - scope
+      - factory
+      - actor
+      - subject_type
+      - subject_id
+      - metadata
+      - details_withheld
+      - request_id
+      - created_at
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+        scope:
+          type: string
+          enum:
+          - platform
+          - factory
+        factory:
+          type:
+          - object
+          - 'null'
+          required:
+          - id
+          - display_name
+          properties:
+            id:
+              type: integer
+            display_name:
+              type: string
+        actor:
+          type:
+          - object
+          - 'null'
+          properties:
+            id:
+              type: integer
+            name:
+              type:
+              - string
+              - 'null'
+              description: null for factory-internal actions
+            role:
+              type: string
+        subject_type:
+          type:
+          - string
+          - 'null'
+        subject_id:
+          type:
+          - integer
+          - 'null'
+        metadata:
+          type:
+          - object
+          - 'null'
+          description: null for factory-internal actions
+        details_withheld:
+          type: boolean
+        request_id:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
     Pagination:
       type: object
       required:
