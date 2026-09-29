@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Api\V1\Admin\FactoryController as AdminFactoryController;
 use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
+use App\Http\Controllers\Api\V1\Admin\FactorySubscriptionController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
+use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\Api\V1\Organization\EmployeeAccessController;
 use App\Http\Controllers\Api\V1\Organization\EmployeeController;
 use App\Http\Controllers\Api\V1\Organization\EmployeePermissionController;
 use App\Http\Controllers\Api\V1\Organization\ExpenseController;
+use App\Http\Controllers\Api\V1\Organization\ExportController;
 use App\Http\Controllers\Api\V1\Organization\OrderCalculationController;
 use App\Http\Controllers\Api\V1\Organization\OrderController as OrganizationOrderController;
 use App\Http\Controllers\Api\V1\Organization\OrderItemController;
@@ -29,6 +32,7 @@ use App\Http\Controllers\Api\V1\Organization\ProfileController;
 use App\Http\Controllers\Api\V1\Organization\ServiceController;
 use App\Http\Controllers\Api\V1\Organization\ServicePriceController;
 use App\Http\Controllers\Api\V1\Organization\SettingsController;
+use App\Http\Controllers\Api\V1\Organization\SubscriptionController;
 use App\Http\Controllers\Api\V1\Public\EstimateController;
 use App\Http\Controllers\Api\V1\Public\FactoryDirectoryController;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +85,23 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin
         Route::post('{factory}/activate', 'activate')->name('activate');
     });
 
+    // Subscriptions (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10).
+    Route::prefix('subscription-plans')->name('subscription-plans.')->controller(SubscriptionPlanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{plan}', 'show')->whereNumber('plan')->name('show');
+        Route::patch('{plan}', 'update')->whereNumber('plan')->name('update');
+        Route::post('{plan}/activate', 'activate')->whereNumber('plan')->name('activate');
+        Route::post('{plan}/deactivate', 'deactivate')->whereNumber('plan')->name('deactivate');
+    });
+
+    Route::prefix('factories/{factory}/subscription')->name('factories.subscription.')->controller(FactorySubscriptionController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('/', 'assign')->name('assign');
+        Route::post('payments', 'recordPayment')->name('payments.store');
+        Route::post('cancel', 'cancel')->name('cancel');
+    });
+
     Route::prefix('factory-owners/{owner}')->name('factory-owners.')->controller(FactoryOwnerController::class)->group(function () {
         Route::get('/', 'show')->name('show');
         Route::patch('/', 'update')->name('update');
@@ -90,9 +111,12 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin
     });
 });
 
-Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'tenant'])
+// `writable`: a read-only subscription (expired / cancelled / none) refuses
+// every state-changing request; reading keeps working (SUBSCRIPTION_SAAS.md §9).
+Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'tenant', 'writable'])
     ->prefix('organization')->name('organization.')->group(function () {
         Route::get('context', ContextController::class)->name('context');
+        Route::get('subscription', SubscriptionController::class)->middleware('can:subscription.view')->name('subscription.show');
 
         Route::get('profile', [ProfileController::class, 'show'])->middleware('can:factory.view')->name('profile.show');
         Route::patch('profile', [ProfileController::class, 'update'])->middleware('can:factory.manage')->name('profile.update');
@@ -194,7 +218,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
         Route::get('activity', ActivityController::class)->middleware('can:orders.view')->name('activity');
         Route::get('dashboard', DashboardController::class)->middleware('can:reports.view')->name('dashboard');
 
-        Route::prefix('analytics')->name('analytics.')->controller(AnalyticsController::class)->middleware('can:analytics.view')->group(function () {
+        Route::prefix('analytics')->name('analytics.')->controller(AnalyticsController::class)->middleware(['can:analytics.view', 'feature:analytics'])->group(function () {
             Route::get('trend', 'trend')->name('trend');
             Route::get('services', 'services')->name('services');
             Route::get('customers', 'customers')->name('customers');
@@ -210,6 +234,13 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
             Route::post('{expense}/receipt', 'uploadReceipt')->middleware('can:expenses.update')->name('receipt.store');
             Route::delete('{expense}/receipt', 'removeReceipt')->middleware('can:expenses.update')->name('receipt.destroy');
         });
+        // CSV exports (D6 / D7): the list's permission + the plan's `exports` feature.
+        Route::prefix('exports')->name('exports.')->controller(ExportController::class)->middleware(['feature:exports', 'throttle:exports'])->group(function () {
+            Route::get('payments', 'payments')->middleware('can:payments.view')->name('payments');
+            Route::get('expenses', 'expenses')->middleware('can:expenses.view')->name('expenses');
+            Route::get('report', 'report')->middleware('can:reports.view')->name('report');
+        });
+
         Route::get('audit-logs', AuditLogController::class)->middleware('can:audit_log.view')->name('audit-logs.index');
     });
 

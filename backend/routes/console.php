@@ -18,3 +18,6 @@ Schedule::call(fn () => Cache::put(InfrastructureCheck::SCHEDULER_HEARTBEAT_KEY,
 
 // Expired API tokens are already rejected; this just removes the rows.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Persists subscription states the clock already implies (access never waits for it).
+Schedule::command('subscriptions:sync')->hourly()->withoutOverlapping();

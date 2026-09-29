@@ -2,11 +2,14 @@
 
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnsureSubscriptionWritable;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\RequirePlanFeature;
 use App\Http\Middleware\ResolveFactoryContext;
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -37,10 +40,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // records are looked up inside the tenant scope (foreign ids → 404).
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveFactoryContext::class);
 
+        // Subscription gates run last: after binding (foreign ids stay 404)
+        // and after the permission check (a missing permission stays a
+        // permission refusal). docs/architecture/SUBSCRIPTION_SAAS.md §9.
+        $middleware->appendToPriorityList(Authorize::class, EnsureSubscriptionWritable::class);
+        $middleware->appendToPriorityList(EnsureSubscriptionWritable::class, RequirePlanFeature::class);
+
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'role' => EnsureUserHasRole::class,
             'tenant' => ResolveFactoryContext::class,
+            'writable' => EnsureSubscriptionWritable::class,
+            'feature' => RequirePlanFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

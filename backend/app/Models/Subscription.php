@@ -9,6 +9,7 @@ use App\Enums\SubscriptionStatus;
 use App\Tenancy\BelongsToFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A factory's subscription term. price/billing_interval are snapshots of the
@@ -37,6 +38,12 @@ class Subscription extends Model
             'cancelled_at' => 'datetime',
             'ended_at' => 'datetime',
         ];
+    }
+
+    /** @return HasMany<SubscriptionPayment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
     }
 
     /** @return BelongsTo<SubscriptionPlan, $this> */

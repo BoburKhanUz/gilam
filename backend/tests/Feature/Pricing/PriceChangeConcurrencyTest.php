@@ -5,6 +5,7 @@ namespace Tests\Feature\Pricing;
 use App\Domain\Pricing\ChangeServicePrice;
 use App\Models\Factory;
 use App\Models\Service;
+use Database\Factories\FactoryFactory;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +37,9 @@ class PriceChangeConcurrencyTest extends TestCase
             DB::table('audit_logs')->where('factory_id', $this->factory->id)->delete();
             DB::table('service_prices')->whereIn('service_id', $serviceIds)->delete();
             DB::table('services')->whereIn('id', $serviceIds)->delete();
+            DB::table('subscriptions')->where('factory_id', $this->factory->id)->delete();
+            DB::table('subscription_plans')->where('code', FactoryFactory::TEST_PLAN)
+                ->whereNotExists(fn ($q) => $q->from('subscriptions')->whereColumn('subscriptions.subscription_plan_id', 'subscription_plans.id'))->delete();
             DB::table('factories')->where('id', $this->factory->id)->delete();
             DB::table('users')->where('id', $this->factory->owner_id)->delete();
         }

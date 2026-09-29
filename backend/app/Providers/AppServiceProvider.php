@@ -17,6 +17,8 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Service;
 use App\Models\Subscription;
+use App\Models\SubscriptionPayment;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Support\PhoneNumber;
 use App\Tenancy\EloquentFactoryMembershipResolver;
@@ -60,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
             'payment' => Payment::class,
             'service' => Service::class,
             'subscription' => Subscription::class,
+            'subscription_payment' => SubscriptionPayment::class,
+            'subscription_plan' => SubscriptionPlan::class,
             'user' => User::class,
         ]);
 
@@ -121,6 +125,10 @@ class AppServiceProvider extends ServiceProvider
         // Image uploads from the customer app: generous for real use, bounded for abuse.
         RateLimiter::for('customer-uploads', fn (Request $request) => Limit::perMinute(10)
             ->by('upload:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // CSV exports stream whole periods: bounded per user.
+        RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(10)
+            ->by('exports:'.($request->user()?->getKey() ?? $request->ip())));
 
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));

@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Organization;
 
-use App\Domain\Reports\ReportPeriod;
-use App\Enums\PaymentStatus;
-use App\Enums\PaymentType;
+use App\Domain\Reports\PaymentJournal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Organization\ListPaymentsRequest;
 use App\Http\Resources\PaymentJournalResource;
 use App\Http\Responses\ApiResponse;
-use App\Models\Payment;
+use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
@@ -23,31 +21,16 @@ use Illuminate\Http\JsonResponse;
  */
 class PaymentController extends Controller
 {
-    public function index(ListPaymentsRequest $request): JsonResponse
+    public function index(ListPaymentsRequest $request, TenantContext $context): JsonResponse
     {
         $period = $request->reportPeriod(defaultToday: false);
-        $filtered = fn (): Builder => Payment::query()
-            ->when($period, fn (Builder $q, ReportPeriod $p) => $q->where('paid_at', '>=', $p->startUtc())->where('paid_at', '<', $p->endUtcExclusive()))
-            ->when($request->validated('method'), fn (Builder $q, string $m) => $q->where('method', $m))
-            ->when($request->validated('type'), fn (Builder $q, string $t) => $q->where('type', $t));
+        $filtered = fn (): Builder => PaymentJournal::query($context->factoryId(), $period, $request->validated('method'), $request->validated('type'));
 
-        $page = $filtered()
-            ->with('order.factoryCustomer')
-            ->orderByRaw('paid_at desc nulls last')->orderByDesc('id')
-            ->paginate($request->perPage());
-
-        $sums = $filtered()->where('status', PaymentStatus::COMPLETED->value)->toBase()
-            ->selectRaw('type, sum(amount) as total, count(*) as n')->groupBy('type')->get()->keyBy('type');
-        $sum = fn (PaymentType $t): int => (int) ($sums[$t->value]->total ?? 0);
+        $page = PaymentJournal::ordered($filtered()->with('order.factoryCustomer'))->paginate($request->perPage());
 
         $response = ApiResponse::paginated($page, PaymentJournalResource::class);
         $body = $response->getData(true);
-        $body['data']['totals'] = [
-            'payments' => $sum(PaymentType::PAYMENT),
-            'refunds' => $sum(PaymentType::REFUND),
-            'net' => $sum(PaymentType::PAYMENT) - $sum(PaymentType::REFUND),
-            'count' => (int) $sums->sum('n'),
-        ];
+        $body['data']['totals'] = PaymentJournal::totals($filtered());
         $body['data']['period'] = $period?->toArray();
 
         return $response->setData($body);

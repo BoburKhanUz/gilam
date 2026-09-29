@@ -20,14 +20,14 @@ class EstimateController extends Controller
     public function __invoke(EstimateRequest $request, int $factory, FactoryDirectory $directory, QuoteCalculator $quotes): JsonResponse
     {
         // Same visibility as the public profile: suspended / deleted / unlocated → 404.
-        $found = $directory->visible()->findOrFail($factory);
+        $found = $directory->visible()->with('currentSubscription.plan')->findOrFail($factory);
         $estimate = $quotes->quote($found, $request->serviceItems());
 
         return ApiResponse::success([
             'factory' => [
                 'id' => $found->id,
                 'display_name' => $found->display_name,
-                'accepts_orders' => $found->accepts_orders,
+                'accepts_orders' => $found->acceptsAppOrders(),
             ],
             'estimate' => $estimate->toArray(),
             'is_final' => false,

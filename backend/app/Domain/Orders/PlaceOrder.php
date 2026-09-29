@@ -39,8 +39,10 @@ final class PlaceOrder
 
         $factory = $customer->factory;
 
-        // The owner's "pause new orders" switch stops app orders; staff can still record manual ones.
-        if ($source === OrderSource::APP && ! $factory->accepts_orders) {
+        // The owner's "pause new orders" switch and a read-only subscription
+        // (D10) stop app orders; staff record manual ones through the
+        // organization API, where the subscription gate applies.
+        if ($source === OrderSource::APP && ! $factory->acceptsAppOrders()) {
             throw new DomainRuleViolation('This factory is not accepting new orders at the moment.', DomainRuleViolation::FACTORY_NOT_ACCEPTING_ORDERS);
         }
         $ids = array_values(array_unique(array_map(fn (array $i) => (int) $i['service_id'], $items)));

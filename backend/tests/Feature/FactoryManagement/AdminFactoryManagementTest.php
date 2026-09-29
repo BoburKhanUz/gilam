@@ -7,6 +7,7 @@ use App\Enums\FactoryStatus;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Factory;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -18,9 +19,14 @@ class AdminFactoryManagementTest extends TestCase
     use ActsInOrganization, RefreshDatabase;
 
     /** @return array<string, mixed> */
+    private ?SubscriptionPlan $plan = null;
+
     private function payload(array $overrides = []): array
     {
+        $this->plan ??= SubscriptionPlan::factory()->create(['trial_days' => 14]);
+
         return array_replace_recursive([
+            'subscription_plan_id' => $this->plan->id,
             'legal_name' => 'Toza Gilam LLC',
             'display_name' => 'Toza Gilam',
             'phone' => '+998 71 200-00-01',
@@ -61,8 +67,12 @@ class AdminFactoryManagementTest extends TestCase
         $this->assertTrue(Hash::check('Owner1234', $owner->password));
         $this->assertSame($owner->id, Factory::findOrFail($data['factory']['id'])->owner_id);
 
+        // Decision D1: the factory starts on the chosen plan's trial.
+        $this->assertSame('trialing', $data['factory']['subscription']['state']);
+        $this->assertSame($this->plan->code, $data['factory']['subscription']['plan']['code']);
+
         $this->assertEqualsCanonicalizing(
-            [AuditAction::FACTORY_CREATED->value, AuditAction::OWNER_CREATED->value],
+            [AuditAction::FACTORY_CREATED->value, AuditAction::OWNER_CREATED->value, AuditAction::SUBSCRIPTION_ASSIGNED->value],
             AuditLog::where('factory_id', $data['factory']['id'])->pluck('action')->all(),
         );
     }

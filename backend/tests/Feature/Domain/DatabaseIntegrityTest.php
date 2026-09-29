@@ -151,7 +151,7 @@ class DatabaseIntegrityTest extends TestCase
 
     public function test_only_one_live_subscription_per_factory(): void
     {
-        $factory = Factory::factory()->create();
+        $factory = Factory::factory()->withoutSubscription()->create();
         $plan = SubscriptionPlan::factory()->create();
         $row = fn (string $status) => [
             'factory_id' => $factory->id, 'subscription_plan_id' => $plan->id, 'status' => $status, 'price' => $plan->price,

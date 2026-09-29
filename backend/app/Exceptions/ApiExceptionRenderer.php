@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 use App\Domain\DomainRuleViolation;
+use App\Domain\Subscriptions\SubscriptionAccessDenied;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -28,7 +29,11 @@ final class ApiExceptionRenderer
         }
 
         if ($e instanceof DomainRuleViolation) {
-            return ApiResponse::error($e->getMessage(), 422, extra: $e->rule === null ? [] : ['code' => $e->rule]);
+            return ApiResponse::error($e->getMessage(), 422, extra: $e->rule === null ? [] : ['code' => $e->rule, ...$e->details]);
+        }
+
+        if ($e instanceof SubscriptionAccessDenied) {
+            return ApiResponse::error($e->getMessage(), 403, extra: ['code' => $e->rule, ...($e->feature === null ? [] : ['feature' => $e->feature->value])]);
         }
 
         if ($e instanceof ValidationException) {

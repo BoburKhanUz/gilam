@@ -139,7 +139,8 @@ class DemoDataSeeder extends Seeder
         foreach ([['STARTER', 'Starter', 99_000, 2], ['BUSINESS', 'Business', 199_000, 10], ['PRO', 'Pro', 399_000, 50]] as $i => [$code, $name, $price, $employees]) {
             $plans[$code] = SubscriptionPlan::firstOrCreate(['code' => $code], [
                 'name' => $name, 'price' => $price, 'billing_interval' => BillingInterval::MONTH, 'trial_days' => 14,
-                'limits' => ['max_employees' => $employees, 'advanced_reports' => $code !== 'STARTER'], 'sort_order' => $i,
+                'limits' => ['analytics' => $code !== 'STARTER', 'exports' => $code !== 'STARTER', 'advanced_reports' => $code !== 'STARTER', 'max_employees' => $employees],
+                'sort_order' => $i,
             ]);
         }
 

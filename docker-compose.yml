@@ -44,6 +44,7 @@ x-app-image: &app-image
     SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
     PAYMENT_DRIVER: ${PAYMENT_DRIVER:-manual}
     ORDER_NUMBER_PREFIX: ${ORDER_NUMBER_PREFIX:-GW}
+    SUBSCRIPTION_GRACE_DAYS: ${SUBSCRIPTION_GRACE_DAYS:-7}
     # Development only (DemoDataSeeder); leave empty elsewhere.
     DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
     MAIL_MAILER: ${MAIL_MAILER:-log}

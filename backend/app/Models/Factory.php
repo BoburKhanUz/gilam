@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Subscriptions\Entitlements;
+use App\Domain\Subscriptions\SubscriptionEntitlements;
 use App\Enums\FactoryStatus;
 use App\Enums\SubscriptionStatus;
 use Database\Factories\FactoryFactory;
@@ -109,6 +111,29 @@ class Factory extends Model
     public function currentSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)->whereIn('status', SubscriptionStatus::live());
+    }
+
+    /**
+     * The newest term — the live one when there is one (a new term is only
+     * created once the previous one ended). For listings; access decisions
+     * go through SubscriptionEntitlements.
+     *
+     * @return HasOne<Subscription, $this>
+     */
+    public function latestSubscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)->latestOfMany('id');
+    }
+
+    /**
+     * Customers can place app orders: the owner's switch is on and the
+     * subscription is not read-only (decision D10). Eager-load
+     * `currentSubscription.plan` when listing factories.
+     */
+    public function acceptsAppOrders(): bool
+    {
+        return $this->accepts_orders
+            && ! Entitlements::resolve($this->currentSubscription, now(), SubscriptionEntitlements::graceDays())->readOnly();
     }
 
     /** @return MorphMany<Media, $this> */

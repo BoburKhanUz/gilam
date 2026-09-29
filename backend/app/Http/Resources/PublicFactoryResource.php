@@ -35,7 +35,7 @@ class PublicFactoryResource extends JsonResource
             'latitude' => $this->latitude === null ? null : (float) $this->latitude,
             'longitude' => $this->longitude === null ? null : (float) $this->longitude,
             'distance_km' => $this->when(isset($this->distance_km), fn () => round((float) $this->distance_km, 2)),
-            'accepts_orders' => $this->accepts_orders,
+            'accepts_orders' => $this->acceptsAppOrders(),
             'accepts_pickup' => $this->accepts_pickup,
             'accepts_delivery' => $this->accepts_delivery,
             'minimum_order_amount' => $this->minimum_order_amount,

@@ -78,7 +78,7 @@ class RelationshipsTest extends TestCase
 
     public function test_factory_subscription_snapshots_the_plan_price(): void
     {
-        $factory = Factory::factory()->create();
+        $factory = Factory::factory()->withoutSubscription()->create();
         $plan = SubscriptionPlan::factory()->create(['price' => 199_000]);
         $subscription = new Subscription;
         $subscription->forceFill([

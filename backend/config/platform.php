@@ -15,6 +15,13 @@ return [
         'number_prefix' => env('ORDER_NUMBER_PREFIX', 'GW'),
     ],
 
+    'subscriptions' => [
+        // Days a factory keeps full access after a trial or paid term ends
+        // unpaid (state past_due) before it becomes read-only (expired).
+        // docs/architecture/SUBSCRIPTION_SAAS.md §7, decision D2.
+        'grace_days' => (int) env('SUBSCRIPTION_GRACE_DAYS', 7),
+    ],
+
     'auth' => [
         // API tokens expire this many minutes after issue (stored on the token,
         // returned to the client as expires_at). Default: 30 days.

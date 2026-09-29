@@ -28,7 +28,7 @@ class FactoryController extends Controller
         $pattern = $request->likePattern();
 
         $page = Factory::query()
-            ->with(['owner', 'media'])
+            ->with(['owner', 'media', 'latestSubscription.plan'])
             ->withCount('employees')
             ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('display_name', 'ilike', $pattern)
@@ -44,7 +44,7 @@ class FactoryController extends Controller
 
     public function store(StoreFactoryRequest $request, CreateFactoryWithOwner $action): JsonResponse
     {
-        $factory = $action->handle($request->user(), $request->factoryData(), $request->ownerData());
+        $factory = $action->handle($request->user(), $request->factoryData(), $request->ownerData(), $request->plan(), $request->payment());
 
         return ApiResponse::success(['factory' => self::present($factory)], 'Factory created.', 201);
     }
@@ -80,6 +80,6 @@ class FactoryController extends Controller
 
     private static function present(Factory $factory): AdminFactoryResource
     {
-        return new AdminFactoryResource($factory->load(['owner', 'workingHours', 'media'])->loadCount('employees'));
+        return new AdminFactoryResource($factory->load(['owner', 'workingHours', 'media', 'latestSubscription.plan'])->loadCount('employees'));
     }
 }

@@ -54,6 +54,16 @@ enum AuditAction: string
     case EXPENSE_DELETED = 'expense.deleted';
     case EXPENSE_RECEIPT_UPDATED = 'expense.receipt_updated';
     case EXPENSE_RECEIPT_REMOVED = 'expense.receipt_removed';
+    case SUBSCRIPTION_ASSIGNED = 'subscription.assigned';
+    case SUBSCRIPTION_PLAN_CHANGED = 'subscription.plan_changed';
+    case SUBSCRIPTION_RENEWED = 'subscription.renewed';
+    case SUBSCRIPTION_CANCELLED = 'subscription.cancelled';
+    case SUBSCRIPTION_STATUS_CHANGED = 'subscription.status_changed';
+    case SUBSCRIPTION_PAYMENT_RECORDED = 'subscription_payment.recorded';
+    case SUBSCRIPTION_PLAN_CREATED = 'subscription_plan.created';
+    case SUBSCRIPTION_PLAN_UPDATED = 'subscription_plan.updated';
+    case SUBSCRIPTION_PLAN_ACTIVATED = 'subscription_plan.activated';
+    case SUBSCRIPTION_PLAN_DEACTIVATED = 'subscription_plan.deactivated';
 
     case CUSTOMER_CREATED = 'customer.created';
     case CUSTOMER_UPDATED = 'customer.updated';

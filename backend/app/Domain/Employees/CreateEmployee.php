@@ -6,9 +6,12 @@ namespace App\Domain\Employees;
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
+use App\Domain\DomainRuleViolation;
 use App\Domain\Staff\StaffAccounts;
+use App\Domain\Subscriptions\SubscriptionEntitlements;
 use App\Enums\EmployeeStatus;
 use App\Enums\Permission;
+use App\Enums\PlanFeature;
 use App\Enums\UserRole;
 use App\Models\Employee;
 use App\Models\User;
@@ -27,6 +30,7 @@ final class CreateEmployee
         private readonly SyncEmployeePermissions $permissions,
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
+        private readonly SubscriptionEntitlements $entitlements,
     ) {}
 
     /**
@@ -37,6 +41,8 @@ final class CreateEmployee
     public function handle(User $owner, array $account, array $profile, array $grants = []): Employee
     {
         return DB::transaction(function () use ($owner, $account, $profile, $grants) {
+            $this->ensureWithinPlanLimit();
+
             $user = $this->accounts->create(UserRole::EMPLOYEE, $account);
 
             $employee = new Employee(array_intersect_key($profile, array_flip(['position', 'hired_on'])));
@@ -59,5 +65,29 @@ final class CreateEmployee
 
             return $employee;
         });
+    }
+
+    /**
+     * Decision D4: the plan's max_employees counts every non-deleted employee
+     * whatever their status (the owner is not an employee). The factory row
+     * lock serializes concurrent creations, so the limit cannot be overshot.
+     */
+    private function ensureWithinPlanLimit(): void
+    {
+        $factoryId = $this->context->factoryId();
+        DB::table('factories')->where('id', $factoryId)->lockForUpdate()->value('id');
+
+        $limit = $this->entitlements->forFactory($factoryId)->limit(PlanFeature::MAX_EMPLOYEES);
+
+        if ($limit === null) {
+            return;
+        }
+
+        $used = Employee::query()->where('factory_id', $factoryId)->count();
+
+        if ($used >= $limit) {
+            throw new DomainRuleViolation("The plan allows at most {$limit} employees.", DomainRuleViolation::PLAN_LIMIT_REACHED,
+                ['limit' => PlanFeature::MAX_EMPLOYEES->value, 'allowed' => $limit, 'used' => $used]);
+        }
     }
 }

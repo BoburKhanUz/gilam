@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Organization;
 
+use App\Domain\Expenses\ExpenseJournal;
 use App\Domain\Expenses\ManageExpense;
-use App\Domain\Reports\ReportPeriod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Organization\ListExpensesRequest;
 use App\Http\Requests\Api\V1\Organization\StoreExpenseRequest;
@@ -26,27 +26,16 @@ use Illuminate\Http\Request;
  */
 class ExpenseController extends Controller
 {
-    public function index(ListExpensesRequest $request): JsonResponse
+    public function index(ListExpensesRequest $request, TenantContext $context): JsonResponse
     {
         $period = $request->reportPeriod(defaultToday: false);
-        $filtered = fn (): Builder => Expense::query()
-            ->when($period, fn (Builder $q, ReportPeriod $p) => $q->where('spent_on', '>=', $p->fromDate())->where('spent_on', '<=', $p->toDate()))
-            ->when($request->validated('category'), fn (Builder $q, string $category) => $q->where('category', $category));
+        $filtered = fn (): Builder => ExpenseJournal::query($context->factoryId(), $period, $request->validated('category'));
 
-        $page = $filtered()->with(['media', 'creator', 'editor'])->orderByDesc('spent_on')->orderByDesc('id')->paginate($request->perPage());
-
-        $byCategory = $filtered()->toBase()
-            ->selectRaw('category, SUM(amount) AS amount, COUNT(*) AS n')->groupBy('category')->get()
-            ->map(fn ($row) => ['category' => $row->category, 'amount' => (int) $row->amount, 'count' => (int) $row->n])
-            ->sortBy([['amount', 'desc'], ['category', 'asc']])->values();
+        $page = ExpenseJournal::ordered($filtered()->with(['media', 'creator', 'editor']))->paginate($request->perPage());
 
         $response = ApiResponse::paginated($page, ExpenseResource::class);
         $body = $response->getData(true);
-        $body['data']['totals'] = [
-            'amount' => (int) $byCategory->sum('amount'),
-            'count' => (int) $byCategory->sum('count'),
-            'by_category' => $byCategory->all(),
-        ];
+        $body['data']['totals'] = ExpenseJournal::totals($filtered());
         $body['data']['period'] = $period?->toArray();
 
         return $response->setData($body);

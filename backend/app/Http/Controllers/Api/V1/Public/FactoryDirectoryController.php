@@ -24,7 +24,7 @@ class FactoryDirectoryController extends Controller
         $pattern = $request->likePattern();
 
         $page = $this->directory->visible()
-            ->with(['workingHours', 'media'])
+            ->with(['workingHours', 'media', 'currentSubscription.plan'])
             ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('display_name', 'ilike', $pattern)
                 ->orWhere('city', 'ilike', $pattern)
@@ -40,7 +40,7 @@ class FactoryDirectoryController extends Controller
     {
         $factories = $this->directory
             ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit())
-            ->load(['workingHours', 'media']);
+            ->load(['workingHours', 'media', 'currentSubscription.plan']);
 
         return ApiResponse::success([
             'factories' => PublicFactoryResource::collection($factories),
@@ -58,6 +58,7 @@ class FactoryDirectoryController extends Controller
             ->with([
                 'workingHours',
                 'media',
+                'currentSubscription.plan',
                 'services' => fn (HasMany $q) => $q->where('is_active', true)
                     ->orderBy('sort_order')->orderBy('id')->with('currentPrice'),
             ])
