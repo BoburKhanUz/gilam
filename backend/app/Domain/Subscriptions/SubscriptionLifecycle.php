@@ -259,6 +259,8 @@ final class SubscriptionLifecycle
         $row->forceFill([
             'factory_id' => $factory->id,
             'subscription_id' => $subscription->id,
+            // The plan in force now (Phase 12, D4) — a later plan change must not re-attribute it.
+            'subscription_plan_id' => $subscription->subscription_plan_id,
             'amount' => $payment['amount'],
             'method' => $payment['method'],
             'reference' => $payment['reference'] ?? null,

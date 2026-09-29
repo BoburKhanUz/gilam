@@ -252,7 +252,8 @@ stated otherwise.
 - `amount` bigint (whole soʻm), `method` enum `cash|card|bank_transfer|online`, `reference` varchar(100) nullable, `notes` varchar(500) nullable
 - `paid_at`; `period_starts_at`, `period_ends_at` — the term the payment bought; **CK** `amount > 0 AND period_ends_at > period_starts_at`
 - `recorded_by` FK → users (restrict) — the Super Admin; `created_at` (no `updated_at`)
-- **IX** `(factory_id, paid_at)`, `(paid_at)` (platform revenue, Phase 12), `(subscription_id)`
+- `subscription_plan_id` FK → subscription_plans (restrict), **nullable** (Phase 12, D4) — the plan in force on the term when the payment was recorded; `NULL` = plan not recorded (every payment written before Phase 12). Never backfilled.
+- **IX** `(factory_id, paid_at)`, `(paid_at)` (platform payments received, Phase 12), `(subscription_id)`, `(subscription_plan_id, paid_at)` (Phase 12)
 
 ### 4.8 Files
 
@@ -419,6 +420,18 @@ table (master spec §5) was not added: the four features are a fixed
 catalogue in code, one jsonb object per plan models them completely, and a
 second table would need its own validation and joins for no requirement
 (`SUBSCRIPTION_SAAS.md` §5, X3). 29 migrations in total.
+
+## 14c. Phase 12 (Super Admin web) — one forward migration
+
+`2026_10_06_000001_add_plan_snapshot_to_subscription_payments_table`
+(decision D4): nullable `subscription_payments.subscription_plan_id` and the
+index `(subscription_plan_id, paid_at)`. New payments copy the plan of the
+term at payment time, so a later plan change never re-attributes them.
+Existing rows stay `NULL` and are reported as "plan not recorded"
+(`plan: null`, `plan_recorded: false`, a separate `by_plan` bucket) — a
+backfill from the term's *current* plan could be wrong and is deliberately
+not done. Applied forward to the development database; `down()` and
+re-migrate verified on the test database. 30 migrations in total.
 
 ## 15. Phase 4 forward migrations
 

@@ -35,4 +35,21 @@ class SubscriptionPayment extends Model
     {
         return $this->belongsTo(Subscription::class);
     }
+
+    /**
+     * The plan in force when the payment was recorded (Phase 12, D4). Null for
+     * payments recorded before Phase 12: not recorded, never guessed.
+     *
+     * @return BelongsTo<SubscriptionPlan, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
 }
