@@ -93,6 +93,29 @@ services:
       retries: 5
       start_period: 15s
 
+  # Super Admin web (Phase 12, decision D9). Optional: started only with
+  # `docker compose --profile web up -d`; the 7 core services are unchanged.
+  frontend:
+    profiles: ["web"]
+    build:
+      context: ./frontend
+    image: carpet-platform/frontend:local
+    container_name: carpet_platform_frontend
+    restart: unless-stopped
+    environment:
+      # Server-side only: the browser never sees the API URL or the token.
+      ADMIN_API_BASE_URL: ${ADMIN_API_BASE_URL:-http://nginx/api/v1}
+      ADMIN_WEB_SESSION_SECRET: ${ADMIN_WEB_SESSION_SECRET:-}
+      # Plain-HTTP local stack; set to true behind TLS (Phase 16).
+      ADMIN_WEB_SECURE_COOKIES: ${ADMIN_WEB_SECURE_COOKIES:-false}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      - carpet_network
+
   postgres:
     image: postgres:16-alpine
     container_name: carpet_platform_postgres
