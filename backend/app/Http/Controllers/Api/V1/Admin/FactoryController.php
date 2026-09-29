@@ -36,6 +36,8 @@ class FactoryController extends Controller
                 ->orWhere('phone', 'like', $pattern)
                 ->orWhere('city', 'ilike', $pattern)))
             ->when($request->validated('status'), fn (Builder $q, string $s) => $q->where('status', $s))
+            ->when($request->validated('plan_id'), fn (Builder $q, int|string $plan) => $q
+                ->whereHas('latestSubscription', fn (Builder $s) => $s->where('subscription_plan_id', (int) $plan)))
             ->orderByDesc('id')
             ->paginate($request->perPage());
 

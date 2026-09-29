@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Subscriptions\ManageSubscriptionPlans;
+use App\Enums\PlanFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SubscriptionPlanRequest;
 use App\Http\Resources\SubscriptionPlanResource;
@@ -20,7 +21,11 @@ class SubscriptionPlanController extends Controller
     {
         $plans = SubscriptionPlan::query()->withCount('subscriptions')->orderBy('sort_order')->orderBy('id')->get();
 
-        return ApiResponse::success(['plans' => SubscriptionPlanResource::collection($plans)]);
+        return ApiResponse::success([
+            'plans' => SubscriptionPlanResource::collection($plans),
+            // The feature catalogue (Phase 12): the plan form renders from it, never from plan codes.
+            'features_catalogue' => array_map(fn (PlanFeature $f) => ['key' => $f->value, 'type' => $f->isLimit() ? 'limit' : 'flag'], PlanFeature::cases()),
+        ]);
     }
 
     public function store(SubscriptionPlanRequest $request, ManageSubscriptionPlans $plans): JsonResponse
