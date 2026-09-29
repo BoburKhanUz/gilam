@@ -684,5 +684,111 @@
   "newCustomers": "Yangi mijozlar",
   "returningCustomers": "Qaytgan mijozlar",
   "customersWithBalance": "Qarzdor mijozlar",
-  "topCustomers": "Eng yirik mijozlar"
+  "topCustomers": "Eng yirik mijozlar",
+  "subscription": "Obuna",
+  "subscriptionPlan": "Tarif",
+  "subStateTrialing": "Sinov davri",
+  "subStateActive": "Faol",
+  "subStatePastDue": "Toʻlov kutilmoqda",
+  "subStateExpired": "Muddati tugagan",
+  "subStateCancelled": "Bekor qilingan",
+  "subStateNone": "Obuna yoʻq",
+  "trialUntil": "Sinov davri {date} gacha",
+  "@trialUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paidUntil": "{date} gacha toʻlangan",
+  "@paidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endsOn": "{date} da tugaydi",
+  "@endsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "renewBefore": "{date} gacha yangilang, keyin ilova faqat koʻrish rejimiga oʻtadi.",
+  "@renewBefore": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "readOnlyBanner": "Obuna tugagan: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.",
+  "pastDueBanner": "Obuna toʻlovi kutilmoqda: {date} gacha yangilang.",
+  "@pastDueBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "renewalNote": "Obunani yangilash yoki tarifni oʻzgartirish uchun platforma maʼmuriyatiga murojaat qiling. Ilova ichida toʻlov yoʻq.",
+  "planIncludes": "Tarifga kiradi",
+  "featureAnalytics": "Tahlil",
+  "featureExports": "CSV eksport",
+  "featureAdvancedReports": "Kengaytirilgan hisobotlar (chorak, yil)",
+  "employeesUsage": "Xodimlar: {count} / {total}",
+  "@employeesUsage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "employeesUnlimited": "Xodimlar: {count} (cheklovsiz)",
+  "@employeesUnlimited": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPayments": "Obuna toʻlovlari",
+  "noSubscriptionPayments": "Hali toʻlov yoʻq",
+  "pricePerMonth": "{price} / oy",
+  "@pricePerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "pricePerYear": "{price} / yil",
+  "@pricePerYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "featureUnavailable": "Tarifingizga kirmaydi",
+  "featureUnavailableAnalytics": "Tahlil boʻlimi joriy tarifda yoʻq. Tarifni oʻzgartirish uchun platformaga murojaat qiling.",
+  "featureUnavailableAdvanced": "Chorak, yil va 31 kundan uzun davrlar kengaytirilgan hisobotlar bilan ochiladi.",
+  "featureUnavailableExports": "CSV eksport joriy tarifda yoʻq.",
+  "errorReadOnly": "Obuna faol emas: oʻzgartirib boʻlmaydi. Obuna uchun platformaga murojaat qiling.",
+  "noSubscriptionBanner": "Obuna yoʻq: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.",
+  "errorPlanLimit": "Tarif boʻyicha xodimlar chegarasiga yetildi ({total}).",
+  "@errorPlanLimit": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCsv": "CSV ulashish"
 }

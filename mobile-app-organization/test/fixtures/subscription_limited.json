@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "subscription": {
+      "state": "trialing",
+      "read_only": false,
+      "plan": {
+        "id": 1,
+        "code": "STARTER",
+        "name": "Starter"
+      },
+      "features": {
+        "analytics": false,
+        "exports": false,
+        "advanced_reports": false
+      },
+      "limits": {
+        "max_employees": 2
+      },
+      "trial_ends_at": "2026-10-13T00:29:35+00:00",
+      "current_period_ends_at": "2026-10-13T00:29:35+00:00",
+      "grace_ends_at": null,
+      "cancel_at_period_end": false,
+      "price": 99000,
+      "billing_interval": "month",
+      "current_period_starts_at": "2026-09-29T00:29:35+00:00"
+    },
+    "usage": {
+      "max_employees": {
+        "used": 2,
+        "allowed": 2
+      }
+    },
+    "payments": []
+  }
+}

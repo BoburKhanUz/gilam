@@ -9,6 +9,7 @@ import 'package:carpet_organization/shared/models/decimal.dart';
 import 'package:carpet_organization/shared/models/report_period.dart';
 import 'package:carpet_organization/shared/models/enums.dart';
 import 'package:carpet_organization/shared/widgets/form_fields.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,5 +151,21 @@ void main() {
       contains('at least 3'),
       reason: "the backend's own minimum is shown, not a local one",
     );
+  });
+
+  test('errors: subscription refusals read as plan / subscription problems (captured responses)', () {
+    ApiException refused(String name, int status) =>
+        ApiException.fromResponse(Response(requestOptions: RequestOptions(), statusCode: status, data: fixture(name)));
+
+    for (final code in ['uz', 'ru']) {
+      final l = l10n(code);
+      expect(ErrorMessage.of(l, refused('error_read_only', 403)).title, l.errorReadOnly);
+      final feature = ErrorMessage.of(l, refused('error_feature_not_in_plan', 403));
+      expect([feature.title, feature.detail], [l.featureUnavailable, l.featureUnavailableAnalytics]);
+      expect(ErrorMessage.of(l, refused('error_plan_limit', 422)).title, l.errorPlanLimit(2));
+    }
+    expect(ErrorMessage.isSubscriptionRefusal(refused('error_read_only', 403)), isTrue);
+    expect(ErrorMessage.isSubscriptionRefusal(refused('error_plan_limit', 422)), isFalse);
+    expect(ErrorMessage.isSubscriptionRefusal(const ApiException(ApiErrorKind.forbidden)), isFalse);
   });
 }

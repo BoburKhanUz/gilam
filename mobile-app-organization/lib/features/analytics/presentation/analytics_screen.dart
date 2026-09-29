@@ -17,6 +17,8 @@ import '../../auth/application/session_controller.dart';
 import '../../factory/presentation/report_screen.dart';
 import '../application/analytics_providers.dart';
 import '../data/analytics_models.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/data/subscription_models.dart';
 
 /// Tahlil (`analytics.view`): trend, services and customers for a
 /// server-resolved period. Every number is the server's; bar lengths are a
@@ -35,6 +37,18 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    // Phase 11: the plan decides (the server refuses with 403 feature_not_in_plan too).
+    if (!ref.watch(subscriptionSummaryProvider).allows(PlanFeature.analytics)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.analytics)),
+        body: MessageView(
+          key: const Key('feature-unavailable'),
+          icon: Icons.lock_outline_rounded,
+          title: l.featureUnavailable,
+          message: l.featureUnavailableAnalytics,
+        ),
+      );
+    }
     final trend = ref.watch(trendProvider(_query));
     final services = ref.watch(serviceAnalyticsProvider(_query));
     final customers = ref.watch(customerAnalyticsProvider(_query));

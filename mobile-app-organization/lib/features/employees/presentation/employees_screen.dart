@@ -12,6 +12,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/employee_providers.dart';
 import '../data/employee_models.dart';
+import '../../subscription/application/subscription_providers.dart';
 
 /// Xodimlar (`employees.view`); only the owner adds or changes employees.
 class EmployeesScreen extends ConsumerWidget {
@@ -22,12 +23,19 @@ class EmployeesScreen extends ConsumerWidget {
     final l = context.l10n;
     final employees = ref.watch(employeesProvider(''));
     final canCreate = ref.watch(orgContextProvider).can(Perm.employeesCreate);
+    // Phase 11 (D4): a hint only — the server enforces the plan's limit.
+    final limit = ref.watch(subscriptionSummaryProvider).maxEmployees;
+    final used = employees.value?.length;
+    final atLimit = limit != null && used != null && used >= limit;
 
     return Scaffold(
       appBar: AppBar(title: Text(l.employees)),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
-              onPressed: () => context.push(Routes.newEmployee),
+              key: const Key('employee-add'),
+              onPressed: atLimit
+                  ? () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorPlanLimit(limit))))
+                  : () => context.push(Routes.newEmployee),
               icon: const Icon(Icons.person_add_alt_rounded),
               label: Text(l.newEmployee),
             )
@@ -49,9 +57,17 @@ class EmployeesScreen extends ConsumerWidget {
                 )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.m, Gaps.l, 96),
-                  itemCount: list.length,
+                  itemCount: list.length + (limit == null ? 0 : 1),
                   separatorBuilder: (_, _) => const SizedBox(height: Gaps.s),
-                  itemBuilder: (context, i) => _EmployeeTile(employee: list[i]),
+                  itemBuilder: (context, i) => limit == null
+                      ? _EmployeeTile(employee: list[i])
+                      : i == 0
+                      ? Text(
+                          l.employeesUsage(list.length, limit),
+                          key: const Key('employees-usage'),
+                          style: TextStyle(color: atLimit ? context.colors.error : context.colors.onSurfaceVariant),
+                        )
+                      : _EmployeeTile(employee: list[i - 1]),
                 ),
         ),
       ),

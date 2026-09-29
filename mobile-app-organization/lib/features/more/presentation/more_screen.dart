@@ -39,6 +39,7 @@ class MoreScreen extends ConsumerWidget {
       if (org.can(Perm.factoryView)) item(Icons.factory_outlined, l.factoryProfile, Routes.factory),
       if (org.can(Perm.settingsView)) item(Icons.tune_rounded, l.settings, Routes.settings),
       if (org.can(Perm.settingsView)) item(Icons.schedule_rounded, l.workingHours, Routes.workingHours),
+      if (org.can(Perm.subscriptionView)) item(Icons.workspace_premium_outlined, l.subscription, Routes.subscription),
     ];
 
     return Scaffold(

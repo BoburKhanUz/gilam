@@ -1,0 +1,9 @@
+{
+  "success": false,
+  "message": "The plan allows at most 2 employees.",
+  "errors": {},
+  "code": "plan_limit_reached",
+  "limit": "max_employees",
+  "allowed": 2,
+  "used": 2
+}

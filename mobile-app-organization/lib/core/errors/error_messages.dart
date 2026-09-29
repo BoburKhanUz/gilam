@@ -22,6 +22,14 @@ class ErrorMessage {
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
     if (error.code == 'no_credit') return ErrorMessage(l.errorNoCredit);
     if (error.code == 'refund_exceeds_credit') return ErrorMessage(l.errorRefundExceedsCredit, error.message);
+    // Phase 11: subscription refusals (SUBSCRIPTION_SAAS.md §9).
+    if (error.code == ApiException.subscriptionReadOnly) return ErrorMessage(l.errorReadOnly);
+    if (error.code == ApiException.featureNotInPlan) {
+      return ErrorMessage(l.featureUnavailable, featureUnavailableText(l, error.details['feature']));
+    }
+    if (error.code == ApiException.planLimitReached && error.details['allowed'] is int) {
+      return ErrorMessage(l.errorPlanLimit(error.details['allowed']! as int));
+    }
 
     return switch (error.kind) {
       ApiErrorKind.network => ErrorMessage(l.errorNetwork),
@@ -40,4 +48,17 @@ class ErrorMessage {
   }
 
   String get text => detail == null ? title : '$title\n$detail';
+
+  /// Why a plan feature is missing, in the user's words.
+  static String? featureUnavailableText(AppLocalizations l, Object? feature) => switch (feature) {
+    'analytics' => l.featureUnavailableAnalytics,
+    'advanced_reports' => l.featureUnavailableAdvanced,
+    'exports' => l.featureUnavailableExports,
+    _ => null,
+  };
+
+  /// A refusal no retry can fix: the plan or the subscription decides.
+  static bool isSubscriptionRefusal(Object error) =>
+      error is ApiException &&
+      (error.code == ApiException.featureNotInPlan || error.code == ApiException.subscriptionReadOnly);
 }

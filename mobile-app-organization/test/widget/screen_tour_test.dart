@@ -48,6 +48,7 @@ void main() {
     Routes.activity,
     Routes.language,
     Routes.password,
+    Routes.subscription,
   ];
 
   for (final language in ['uz', 'ru']) {

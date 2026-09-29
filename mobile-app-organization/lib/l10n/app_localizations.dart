@@ -3067,6 +3067,204 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Eng yirik mijozlar'**
   String get topCustomers;
+
+  /// No description provided for @subscription.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna'**
+  String get subscription;
+
+  /// No description provided for @subscriptionPlan.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tarif'**
+  String get subscriptionPlan;
+
+  /// No description provided for @subStateTrialing.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sinov davri'**
+  String get subStateTrialing;
+
+  /// No description provided for @subStateActive.
+  ///
+  /// In uz, this message translates to:
+  /// **'Faol'**
+  String get subStateActive;
+
+  /// No description provided for @subStatePastDue.
+  ///
+  /// In uz, this message translates to:
+  /// **'Toʻlov kutilmoqda'**
+  String get subStatePastDue;
+
+  /// No description provided for @subStateExpired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Muddati tugagan'**
+  String get subStateExpired;
+
+  /// No description provided for @subStateCancelled.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bekor qilingan'**
+  String get subStateCancelled;
+
+  /// No description provided for @subStateNone.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna yoʻq'**
+  String get subStateNone;
+
+  /// No description provided for @trialUntil.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sinov davri {date} gacha'**
+  String trialUntil(String date);
+
+  /// No description provided for @paidUntil.
+  ///
+  /// In uz, this message translates to:
+  /// **'{date} gacha toʻlangan'**
+  String paidUntil(String date);
+
+  /// No description provided for @endsOn.
+  ///
+  /// In uz, this message translates to:
+  /// **'{date} da tugaydi'**
+  String endsOn(String date);
+
+  /// No description provided for @renewBefore.
+  ///
+  /// In uz, this message translates to:
+  /// **'{date} gacha yangilang, keyin ilova faqat koʻrish rejimiga oʻtadi.'**
+  String renewBefore(String date);
+
+  /// No description provided for @readOnlyBanner.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna tugagan: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.'**
+  String get readOnlyBanner;
+
+  /// No description provided for @pastDueBanner.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna toʻlovi kutilmoqda: {date} gacha yangilang.'**
+  String pastDueBanner(String date);
+
+  /// No description provided for @renewalNote.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obunani yangilash yoki tarifni oʻzgartirish uchun platforma maʼmuriyatiga murojaat qiling. Ilova ichida toʻlov yoʻq.'**
+  String get renewalNote;
+
+  /// No description provided for @planIncludes.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tarifga kiradi'**
+  String get planIncludes;
+
+  /// No description provided for @featureAnalytics.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tahlil'**
+  String get featureAnalytics;
+
+  /// No description provided for @featureExports.
+  ///
+  /// In uz, this message translates to:
+  /// **'CSV eksport'**
+  String get featureExports;
+
+  /// No description provided for @featureAdvancedReports.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kengaytirilgan hisobotlar (chorak, yil)'**
+  String get featureAdvancedReports;
+
+  /// No description provided for @employeesUsage.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xodimlar: {count} / {total}'**
+  String employeesUsage(int count, int total);
+
+  /// No description provided for @employeesUnlimited.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xodimlar: {count} (cheklovsiz)'**
+  String employeesUnlimited(int count);
+
+  /// No description provided for @subscriptionPayments.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna toʻlovlari'**
+  String get subscriptionPayments;
+
+  /// No description provided for @noSubscriptionPayments.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hali toʻlov yoʻq'**
+  String get noSubscriptionPayments;
+
+  /// No description provided for @pricePerMonth.
+  ///
+  /// In uz, this message translates to:
+  /// **'{price} / oy'**
+  String pricePerMonth(String price);
+
+  /// No description provided for @pricePerYear.
+  ///
+  /// In uz, this message translates to:
+  /// **'{price} / yil'**
+  String pricePerYear(String price);
+
+  /// No description provided for @featureUnavailable.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tarifingizga kirmaydi'**
+  String get featureUnavailable;
+
+  /// No description provided for @featureUnavailableAnalytics.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tahlil boʻlimi joriy tarifda yoʻq. Tarifni oʻzgartirish uchun platformaga murojaat qiling.'**
+  String get featureUnavailableAnalytics;
+
+  /// No description provided for @featureUnavailableAdvanced.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chorak, yil va 31 kundan uzun davrlar kengaytirilgan hisobotlar bilan ochiladi.'**
+  String get featureUnavailableAdvanced;
+
+  /// No description provided for @featureUnavailableExports.
+  ///
+  /// In uz, this message translates to:
+  /// **'CSV eksport joriy tarifda yoʻq.'**
+  String get featureUnavailableExports;
+
+  /// No description provided for @errorReadOnly.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna faol emas: oʻzgartirib boʻlmaydi. Obuna uchun platformaga murojaat qiling.'**
+  String get errorReadOnly;
+
+  /// No description provided for @noSubscriptionBanner.
+  ///
+  /// In uz, this message translates to:
+  /// **'Obuna yoʻq: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.'**
+  String get noSubscriptionBanner;
+
+  /// No description provided for @errorPlanLimit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tarif boʻyicha xodimlar chegarasiga yetildi ({total}).'**
+  String errorPlanLimit(int total);
+
+  /// No description provided for @shareCsv.
+  ///
+  /// In uz, this message translates to:
+  /// **'CSV ulashish'**
+  String get shareCsv;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -29,4 +29,5 @@ abstract final class Perm {
   static const expensesDelete = 'expenses.delete';
   static const settingsView = 'settings.view';
   static const settingsManage = 'settings.manage';
+  static const subscriptionView = 'subscription.view';
 }

@@ -46,6 +46,11 @@ class ErrorView extends StatelessWidget {
     final e = error;
     final offline = e is ApiException && e.isOffline;
 
+    // The plan or the subscription decides: retrying cannot help.
+    if (ErrorMessage.isSubscriptionRefusal(e)) {
+      return MessageView(icon: Icons.lock_outline_rounded, title: message.title, message: message.detail);
+    }
+
     return MessageView(
       icon: offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
       title: message.title,

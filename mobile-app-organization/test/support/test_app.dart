@@ -57,16 +57,19 @@ Future<TestHarness> pumpApp(
   bool signedIn = true,
   String? language,
   Size size = const Size(1080, 2400),
+  List<Override> overrides = const [],
 }) async {
   final b = backend ?? FakeBackend.withFixtures();
   final tokens = signedIn ? signedInTokens() : MemoryTokenStorage();
-  final overrides = await testOverrides(backend: b, tokens: tokens, language: language);
+  final base = await testOverrides(backend: b, tokens: tokens, language: language);
   final prefs = await SharedPreferences.getInstance();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: overrides, child: const OrganizationApp()));
+  await tester.pumpWidget(
+    ProviderScope(retry: (_, _) => null, overrides: [...base, ...overrides], child: const OrganizationApp()),
+  );
   await tester.pumpAndSettle();
 
   return TestHarness(backend: b, tokens: tokens, store: LocalStore(prefs));

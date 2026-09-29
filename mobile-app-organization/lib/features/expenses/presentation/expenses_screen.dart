@@ -16,6 +16,8 @@ import '../../auth/application/session_controller.dart';
 import '../application/expense_providers.dart';
 import '../data/expense_models.dart';
 import 'expense_format.dart';
+import '../../subscription/data/subscription_repository.dart';
+import '../../subscription/presentation/export_button.dart';
 
 /// Xarajatlar (`expenses.view`): the factory's expenses for a
 /// server-resolved period, with the server's totals of the whole filter.
@@ -48,7 +50,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final totals = notifier.totals;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.expenses)),
+      appBar: AppBar(
+        title: Text(l.expenses),
+        actions: [
+          ExportButton(
+            kind: ExportKind.expenses,
+            query: () => {...?_filter.period?.toQuery(), 'category': _filter.category?.wire},
+          ),
+        ],
+      ),
       floatingActionButton: org.can(Perm.expensesCreate)
           ? FloatingActionButton.extended(
               key: const Key('expense-add'),

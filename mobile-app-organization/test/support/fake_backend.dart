@@ -15,7 +15,16 @@ Map<String, dynamic> fixtureData(String name) => fixture(name)['data'] as Map<St
 Map<String, dynamic> deepCopy(Map<String, dynamic> json) => jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
 
 class FakeResponse {
-  const FakeResponse(this.status, this.body, {this.headers = const {}});
+  const FakeResponse(this.status, this.body, {this.headers = const {}, this.text});
+
+  /// A file download (e.g. a CSV export): [text] is sent as is.
+  factory FakeResponse.file(String text, String filename, {String contentType = 'text/csv; charset=UTF-8'}) =>
+      FakeResponse(
+        200,
+        const {},
+        text: text,
+        headers: {'content-type': contentType, 'content-disposition': 'attachment; filename="$filename"'},
+      );
 
   factory FakeResponse.ok(Map<String, dynamic> data, {int status = 200}) =>
       FakeResponse(status, {'success': true, 'message': 'OK', 'data': data});
@@ -35,6 +44,7 @@ class FakeResponse {
   final int status;
   final Map<String, dynamic> body;
   final Map<String, String> headers;
+  final String? text;
 }
 
 typedef FakeHandler = FakeResponse Function(RequestOptions request);
@@ -68,6 +78,16 @@ class FakeBackend implements HttpClientAdapter {
     }
     final handler = routes['${options.method} ${_path(options)}'];
     final response = handler == null ? FakeResponse.error(404, 'Resource not found.') : handler(options);
+
+    if (response.text != null) {
+      return ResponseBody.fromBytes(
+        utf8.encode(response.text!),
+        response.status,
+        headers: {
+          for (final h in response.headers.entries) h.key: [h.value],
+        },
+      );
+    }
 
     return ResponseBody.fromString(
       jsonEncode(response.body),
@@ -141,6 +161,8 @@ class FakeBackend implements HttpClientAdapter {
     b.json('GET organization/orders/${credit['id']}/payments', fixture('order_credit_payments'));
     b.json('GET organization/activity', fixture('activity_customers'));
     b.json('POST organization/pricing/preview', fixture('pricing_preview'));
+    // Phase 11 — subscription.
+    b.json('GET organization/subscription', fixture('subscription'));
     b.json('POST auth/logout', {'success': true, 'message': 'Logged out.', 'data': <String, dynamic>{}});
 
     return b;

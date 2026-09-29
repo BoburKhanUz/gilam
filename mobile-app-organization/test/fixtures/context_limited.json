@@ -1,0 +1,69 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "factory_id": 3,
+    "factory": {
+      "id": 3,
+      "display_name": "Phase 5 Smoke Wash",
+      "status": "active"
+    },
+    "is_owner": true,
+    "permissions": [
+      "factory.view",
+      "factory.manage",
+      "employees.view",
+      "employees.create",
+      "employees.update",
+      "employees.delete",
+      "customers.view",
+      "customers.create",
+      "customers.update",
+      "orders.view",
+      "orders.create",
+      "orders.update",
+      "orders.measure",
+      "orders.status_update",
+      "payments.view",
+      "payments.create",
+      "expenses.view",
+      "expenses.create",
+      "expenses.update",
+      "expenses.delete",
+      "pricing.view",
+      "pricing.manage",
+      "services.view",
+      "services.manage",
+      "reports.view",
+      "analytics.view",
+      "promotions.view",
+      "promotions.manage",
+      "subscription.view",
+      "subscription.manage",
+      "settings.view",
+      "settings.manage",
+      "audit_log.view"
+    ],
+    "subscription": {
+      "state": "trialing",
+      "read_only": false,
+      "plan": {
+        "id": 1,
+        "code": "STARTER",
+        "name": "Starter"
+      },
+      "features": {
+        "analytics": false,
+        "exports": false,
+        "advanced_reports": false
+      },
+      "limits": {
+        "max_employees": 2
+      },
+      "trial_ends_at": "2026-10-13T00:29:35+00:00",
+      "current_period_ends_at": "2026-10-13T00:29:35+00:00",
+      "grace_ends_at": null,
+      "cancel_at_period_end": false
+    }
+  }
+}

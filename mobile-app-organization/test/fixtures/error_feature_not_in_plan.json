@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "message": "This feature is not included in the factory's plan.",
+  "errors": {},
+  "code": "feature_not_in_plan",
+  "feature": "analytics"
+}

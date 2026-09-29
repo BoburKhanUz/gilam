@@ -6,6 +6,7 @@ import '../../../core/permissions.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../auth/application/session_controller.dart';
 import '../../orders/application/order_providers.dart';
+import '../../subscription/presentation/subscription_banner.dart';
 
 /// Bottom navigation: Bosh sahifa and Ko‘proq always, the other tabs only
 /// with their permission (ORGANIZATION_MOBILE_APP.md §4). Each tab keeps
@@ -104,18 +105,21 @@ class _MainShellState extends ConsumerState<MainShell> {
       destinations: [for (final t in tabs) t.$2],
     );
 
+    final bar = narrow
+        ? NavigationBarTheme(
+            data: NavigationBarTheme.of(context).copyWith(
+              labelTextStyle: WidgetStatePropertyAll(
+                TextStyle(fontSize: 10.5, letterSpacing: -0.1, color: context.colors.onSurface),
+              ),
+            ),
+            child: navigation,
+          )
+        : navigation;
+
     return Scaffold(
       body: widget.shell,
-      bottomNavigationBar: narrow
-          ? NavigationBarTheme(
-              data: NavigationBarTheme.of(context).copyWith(
-                labelTextStyle: WidgetStatePropertyAll(
-                  TextStyle(fontSize: 10.5, letterSpacing: -0.1, color: context.colors.onSurface),
-                ),
-              ),
-              child: navigation,
-            )
-          : navigation,
+      // Phase 11: renewal due / read-only notice, on every tab.
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [const SubscriptionBanner(), bar]),
     );
   }
 }

@@ -15,6 +15,10 @@ import '../../auth/application/session_controller.dart';
 import '../../orders/application/order_providers.dart';
 import '../../orders/data/order_repository.dart';
 import '../application/factory_providers.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/data/subscription_models.dart';
+import '../../subscription/data/subscription_repository.dart';
+import '../../subscription/presentation/export_button.dart';
 
 /// Hisobot (`reports.view`): the server's dashboard for a server-resolved
 /// period. Every figure has one backend definition (FACTORY_MANAGEMENT.md
@@ -41,10 +45,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final org = ref.watch(orgContextProvider);
     final dashboard = ref.watch(dashboardProvider(_query));
     if (dashboard.hasValue) _shown = dashboard.value!.period;
+    // A refused period (e.g. not in the plan) has no server period to show or step from.
+    if (dashboard.hasError && !dashboard.isLoading) _shown = null;
     final canOrders = org.can(Perm.ordersView);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.report)),
+      appBar: AppBar(
+        title: Text(l.report),
+        actions: [ExportButton(kind: ExportKind.report, query: () => _query.toQuery())],
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(dashboardProvider(_query));
@@ -53,7 +62,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: Gaps.xxl),
           children: [
-            PeriodSelector(query: _query, resolved: _shown, onChanged: (q) => setState(() => _query = q)),
+            PeriodSelector(
+              query: _query,
+              resolved: _shown,
+              onChanged: (q) => setState(() => _query = q),
+              locked: ref.watch(subscriptionSummaryProvider).allows(PlanFeature.advancedReports)
+                  ? const {}
+                  : const {PeriodType.quarter, PeriodType.year},
+            ),
             AsyncBody(
               value: dashboard,
               onRetry: () => ref.invalidate(dashboardProvider(_query)),

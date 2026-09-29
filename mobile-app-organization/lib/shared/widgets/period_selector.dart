@@ -19,6 +19,7 @@ class PeriodSelector extends StatelessWidget {
     required this.onChanged,
     this.allTime = false,
     this.onAllTime,
+    this.locked = const {},
   });
 
   /// What is selected now; null = all time (lists only).
@@ -29,6 +30,10 @@ class PeriodSelector extends StatelessWidget {
   final ValueChanged<PeriodQuery> onChanged;
   final bool allTime;
   final VoidCallback? onAllTime;
+
+  /// Presets the plan does not include (marked with a lock; the server
+  /// answers them with a "not in your plan" refusal).
+  final Set<PeriodType> locked;
 
   static final _ymd = DateFormat('yyyy-MM-dd');
 
@@ -77,6 +82,8 @@ class PeriodSelector extends StatelessWidget {
                 SelectButton(
                   key: Key('period-${type.wire}'),
                   label: _typeLabel(context, type),
+                  icon: locked.contains(type) ? Icons.lock_outline_rounded : null,
+                  alwaysShowIcon: locked.contains(type),
                   selected: query?.type == type,
                   onPressed: () => onChanged(PeriodQuery(type)),
                 ),

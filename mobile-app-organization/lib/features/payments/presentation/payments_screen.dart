@@ -17,6 +17,8 @@ import '../../orders/application/order_providers.dart';
 import '../../orders/data/order_repository.dart';
 import '../../orders/presentation/order_card.dart';
 import '../application/payment_providers.dart';
+import '../../subscription/data/subscription_repository.dart';
+import '../../subscription/presentation/export_button.dart';
 
 /// To‘lovlar: the journal of received money (`payments.view`) and, with
 /// `orders.view`, the orders with money due now. Payments are recorded on
@@ -100,6 +102,16 @@ class _JournalState extends ConsumerState<_Journal> {
                   ),
                 ],
               ],
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: Gaps.s),
+              child: ExportButton(
+                kind: ExportKind.payments,
+                query: () => {...?_filter.period?.toQuery(), 'method': _filter.method?.wire},
+              ),
             ),
           ),
           AsyncBody(

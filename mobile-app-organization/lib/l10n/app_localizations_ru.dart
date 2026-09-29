@@ -1547,4 +1547,125 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get topCustomers => 'Крупнейшие клиенты';
+
+  @override
+  String get subscription => 'Подписка';
+
+  @override
+  String get subscriptionPlan => 'Тариф';
+
+  @override
+  String get subStateTrialing => 'Пробный период';
+
+  @override
+  String get subStateActive => 'Активна';
+
+  @override
+  String get subStatePastDue => 'Ожидается оплата';
+
+  @override
+  String get subStateExpired => 'Истекла';
+
+  @override
+  String get subStateCancelled => 'Отменена';
+
+  @override
+  String get subStateNone => 'Нет подписки';
+
+  @override
+  String trialUntil(String date) {
+    return 'Пробный период до $date';
+  }
+
+  @override
+  String paidUntil(String date) {
+    return 'Оплачено до $date';
+  }
+
+  @override
+  String endsOn(String date) {
+    return 'Закончится $date';
+  }
+
+  @override
+  String renewBefore(String date) {
+    return 'Продлите до $date, затем приложение перейдёт в режим просмотра.';
+  }
+
+  @override
+  String get readOnlyBanner => 'Подписка закончилась: данные можно смотреть, но не менять.';
+
+  @override
+  String pastDueBanner(String date) {
+    return 'Ожидается оплата подписки: продлите до $date.';
+  }
+
+  @override
+  String get renewalNote =>
+      'Чтобы продлить подписку или сменить тариф, обратитесь к администрации платформы. Оплаты в приложении нет.';
+
+  @override
+  String get planIncludes => 'Входит в тариф';
+
+  @override
+  String get featureAnalytics => 'Аналитика';
+
+  @override
+  String get featureExports => 'Экспорт CSV';
+
+  @override
+  String get featureAdvancedReports => 'Расширенные отчёты (квартал, год)';
+
+  @override
+  String employeesUsage(int count, int total) {
+    return 'Сотрудники: $count из $total';
+  }
+
+  @override
+  String employeesUnlimited(int count) {
+    return 'Сотрудники: $count (без ограничений)';
+  }
+
+  @override
+  String get subscriptionPayments => 'Платежи за подписку';
+
+  @override
+  String get noSubscriptionPayments => 'Платежей пока нет';
+
+  @override
+  String pricePerMonth(String price) {
+    return '$price / мес.';
+  }
+
+  @override
+  String pricePerYear(String price) {
+    return '$price / год';
+  }
+
+  @override
+  String get featureUnavailable => 'Не входит в ваш тариф';
+
+  @override
+  String get featureUnavailableAnalytics =>
+      'Аналитика недоступна на текущем тарифе. Для смены тарифа обратитесь к платформе.';
+
+  @override
+  String get featureUnavailableAdvanced => 'Квартал, год и периоды длиннее 31 дня доступны с расширенными отчётами.';
+
+  @override
+  String get featureUnavailableExports => 'Экспорт CSV недоступен на текущем тарифе.';
+
+  @override
+  String get errorReadOnly => 'Подписка не активна: изменения недоступны. Обратитесь к платформе.';
+
+  @override
+  String get noSubscriptionBanner => 'Нет подписки: данные можно смотреть, но не менять.';
+
+  @override
+  String errorPlanLimit(int total) {
+    return 'Достигнут лимит сотрудников по тарифу ($total).';
+  }
+
+  @override
+  String get shareCsv => 'Поделиться CSV';
 }

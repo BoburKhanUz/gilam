@@ -6,7 +6,11 @@
         python3 tool/capture_fixtures.py
 
 Needs the demo data (DemoDataSeeder + DemoOrderScenariosSeeder) and a factory
-owner login. Read-only: GET requests plus one price preview and one refused
+owner login. Phase 11 fixtures also use, when set, a second owner whose plan
+lacks features and is at its employee limit (LIVE_LIMITED_LOGIN /
+LIVE_LIMITED_PASSWORD) and an owner of a read-only factory
+(LIVE_READONLY_LOGIN / LIVE_READONLY_PASSWORD). CAPTURE_ONLY=name,name
+refreshes just those files (the others keep their data). Read-only: GET requests plus one price preview and one refused
 refund (both store nothing). Credentials come from the environment only; tokens are never
 written to the fixtures.
 """
@@ -103,12 +107,49 @@ def main():
         captures.append((f'order_{state}', 'GET', f'/organization/orders/{order_id}', None))
         captures.append((f'order_{state}_payments', 'GET', f'/organization/orders/{order_id}/payments', None))
 
+    # Phase 11 — subscription (every request below is a GET or a refused write).
+    captures.append(('subscription', 'GET', '/organization/subscription', None))
+    extra = []
+    limited = _login('LIVE_LIMITED_LOGIN', 'LIVE_LIMITED_PASSWORD')
+    if limited:
+        extra += [
+            (limited, 'context_limited', 'GET', '/organization/context', None),
+            (limited, 'subscription_limited', 'GET', '/organization/subscription', None),
+            (limited, 'error_feature_not_in_plan', 'GET', '/organization/analytics/trend', None),
+            # The plan's employee limit is reached: refused, nothing stored.
+            (limited, 'error_plan_limit', 'POST', '/organization/employees',
+             {'first_name': 'Over', 'last_name': 'Limit', 'phone': '+998907779999',
+              'password': 'Limit1234', 'password_confirmation': 'Limit1234'}),
+        ]
+    read_only = _login('LIVE_READONLY_LOGIN', 'LIVE_READONLY_PASSWORD')
+    if read_only:
+        extra += [
+            (read_only, 'context_read_only', 'GET', '/organization/context', None),
+            (read_only, 'error_read_only', 'PATCH', '/organization/settings', {'accepts_orders': True}),
+        ]
+
+    only = {n for n in os.environ.get('CAPTURE_ONLY', '').split(',') if n}
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, method, path, body in captures:
-        status, response = call(method, path, body, token)
+    for who, name, method, path, body in [(token, *c) for c in captures] + extra:
+        if only and name not in only:
+            continue
+        status, response = call(method, path, body, who)
         (OUT / f'{name}.json').write_text(json.dumps(response, ensure_ascii=False, indent=2) + '\n')
         print(f'{status} {name}')
-    call('POST', '/auth/logout', token=token)
+    for who in [token, limited, read_only]:
+        if who:
+            call('POST', '/auth/logout', token=who)
+
+
+def _login(login_var, password_var):
+    login, password = os.environ.get(login_var), os.environ.get(password_var)
+    if not login or not password:
+        return None
+    status, body = call('POST', '/auth/login', {'login': login, 'password': password, 'device_name': 'fixture capture'})
+    if status != 200:
+        sys.exit(f'{login_var}: login failed: {status}')
+
+    return body['data']['token']['access_token']
 
 
 if __name__ == '__main__':

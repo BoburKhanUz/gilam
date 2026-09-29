@@ -1548,4 +1548,126 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get topCustomers => 'Eng yirik mijozlar';
+
+  @override
+  String get subscription => 'Obuna';
+
+  @override
+  String get subscriptionPlan => 'Tarif';
+
+  @override
+  String get subStateTrialing => 'Sinov davri';
+
+  @override
+  String get subStateActive => 'Faol';
+
+  @override
+  String get subStatePastDue => 'Toʻlov kutilmoqda';
+
+  @override
+  String get subStateExpired => 'Muddati tugagan';
+
+  @override
+  String get subStateCancelled => 'Bekor qilingan';
+
+  @override
+  String get subStateNone => 'Obuna yoʻq';
+
+  @override
+  String trialUntil(String date) {
+    return 'Sinov davri $date gacha';
+  }
+
+  @override
+  String paidUntil(String date) {
+    return '$date gacha toʻlangan';
+  }
+
+  @override
+  String endsOn(String date) {
+    return '$date da tugaydi';
+  }
+
+  @override
+  String renewBefore(String date) {
+    return '$date gacha yangilang, keyin ilova faqat koʻrish rejimiga oʻtadi.';
+  }
+
+  @override
+  String get readOnlyBanner => 'Obuna tugagan: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.';
+
+  @override
+  String pastDueBanner(String date) {
+    return 'Obuna toʻlovi kutilmoqda: $date gacha yangilang.';
+  }
+
+  @override
+  String get renewalNote =>
+      'Obunani yangilash yoki tarifni oʻzgartirish uchun platforma maʼmuriyatiga murojaat qiling. Ilova ichida toʻlov yoʻq.';
+
+  @override
+  String get planIncludes => 'Tarifga kiradi';
+
+  @override
+  String get featureAnalytics => 'Tahlil';
+
+  @override
+  String get featureExports => 'CSV eksport';
+
+  @override
+  String get featureAdvancedReports => 'Kengaytirilgan hisobotlar (chorak, yil)';
+
+  @override
+  String employeesUsage(int count, int total) {
+    return 'Xodimlar: $count / $total';
+  }
+
+  @override
+  String employeesUnlimited(int count) {
+    return 'Xodimlar: $count (cheklovsiz)';
+  }
+
+  @override
+  String get subscriptionPayments => 'Obuna toʻlovlari';
+
+  @override
+  String get noSubscriptionPayments => 'Hali toʻlov yoʻq';
+
+  @override
+  String pricePerMonth(String price) {
+    return '$price / oy';
+  }
+
+  @override
+  String pricePerYear(String price) {
+    return '$price / yil';
+  }
+
+  @override
+  String get featureUnavailable => 'Tarifingizga kirmaydi';
+
+  @override
+  String get featureUnavailableAnalytics =>
+      'Tahlil boʻlimi joriy tarifda yoʻq. Tarifni oʻzgartirish uchun platformaga murojaat qiling.';
+
+  @override
+  String get featureUnavailableAdvanced =>
+      'Chorak, yil va 31 kundan uzun davrlar kengaytirilgan hisobotlar bilan ochiladi.';
+
+  @override
+  String get featureUnavailableExports => 'CSV eksport joriy tarifda yoʻq.';
+
+  @override
+  String get errorReadOnly => 'Obuna faol emas: oʻzgartirib boʻlmaydi. Obuna uchun platformaga murojaat qiling.';
+
+  @override
+  String get noSubscriptionBanner => 'Obuna yoʻq: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.';
+
+  @override
+  String errorPlanLimit(int total) {
+    return 'Tarif boʻyicha xodimlar chegarasiga yetildi ($total).';
+  }
+
+  @override
+  String get shareCsv => 'CSV ulashish';
 }

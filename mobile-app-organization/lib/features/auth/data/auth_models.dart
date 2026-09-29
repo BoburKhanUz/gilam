@@ -1,5 +1,7 @@
 import 'package:carpet_mobile_core/models/json.dart';
 
+import '../../subscription/data/subscription_models.dart';
+
 /// `User` (auth endpoints).
 class AppUser {
   const AppUser({required this.id, required this.name, required this.phone, this.email, required this.role});
@@ -52,6 +54,7 @@ class OrgContext {
     required this.factoryStatus,
     required this.isOwner,
     required this.permissions,
+    this.subscription = SubscriptionSummary.unknown,
   });
 
   final int factoryId;
@@ -59,6 +62,9 @@ class OrgContext {
   final String factoryStatus;
   final bool isOwner;
   final Set<String> permissions;
+
+  /// Phase 11: state, read-only, plan features and limits (no prices).
+  final SubscriptionSummary subscription;
 
   static const none = OrgContext(factoryId: 0, factoryName: '', factoryStatus: '', isOwner: false, permissions: {});
 
@@ -76,6 +82,9 @@ class OrgContext {
       factoryStatus: factory['status'] as String,
       isOwner: Json.boolean(json['is_owner']),
       permissions: {...(json['permissions'] as List<dynamic>).cast<String>()},
+      subscription: json['subscription'] == null
+          ? SubscriptionSummary.unknown
+          : SubscriptionSummary.fromJson(Json.map(json['subscription'])),
     );
   }
 
@@ -84,5 +93,6 @@ class OrgContext {
     'factory': {'id': factoryId, 'display_name': factoryName, 'status': factoryStatus},
     'is_owner': isOwner,
     'permissions': permissions.toList()..sort(),
+    'subscription': ?subscription.toJson(),
   };
 }

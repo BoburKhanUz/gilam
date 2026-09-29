@@ -33,6 +33,7 @@ import '../../features/orders/presentation/new_order_screen.dart';
 import '../../features/orders/presentation/order_detail_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/payments/presentation/payments_screen.dart';
+import '../../features/subscription/presentation/subscription_screen.dart';
 import '../permissions.dart';
 
 /// Paths (docs/mobile/organization/SCREEN_MAP.md); deep links map 1:1.
@@ -60,6 +61,7 @@ abstract final class Routes {
   static const activity = '/more/activity';
   static const language = '/more/language';
   static const password = '/more/password';
+  static const subscription = '/more/subscription';
 
   static String order(int id) => '/orders/$id';
   static String customer(int id) => '/customers/$id';
@@ -93,6 +95,7 @@ List<String> permissionsFor(String location) => switch (location) {
   _ when location.startsWith(Routes.newExpense) => [Perm.expensesCreate],
   _ when location.startsWith('/expense-edit') => [Perm.expensesUpdate, Perm.expensesView],
   _ when location.startsWith(Routes.activity) => [Perm.ordersView],
+  _ when location.startsWith(Routes.subscription) => [Perm.subscriptionView],
   _ => const [],
 };
 
@@ -221,6 +224,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(path: 'activity', builder: (_, _) => const ActivityScreen()),
+                  GoRoute(path: 'subscription', builder: (_, _) => const SubscriptionScreen()),
                   GoRoute(path: 'language', builder: (_, _) => const LanguageScreen()),
                   GoRoute(path: 'password', builder: (_, _) => const ChangePasswordScreen()),
                 ],

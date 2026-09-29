@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "message": "The subscription has ended: the factory is read-only until it is renewed.",
+  "errors": {},
+  "code": "subscription_read_only"
+}

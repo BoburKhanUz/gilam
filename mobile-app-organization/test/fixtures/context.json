@@ -43,6 +43,27 @@
       "settings.view",
       "settings.manage",
       "audit_log.view"
-    ]
+    ],
+    "subscription": {
+      "state": "active",
+      "read_only": false,
+      "plan": {
+        "id": 2,
+        "code": "BUSINESS",
+        "name": "Business"
+      },
+      "features": {
+        "analytics": true,
+        "exports": true,
+        "advanced_reports": true
+      },
+      "limits": {
+        "max_employees": 10
+      },
+      "trial_ends_at": "2026-10-11T06:31:09+00:00",
+      "current_period_ends_at": "2026-11-11T06:31:09+00:00",
+      "grace_ends_at": null,
+      "cancel_at_period_end": false
+    }
   }
 }

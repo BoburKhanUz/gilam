@@ -8,6 +8,7 @@ import 'package:carpet_organization/features/employees/data/employee_models.dart
 import 'package:carpet_organization/features/expenses/data/expense_models.dart';
 import 'package:carpet_organization/features/factory/data/factory_models.dart';
 import 'package:carpet_organization/features/orders/data/order_models.dart';
+import 'package:carpet_organization/features/subscription/data/subscription_models.dart';
 import 'package:carpet_organization/shared/models/enums.dart';
 import 'package:carpet_organization/shared/models/report_period.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -185,6 +186,53 @@ void main() {
       final page = ApiPage.parse(fixture('journal_month'), PaymentRecord.fromJson);
       expect(ReportPeriod.fromJson(page.extra['period'] as Map<String, dynamic>).type, PeriodType.month);
       expect(ApiPage.parse(fixture('journal'), PaymentRecord.fromJson).extra['period'], isNull, reason: 'all time');
+    });
+  });
+
+  group('subscription (Phase 11)', () {
+    test('context summary: state, features, limits; kept through the cached context', () {
+      final full = OrgContext.fromJson(fixtureData('context')).subscription;
+      expect(full.known, isTrue);
+      expect(full.readOnly, isFalse);
+      expect(full.planName, 'Business');
+      expect(full.allows(PlanFeature.analytics) && full.allows(PlanFeature.exports), isTrue);
+      expect(full.maxEmployees, 10);
+
+      final limited = OrgContext.fromJson(fixtureData('context_limited'));
+      expect(limited.subscription.state, 'trialing');
+      expect(limited.subscription.allows(PlanFeature.analytics), isFalse);
+      expect(limited.subscription.allows(PlanFeature.advancedReports), isFalse);
+      expect(limited.subscription.maxEmployees, 2);
+      final cached = OrgContext.fromJson(limited.toJson()).subscription;
+      expect(
+        [cached.state, cached.features, cached.maxEmployees, cached.trialEndsAt],
+        [limited.subscription.state, limited.subscription.features, 2, limited.subscription.trialEndsAt],
+      );
+
+      final readOnly = OrgContext.fromJson(fixtureData('context_read_only')).subscription;
+      expect([readOnly.state, readOnly.readOnly, readOnly.planName], ['none', true, null]);
+    });
+
+    test('an older contract without a summary hides nothing (the server still decides)', () {
+      final data = deepCopy(fixtureData('context'))..remove('subscription');
+      final context = OrgContext.fromJson(data);
+      expect(context.subscription.known, isFalse);
+      expect(context.subscription.readOnly, isFalse);
+      expect(context.subscription.allows(PlanFeature.exports), isTrue);
+      expect(OrgContext.fromJson(context.toJson()).subscription.known, isFalse);
+    });
+
+    test('overview: price, usage and payments without internal fields', () {
+      final o = SubscriptionOverview.fromJson(fixtureData('subscription'));
+      expect(o.price, 199000);
+      expect(o.billingInterval, 'month');
+      expect(o.employeesAllowed, 10);
+      expect(o.payments.single.method, 'bank_transfer');
+      expect(o.payments.single.periodEndsAt.isAfter(o.payments.single.periodStartsAt), isTrue);
+      expect(fixtureData('subscription').containsKey('history'), isFalse);
+      expect((fixtureData('subscription')['payments'] as List).single, isNot(contains('notes')));
+      final limited = SubscriptionOverview.fromJson(fixtureData('subscription_limited'));
+      expect([limited.employeesUsed, limited.employeesAllowed, limited.payments], [2, 2, isEmpty]);
     });
   });
 }
