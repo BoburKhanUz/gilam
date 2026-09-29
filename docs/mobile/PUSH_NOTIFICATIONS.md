@@ -83,3 +83,16 @@ iOS push is deferred (needs an Apple account, APNs key and the iOS toolchain).
   emulator with Google Play services. The backend side of delivery is
   verified with the `log` driver (Docker) and a faked FCM HTTP transport
   (backend tests).
+
+## Screens (Flutter web build against the Docker API, demo data)
+
+Customer (`docs/mobile/screenshots/p13-*`): home with the unread badge on
+Xabarlar, the list (unread highlighted, uz / ru, 360 and 320 dp), loading,
+error and empty states. Organization
+(`docs/mobile/organization/screenshots/p13-*`): the Home bell with the
+unread count, the owner's list (new app orders, customer confirmations,
+subscription payments; uz / ru, 360 and 320 dp), an employee's list (order
+notices only), error and empty states. Captured with 28 screenshots in
+total, no horizontal overflow. In development builds the DEV banner covers
+the top-right corner (the bell and the mark-all-read action); release
+builds have no banner.
