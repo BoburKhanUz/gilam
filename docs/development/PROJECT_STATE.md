@@ -39,7 +39,7 @@ GATE:
     texts; subscriptions:remind (7 d, 1 d, expired) + notifications:prune
     (12 months / 60 days); 6 routes (136); payment gateway contract +
     manual driver; signed URLs for AWS_PUBLIC_ENDPOINT
-[x] Backend {{BACKEND_TESTS}} tests green ({{P13_TESTS}} Phase 13 feature tests); Pint;
+[x] Backend 660 tests / 17,570 assertions green (42 Phase 13 feature tests); Pint;
     syntax; OpenAPI valid (136 operations = 136 routes); docs synced;
     migrations none pending (rollback + re-migrate verified on the test DB)
 [x] Mutation: 78 mutants — 78 killed (11 first-run survivors: 9 killed by
@@ -53,10 +53,12 @@ GATE:
     google-services.json in the repository or apps; push logs carry
     identifiers only; staff payloads without customer data; cross-user
     reads 404; client-chosen recipients refused
-[x] Screenshots (Flutter web build against the Docker API): customer and
-    organization notification screens, uz / ru, 360 / 320, loading / error
-    / empty; no overflow
-[x] Docker: 7 core services healthy; /up 200; infra:check 5 / 5
+[x] Screenshots (Flutter web build against the Docker API): 28 — customer
+    and organization notification screens, owner and employee, uz / ru,
+    360 / 320 dp, loading / error / empty; no overflow; 14 kept in
+    docs/mobile/**/screenshots/p13-*
+[x] Docker: 7 core services + optional web frontend healthy (8 / 8); /up
+    200; infra:check 5 / 5; schedule: remind hourly, prune daily
 
 BACKEND ADDITIONS (6 routes; 136 in total):
 - GET notifications, GET notifications/unread-count,
@@ -80,6 +82,12 @@ KNOWN ISSUES:
   customer app shows it on each order's timeline.
 - Rows created before the ordered-id change (development data only) may
   list same-second events in either order.
+- Pre-existing, not Phase 13: at 320 dp the customer app's bottom
+  navigation wraps "Buyurtmalar" / "Bosh sahifa"; the organization testing
+  doc refers to a tool/capture_fixtures.py that the app does not have (its
+  Phase 13 fixtures were captured by the live check).
+- Development builds only: the DEV banner covers the top-right corner (the
+  bell and the mark-all-read action).
 
 DEFERRED (approved): real payment gateway, webhooks, invoices, automatic
 renewal, email / SMS / Telegram, OTP, password reset, notification

@@ -545,10 +545,10 @@ signed URLs point at `localhost:9000`, fetch 200, `infra:check` 5/5.
 
 ### 24.4 Verification
 
-- Backend: 41 notification / integration feature tests (matrix, recipients,
+- Backend: 42 notification / integration feature tests (matrix, recipients,
   exclusions, privacy, after-commit, idempotency, drivers, FCM responses,
   retries, dead tokens, locales, read state, devices, retention, reminders,
-  signed URLs, payment contract); full suite green.
+  signed URLs, payment contract, same-second ordering); full suite 660 green.
 - Mutation testing: 78 mutants over resolver, mapping, publisher,
   reminders, renderer, job, FCM sender, log driver, API, devices, events,
   retention, storage and payments — **78 killed**.
