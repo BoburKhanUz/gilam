@@ -154,6 +154,8 @@
 @media (max-width: 860px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    /* The top bar keeps its own height; the page takes the rest. */
+    grid-template-rows: auto 1fr;
   }
 
   .sidebar {

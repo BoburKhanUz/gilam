@@ -115,3 +115,29 @@ describe("Pagination", () => {
     expect(screen.getByText("1-sahifa / 3")).toBeTruthy();
   });
 });
+
+describe("ErrorState", () => {
+  it("shows the localized reason, the API's field messages for a 422 load, and a retry", async () => {
+    const { ErrorState } = await import("@/components/Page");
+    render(
+      <I18nProvider locale="uz" t={t}>
+        <ErrorState failure={{ ok: false, status: 422, message: "The given data was invalid.", errors: { to: ["The to field must be a date after or equal to from."] }, code: null, retryAfter: null }} t={t} />
+      </I18nProvider>,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain(t.errors.validation);
+    expect(alert.textContent).toContain("The to field must be a date after or equal to from.");
+    expect(screen.getByRole("button", { name: t.common.retry })).toBeTruthy();
+  });
+
+  it("offers no retry for 403 / 404", async () => {
+    const { ErrorState } = await import("@/components/Page");
+    render(
+      <I18nProvider locale="uz" t={t}>
+        <ErrorState failure={{ ok: false, status: 403, message: "Forbidden", errors: {}, code: null, retryAfter: null }} t={t} />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(t.errors.forbidden);
+    expect(screen.queryByRole("button", { name: t.common.retry })).toBeNull();
+  });
+});

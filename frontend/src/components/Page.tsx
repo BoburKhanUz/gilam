@@ -27,9 +27,11 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 /** Failed load: localized reason, the server's text as detail, and a retry. */
 export function ErrorState({ failure, t, codes }: { failure: ApiFailure; t: Dictionary; codes?: Record<string, string> }) {
   const d = describeFailure(failure, t, codes);
+  // A load refused with 422 (e.g. an invalid period): the API's field messages say why.
+  const detail = d.detail ?? (Object.values(failure.errors).flat().join(" ") || null);
   return (
     <div className="stack" data-testid="error-state">
-      <Alert kind="error" title={t.errors.title} detail={d.detail ? `${t.errors.serverSaid}: ${d.detail}` : null}>
+      <Alert kind="error" title={t.errors.title} detail={detail ? `${t.errors.serverSaid}: ${detail}` : null}>
         {d.message}
       </Alert>
       {failure.status !== 403 && failure.status !== 404 && (

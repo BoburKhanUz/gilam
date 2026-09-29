@@ -370,6 +370,9 @@ code,
 
 /* ---- Tables ---- */
 .table-wrap {
+  /* Containing block for visually hidden (absolute) labels in cells, so
+     they scroll with the table instead of widening the page. */
+  position: relative;
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--c-border);
@@ -423,7 +426,8 @@ code,
 /* ---- Description list ---- */
 .dl {
   display: grid;
-  grid-template-columns: minmax(140px, max-content) 1fr;
+  /* Labels take what they need, but never more than 45% of the card. */
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
   margin: 0;
 }
@@ -435,7 +439,7 @@ code,
 .dl dd {
   margin: 0;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---- Badges ---- */
