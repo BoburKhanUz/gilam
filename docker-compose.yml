@@ -35,6 +35,9 @@ x-app-image: &app-image
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: s3
     AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}
+    # Host browsers / devices use for signed media URLs (Phase 13, D15);
+    # MinIO is published on 127.0.0.1:9000 in development.
+    AWS_PUBLIC_ENDPOINT: ${AWS_PUBLIC_ENDPOINT:-http://localhost:9000}
     AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
     AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
     AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-carpet_platform}

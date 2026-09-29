@@ -9,6 +9,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -99,7 +100,24 @@ final class SingleFileCollection
             ? $owner->getRelation('media')->where('collection', $collection)->sortByDesc('id')->first()
             : $owner->media()->where('collection', $collection)->latest('id')->first();
 
-        return $file === null ? null : Storage::disk($file->disk)->temporaryUrl($file->path, now()->addMinutes(self::URL_TTL_MINUTES));
+        return $file === null ? null : self::signingDisk($file->disk)->temporaryUrl($file->path, now()->addMinutes(self::URL_TTL_MINUTES));
+    }
+
+    /**
+     * The disk that signs URLs: presigned against the public endpoint when one
+     * is configured (Phase 13, D15) — signing is local, and the signature must
+     * match the host the client will use — otherwise the disk itself.
+     */
+    public static function signingDisk(string $disk): FilesystemAdapter
+    {
+        $config = config("filesystems.disks.{$disk}", []);
+        $public = $config['temporary_url_endpoint'] ?? null;
+
+        if (($config['driver'] ?? null) !== 's3' || ! is_string($public) || $public === '') {
+            return Storage::disk($disk);
+        }
+
+        return Storage::build(['endpoint' => rtrim($public, '/')] + $config);
     }
 
     /** @param Collection<int, Media> $files */

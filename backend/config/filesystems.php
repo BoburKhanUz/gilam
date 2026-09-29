@@ -55,6 +55,10 @@ return [
             'bucket' => env('AWS_BUCKET'),
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
+            // Phase 13 (D15): the endpoint browsers and devices reach (e.g.
+            // http://localhost:9000 for the Docker MinIO). Signed URLs are
+            // presigned against it; empty = the endpoint above (unchanged).
+            'temporary_url_endpoint' => env('AWS_PUBLIC_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'report' => false,
