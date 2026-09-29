@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Admin\FactoryController as AdminFactoryControlle
 use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\FactorySubscriptionController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
+use App\Http\Controllers\Api\V1\Admin\PlatformController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
@@ -75,6 +76,11 @@ Route::post('factories/{factory}/estimate', EstimateController::class)
 
 Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
+
+    // Platform views (Phase 12; docs/architecture/SUPER_ADMIN_WEB.md §7).
+    Route::get('dashboard', [PlatformController::class, 'dashboard'])->name('dashboard');
+    Route::get('subscription-payments', [PlatformController::class, 'subscriptionPayments'])->name('subscription-payments.index');
+    Route::get('audit-logs', [PlatformController::class, 'auditLogs'])->name('audit-logs.index');
 
     Route::prefix('factories')->name('factories.')->controller(AdminFactoryController::class)->group(function () {
         Route::get('/', 'index')->name('index');
