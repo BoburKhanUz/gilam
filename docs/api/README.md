@@ -4,7 +4,7 @@
 - Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md),
   [`v1/admin-factories.md`](v1/admin-factories.md), [`v1/organization.md`](v1/organization.md),
   [`v1/public.md`](v1/public.md), [`v1/customer.md`](v1/customer.md), [`v1/pricing.md`](v1/pricing.md),
-  [`v1/orders.md`](v1/orders.md), [`v1/subscriptions.md`](v1/subscriptions.md), [`v1/admin-platform.md`](v1/admin-platform.md).
+  [`v1/orders.md`](v1/orders.md), [`v1/subscriptions.md`](v1/subscriptions.md), [`v1/admin-platform.md`](v1/admin-platform.md), [`v1/notifications.md`](v1/notifications.md).
 - Every `/api/v1` route must appear in `openapi.yaml`;
   `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
 

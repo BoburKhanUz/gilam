@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressCon
 use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Api\V1\Customer\ProfileController as CustomerProfileController;
+use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\Organization\ActivityController;
 use App\Http\Controllers\Api\V1\Organization\AnalyticsController;
 use App\Http\Controllers\Api\V1\Organization\AuditLogController;
@@ -51,6 +53,8 @@ use Illuminate\Support\Facades\Route;
 |                   docs/architecture/FACTORY_MANAGEMENT.md §3
 |   customer/*      CUSTOMER only: their own profile, addresses and orders
 |                   (docs/architecture/CUSTOMER_MANAGEMENT.md)
+|   notifications/*, devices   the caller's own stored notifications and push
+|                   devices (customer, owner, employee — Phase 13)
 */
 
 Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function () {
@@ -73,6 +77,18 @@ Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryContr
 // Public estimate: computes, stores nothing (docs/architecture/PRICING_ENGINE.md).
 Route::post('factories/{factory}/estimate', EstimateController::class)
     ->whereNumber('factory')->middleware('throttle:estimates')->name('factories.estimate');
+
+// Stored notifications and push devices of the signed-in customer / owner /
+// employee (Phase 13, docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md).
+// Always the caller's own; recipients are resolved server-side, never sent in.
+Route::middleware(['auth:sanctum', 'active', 'role:customer,factory_owner,employee'])->group(function () {
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
+    Route::post('devices', [DeviceController::class, 'store'])->middleware('throttle:devices')->name('devices.store');
+    Route::delete('devices', [DeviceController::class, 'destroy'])->middleware('throttle:devices')->name('devices.destroy');
+});
 
 Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');

@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Notifications\Push\AccessTokenProvider;
+use App\Domain\Notifications\Push\FcmPushSender;
+use App\Domain\Notifications\Push\LogPushSender;
+use App\Domain\Notifications\Push\NullPushSender;
+use App\Domain\Notifications\Push\PushSender;
+use App\Domain\Notifications\Push\ServiceAccountTokenProvider;
 use App\Domain\Payments\Gateway\ManualPaymentGateway;
 use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Enums\Permission;
@@ -27,7 +33,9 @@ use App\Tenancy\EloquentFactoryMembershipResolver;
 use App\Tenancy\FactoryMembershipResolver;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -46,11 +54,21 @@ class AppServiceProvider extends ServiceProvider
         // One instance per request / queued job (reset between them).
         $this->app->scoped(TenantContext::class);
 
+        // Push driver (Phase 13): fcm | log | null — an unknown value fails loudly.
+        $this->app->bind(PushSender::class, fn ($app) => match (config('push.driver')) {
+            'fcm' => new FcmPushSender($app->make(AccessTokenProvider::class), $app->make(HttpFactory::class), (int) config('push.fcm.timeout')),
+            'log' => new LogPushSender,
+            'null' => new NullPushSender,
+            default => throw new InvalidArgumentException('Unknown PUSH_DRIVER "'.config('push.driver').'" (fcm, log or null).'),
+        });
         // Payment provider (D3 / Phase 13 D10): only the manual driver exists.
         $this->app->bind(PaymentGateway::class, fn () => match (config('platform.payments.driver')) {
             'manual' => new ManualPaymentGateway,
             default => throw new InvalidArgumentException('Unknown PAYMENT_DRIVER "'.config('platform.payments.driver').'" (only "manual" exists).'),
         });
+
+        $this->app->singleton(AccessTokenProvider::class, fn ($app) => new ServiceAccountTokenProvider(
+            config('push.fcm.credentials'), config('push.fcm.project_id'), $app->make(CacheRepository::class)));
     }
 
     public function boot(): void
@@ -138,6 +156,10 @@ class AppServiceProvider extends ServiceProvider
         // CSV exports stream whole periods: bounded per user.
         RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(10)
             ->by('exports:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Push device registration (apps register on sign-in and app start).
+        RateLimiter::for('devices', fn (Request $request) => Limit::perMinute(20)
+            ->by('devices:'.($request->user()?->getKey() ?? $request->ip())));
 
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));

@@ -52,6 +52,11 @@ x-app-image: &app-image
     # Development only (DemoDataSeeder); leave empty elsewhere.
     DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
     MAIL_MAILER: ${MAIL_MAILER:-log}
+    # Push notifications (Phase 13): fcm | log | null. The Firebase
+    # service-account file is mounted at runtime and never committed.
+    PUSH_DRIVER: ${PUSH_DRIVER:-log}
+    FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-}
+    FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
   depends_on:
     postgres:
       condition: service_healthy

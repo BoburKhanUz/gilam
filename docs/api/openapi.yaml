@@ -26,6 +26,8 @@ tags:
     description: Estimates, previews and order calculations — the server computes every amount (docs/architecture/PRICING_ENGINE.md).
   - name: Orders
     description: Order creation, workflow, measurements, final-price confirmation and payments (docs/architecture/ORDER_MANAGEMENT.md).
+  - name: Notifications
+    description: Stored notifications with read state, and push devices (Phase 13)
   - name: Directory
     description: Public factory directory (no login).
 
@@ -3439,7 +3441,7 @@ paths:
       tags:
       - Customer
       summary: Activity feed of my orders, newest first
-      description: 'CUSTOMER only. Derived from the status history of the customer''s own orders (walk-in orders not linked to the account are excluded): creation, every status change, `final_priced` (the final price is ready), `final_price_confirmed`, `final_price_declined`. No actors; `reason` only for cancelled / rejected. Read-only: push delivery and stored read state arrive in Phase 13.'
+      description: 'CUSTOMER only. Derived from the status history of the customer''s own orders (walk-in orders not linked to the account are excluded): creation, every status change, `final_priced` (the final price is ready), `final_price_confirmed`, `final_price_declined`. No actors; `reason` only for cancelled / rejected. Read-only and unchanged. Since Phase 13 stored notifications with server read state and push are `GET /notifications`; this derived feed keeps working for older app versions.'
       parameters:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
@@ -5480,6 +5482,255 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags:
+      - Notifications
+      summary: My notifications, newest first
+      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Kept 12 months (D9).
+      parameters:
+      - name: unread
+        in: query
+        required: false
+        description: Only unread (1 / true)
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: A page of notifications and the unread count
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - items
+                      - unread_count
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Notification'
+                        unread_count:
+                          type: integer
+                          description: The caller's unread notifications
+                    meta:
+                      type: object
+                      required:
+                      - pagination
+                      properties:
+                        pagination:
+                          $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /notifications/unread-count:
+    get:
+      operationId: countUnreadNotifications
+      tags:
+      - Notifications
+      summary: My unread count (app badge)
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. '
+      responses:
+        '200':
+          description: Unread count
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - unread_count
+                      properties:
+                        unread_count:
+                          type: integer
+                          description: The caller's unread notifications
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notifications/read-all:
+    post:
+      operationId: readAllNotifications
+      tags:
+      - Notifications
+      summary: Mark all mine as read
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. '
+      responses:
+        '200':
+          description: Marked
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - marked
+                      - unread_count
+                      properties:
+                        marked:
+                          type: integer
+                        unread_count:
+                          type: integer
+                          description: The caller's unread notifications
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notifications/{notification}/read:
+    post:
+      operationId: readNotification
+      tags:
+      - Notifications
+      summary: Mark one of mine as read
+      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Anyone else's notification → 404.
+      parameters:
+      - name: notification
+        in: path
+        required: true
+        description: Notification id (uuid)
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Read (idempotent)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - notification
+                      - unread_count
+                      properties:
+                        notification:
+                          $ref: '#/components/schemas/Notification'
+                        unread_count:
+                          type: integer
+                          description: The caller's unread notifications
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /devices:
+    post:
+      operationId: registerDevice
+      tags:
+      - Notifications
+      summary: Register this installation for push
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Bound to the caller and the current session: sign-out, a password change or a suspension removes it; a token registered by another account moves to the caller; one device per session (a rotated token replaces the old one). Unused for 60 days → removed (D9). Rate limit `devices`: 20 / min.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceRequest'
+            example:
+              token: fcm-registration-token-from-the-app
+              platform: android
+              locale: uz
+      responses:
+        '201':
+          description: Registered
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - device
+                      properties:
+                        device:
+                          $ref: '#/components/schemas/Device'
+        '200':
+          description: 'Already registered: updated'
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - device
+                      properties:
+                        device:
+                          $ref: '#/components/schemas/Device'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: removeDevice
+      tags:
+      - Notifications
+      summary: Stop push to this installation
+      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Called by the app before sign-out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveDeviceRequest'
+      responses:
+        '200':
+          description: Removed (a token that is not the caller's is a no-op)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: []
+                      properties: {}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 components:
   securitySchemes:
     bearerAuth:
@@ -6420,6 +6671,139 @@ components:
         created_at:
           type: string
           format: date-time
+    Notification:
+      type: object
+      description: 'A stored notification: the event type and its parameters (the apps render the text in their language), plus the server read state. Customers receive their own orders'' events; owners and active employees with orders.view the factory''s customer actions (no customer name, phone or address); owners the subscription notices.'
+      required:
+      - id
+      - type
+      - data
+      - read_at
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - order.new
+          - order.price_confirmed
+          - order.price_declined
+          - order.cancelled_by_customer
+          - order.accepted
+          - order.rejected
+          - order.pickup
+          - order.received
+          - order.final_priced
+          - order.washing
+          - order.drying
+          - order.ready
+          - order.delivering
+          - order.completed
+          - order.cancelled
+          - payment.received
+          - subscription.expiring
+          - subscription.expired
+          - subscription.payment_recorded
+        data:
+          type: object
+          description: 'Parameters of the type. Orders: order_id, order_number, status; customer types also factory_name, final_total (order.final_priced), reason (order.rejected / order.cancelled), amount (payment.received). Subscription: days, ends_at, trial (expiring); ended_at (expired); amount, period_ends_at (payment_recorded).'
+          additionalProperties: true
+          properties:
+            order_id:
+              type: integer
+            order_number:
+              type: string
+            status:
+              type: string
+            factory_name:
+              type: string
+            final_total:
+              type: integer
+              description: Whole soʻm
+            amount:
+              type: integer
+              description: Whole soʻm
+            reason:
+              type: string
+            days:
+              type: integer
+              enum:
+              - 7
+              - 1
+            trial:
+              type: boolean
+            ends_at:
+              type: string
+              format: date-time
+            ended_at:
+              type: string
+              format: date-time
+            period_ends_at:
+              type: string
+              format: date-time
+        read_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    RegisterDeviceRequest:
+      type: object
+      required:
+      - token
+      - platform
+      - locale
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 512
+          description: FCM registration token of this app installation
+          pattern: ^[A-Za-z0-9:_\-.]+$
+        platform:
+          type: string
+          enum:
+          - android
+          - ios
+          - web
+        locale:
+          type: string
+          enum:
+          - uz
+          - ru
+          description: Language of the push texts for staff; customers get their profile language (preferred_locale)
+        user_id:
+          description: Prohibited — the device always belongs to the caller (422)
+    Device:
+      type: object
+      description: A registered push device. The token is never returned.
+      required:
+      - id
+      - platform
+      - locale
+      - last_used_at
+      properties:
+        id:
+          type: integer
+        platform:
+          type: string
+        locale:
+          type: string
+        last_used_at:
+          type: string
+          format: date-time
+    RemoveDeviceRequest:
+      type: object
+      required:
+      - token
+      properties:
+        token:
+          type: string
+          maxLength: 512
     Pagination:
       type: object
       required:

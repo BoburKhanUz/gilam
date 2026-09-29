@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use App\Events\Notifications\OrderHistoryRecorded;
 use App\Tenancy\BelongsToFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +50,8 @@ class OrderStatusHistory extends Model
             'note' => $note,
             'metadata' => ['actor_role' => $by?->role->value ?? 'system', ...$metadata],
         ])->save();
+
+        OrderHistoryRecorded::dispatch($row->id);
 
         return $row;
     }

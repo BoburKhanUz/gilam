@@ -11,6 +11,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Events\Notifications\OrderPaymentRecorded;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
@@ -68,6 +69,8 @@ final class RecordPayment
                 'paid_amount' => $locked->paid_amount, 'remaining_amount' => max($locked->payableTotal() - $locked->paid_amount, 0),
             ], factoryId: $locked->factory_id);
             $order->refresh();
+
+            OrderPaymentRecorded::dispatch($payment->id);
 
             return $payment;
         });

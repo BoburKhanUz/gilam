@@ -11,6 +11,7 @@ use App\Enums\BillingInterval;
 use App\Enums\PaymentMethod;
 use App\Enums\SubscriptionState;
 use App\Enums\SubscriptionStatus;
+use App\Events\Notifications\SubscriptionPaymentRecorded;
 use App\Models\Factory;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
@@ -275,6 +276,7 @@ final class SubscriptionLifecycle
             ['amount' => $row->amount, 'method' => $row->method->value, 'subscription_id' => $subscription->id], factoryId: $factory->id);
         $this->audit->record($admin, AuditAction::SUBSCRIPTION_RENEWED, $subscription,
             ['period_starts_at' => $start->toIso8601String(), 'period_ends_at' => $end->toIso8601String()], factoryId: $factory->id);
+        SubscriptionPaymentRecorded::dispatch($row->id);
 
         return $row;
     }
