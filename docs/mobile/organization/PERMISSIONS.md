@@ -39,8 +39,18 @@ with more grants. Keys are the backend's (`App\Enums\Permission`).
 | `expenses.update` | Edit an expense; replace / remove its receipt |
 | `expenses.delete` | Delete (soft) an expense |
 
-Not used by this app yet: `promotions.*`, `subscription.*`,
-`audit_log.view` (their screens belong to later phases).
+| `subscription.view` | Obuna: plan, state, what the plan includes, employees used / allowed, subscription payments (Phase 11) |
+
+Not used by this app yet: `promotions.*`, `subscription.manage` (the
+Super Admin changes subscriptions — decision D8), `audit_log.view`.
+
+**Plan features are not permissions** (Phase 11): a screen needs its
+permission **and**, where the plan gates it, the feature — analytics
+(`analytics`), CSV export (`exports`), quarter / year report periods
+(`advanced_reports`). The server checks the permission first, so a member
+without it sees the usual "no permission"; with it but without the feature
+the app explains that the plan does not include it. Read-only
+subscriptions refuse every change for every member.
 
 **Checked by:** `test/unit/logic_test.dart` (route guard),
 `test/widget/components_test.dart` (tabs and actions by permission),

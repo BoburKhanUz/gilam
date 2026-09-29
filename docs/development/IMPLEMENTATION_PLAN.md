@@ -290,7 +290,7 @@ Delivered:
   periods; uz + ru.
 - No migration; 11 routes (113); 55 backend tests; mutation 99/101 (2
   equivalent); Flutter unit / widget / journeys G–H / live tests.
-- Deferred: export (Phase 11 plan gating, D4), subscription gating (11),
+- Deferred: export (Phase 11 plan gating, D4 — delivered in Phase 11), subscription gating (11, delivered),
   platform revenue (12), notifications / gateway refunds (13), voiding a
   mistaken payment (needs an approved rule).
 
@@ -300,6 +300,32 @@ Tasks: plans, plan features, subscriptions, expiration + grace period
 handling, renewal, subscription payment history, feature-gate enforcement.
 Verify: expired factory data is never deleted; feature gates enforced
 server-side; Super Admin can configure plans without a deploy.
+
+**Status: COMPLETED.** Design: `docs/architecture/SUBSCRIPTION_SAAS.md`
+(decisions D1–D11 approved). Delivered:
+- Entitlements computed per request from the subscription dates (trialing /
+  active / past_due with `SUBSCRIPTION_GRACE_DAYS` grace / expired /
+  cancelled / none); hourly `subscriptions:sync` only persists and audits.
+- Feature catalogue in code (`analytics`, `exports`, `advanced_reports`,
+  `max_employees`) valued in `subscription_plans.limits`; no plan codes in
+  logic.
+- Gates: read-only (403 `subscription_read_only`) on every organization
+  write, `feature:<key>` (403 `feature_not_in_plan`), advanced report
+  periods (D5), employee limit under a factory lock (422
+  `plan_limit_reached`); read-only factories take no new app orders (D10).
+- Manual subscription ledger (`subscription_payments`, one forward
+  migration); Super Admin API: plans (create / update / activate /
+  deactivate), assign / change plan, record payment (renewal), cancel;
+  factory creation requires a plan (D1).
+- Organization: `context.subscription`, `GET organization/subscription`,
+  CSV exports of the payments journal, expenses and report (D6 / D7) over
+  the Phase 10 queries.
+- Organization app: Obuna screen, banners, feature-unavailable / limit /
+  lock states, Share CSV; uz + ru.
+- 14 routes (127); 1 migration (29); mutation 85 / 85 killed.
+- Deferred: branches / promotions / CRM / API access / storage limits (no
+  module yet), XLSX / PDF export, payment gateway and automatic renewal
+  (Phase 13), Super Admin web and platform revenue reports (Phase 12).
 
 ## PHASE 12 — Super Admin Web Application (Next.js)
 

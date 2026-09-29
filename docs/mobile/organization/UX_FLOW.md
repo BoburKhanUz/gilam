@@ -124,13 +124,29 @@ reconciliation to the billed value, and customer counts (active, new,
 returning, with balance); the top customers only when the server sends them
 (`customers.view`).
 
+## Subscription (Phase 11)
+
+Obuna (`subscription.view`): the plan, its state (sinov davri / faol /
+toʻlov kutilmoqda / muddati tugagan / bekor qilingan / obuna yoʻq) with the
+date that matters (trial end, paid until, renew before), what the plan
+includes, employees used / allowed and the subscription payments. Renewal
+is arranged with the platform — there is no in-app payment. Above the tab
+bar: a notice while a payment is due (the grace end date) and when the
+subscription has ended (reading works, changes are refused — the server
+answers every change with "subscription ended"). Tahlil outside the plan
+shows why instead of loading; quarter / year chips carry a lock without
+advanced reports; adding an employee at the plan limit explains the limit.
+"Share CSV" on the report, expenses and payments journal sends the server's
+file (the screen's filters) to the share sheet when the plan includes
+exports.
+
 ## Koʻproq
 
 Faoliyat (what customers did: new app orders, confirmations, declines,
 cancellations — in-app; push comes in Phase 13), services and prices
 (history, new price effective now — existing orders keep theirs),
 employees (permissions, access), factory profile, settings, working hours,
-report, analytics, expenses, language, password, sign out. Each item only with its permission.
+report, analytics, expenses, subscription, language, password, sign out. Each item only with its permission.
 
 ## Offline
 

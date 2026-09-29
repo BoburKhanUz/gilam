@@ -1,10 +1,11 @@
 # Subscription / SaaS (Phase 11)
 
-Status: **audit / design — awaiting approval.** Nothing below is
-implemented unless marked *existing*. The repository is the source of truth
-for existing behaviour; the master specification (§42–§45, §47, §51) and
-`BUSINESS_RULES.md` §16 are the requirements. Decisions that cannot be
-derived from them are listed in §15 and are **not** assumed.
+Status: **implemented (Phase 11).** Decisions D1–D11 (§15) were approved
+as recommended; §1–§14 are the audit and design they were approved on, and
+§17 records what was built, including every point where the build is more
+specific than the proposal. The repository is the source of truth for
+existing behaviour; the master specification (§42–§45, §47, §51) and
+`BUSINESS_RULES.md` §16 are the requirements.
 
 Related: `BUSINESS_RULES.md` §1, §16, §19 · `DATABASE_DESIGN.md` §4.7, §13,
 §14 · `MASTER_ARCHITECTURE.md` §8 (D3 payments) · `FINANCE_ANALYTICS.md`
@@ -169,7 +170,7 @@ invalidation problem):
   "cancel_at_period_end": false }
 ```
 
-## 7. Lifecycle (proposal — timings need D2)
+## 7. Lifecycle
 
 State is derived from the live row **and the clock**, so an overdue job
 never grants extra access; the hourly job only persists what the clock
@@ -221,7 +222,7 @@ auth:sanctum → active → role → tenant → can:<permission> → subscriptio
   app. (402 was considered and not used: the API has no billing flow and
   clients already treat 403 as "not allowed"; decision D9.)
 
-## 10. API (proposal)
+## 10. API
 
 Super Admin (`role:super_admin`, never reachable with organization or
 customer tokens):
@@ -266,7 +267,7 @@ docs-sync test covers every route.
   actor), `subscription_plan.created / updated / activated / deactivated`,
   `subscription_payment.recorded`.
 
-## 12. Exports (needs D6 / D7)
+## 12. Exports (D6 / D7)
 
 Whatever is approved reuses the Phase 10 query layer (`ReportPeriod`,
 `FactoryDashboard`, the journal and expense queries) — no second set of
@@ -298,7 +299,7 @@ new backend library.
 | Unspecified export formats | Not in the specification (D6) |
 | Proration, plan-change credit, coupons, taxes | Not specified |
 
-## 15. Decisions requested
+## 15. Decisions (approved as recommended)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -337,3 +338,75 @@ new backend library.
   routes, migrations incl. rollback test, infra, `/up`, Docker, Flutter
   analyze / format / tests, APK, screenshots, security scan, logical
   commits, clean tree, local HEAD = remote HEAD).
+
+## 17. Implementation (as built)
+
+### 17.1 Backend
+
+| Piece | Where |
+|---|---|
+| Feature catalogue (`analytics`, `exports`, `advanced_reports`, `max_employees`) | `App\Enums\PlanFeature`; values in `subscription_plans.limits` (no new table — the jsonb column already models it) |
+| Effective state (`trialing`, `active`, `past_due`, `expired`, `cancelled`, `none`) | `App\Enums\SubscriptionState`; `Domain\Subscriptions\Entitlements::resolve()` — from the latest term's dates and the clock only |
+| Per-request resolution, memoised on the tenant context | `SubscriptionEntitlements` (one query per request, reset with the context — no cache to invalidate) |
+| Lifecycle: assign / change plan, record payment (renewal), cancel, sync | `SubscriptionLifecycle` — every change locks the factory row; payments go to the ledger |
+| Ledger | migration `2026_10_05_000001_create_subscription_payments_table` (forward only; `down()` tested on the test database): `subscription_payments` + unique `subscriptions(factory_id, id)` for the composite foreign key |
+| Plans | `ManageSubscriptionPlans`; stored features are always the whole catalogue |
+| Grace | `SUBSCRIPTION_GRACE_DAYS` (default 7) → `config('platform.subscriptions.grace_days')` |
+| Read-only gate | middleware `writable` (`EnsureSubscriptionWritable`) on the organization group; priority after `Authorize`, so binding (404) and permission (403) answer first; the two previews that store nothing stay open |
+| Feature gate | middleware `feature:<key>` (`RequirePlanFeature`) — `analytics/*` and `exports/*`; `AdvancedReports` for the dashboard and report export periods (D5) |
+| Employee limit | `CreateEmployee` — factory row lock, count of non-deleted employees, 422 `plan_limit_reached` with `limit`, `allowed`, `used` |
+| Read-only factories and customers (D10) | `Factory::acceptsAppOrders()` — `PlaceOrder` (app source), directory, profile and estimate `accepts_orders` |
+| Factory creation (D1) | `subscription_plan_id` required, optional `subscription_payment` |
+| Exports (D6 / D7) | `ExportController` over `PaymentJournal`, `ExpenseJournal` (the Phase 10 list queries, extracted — the list endpoints use the same classes) and `FactoryDashboard`; `App\Support\CsvExport` (BOM, CRLF, formula guard, streamed); limiter `exports` 10 / min per user |
+| Scheduler | `subscriptions:sync`, hourly, without overlapping |
+| Audit | `subscription.assigned`, `subscription.plan_changed`, `subscription.renewed`, `subscription.cancelled`, `subscription.status_changed` (system actor), `subscription_payment.recorded`, `subscription_plan.created / updated / activated / deactivated` |
+
+Routes (14 new; 127 in total): `admin/subscription-plans` (GET, POST),
+`admin/subscription-plans/{plan}` (GET, PATCH), `…/{plan}/activate`,
+`…/{plan}/deactivate`, `admin/factories/{factory}/subscription` (GET, POST),
+`…/subscription/payments`, `…/subscription/cancel`,
+`organization/subscription`, `organization/exports/payments | expenses |
+report`. Reference: `docs/api/v1/subscriptions.md`, `openapi.yaml`.
+
+More specific than the proposal:
+
+- A payment during a running trial starts the paid term at the trial's
+  end; during a paid term it extends it; in grace or after expiry it starts
+  now (after expiry: a new term on the latest plan). A plan without a trial
+  gets a one-second placeholder term that the first payment replaces within
+  the same transaction.
+- Cancel at period end has no grace period; an immediate cancel is
+  read-only at once.
+- Changing to the plan a factory already has is a no-op (no audit entry);
+  an inactive plan can be kept but not newly assigned.
+- The admin factory list and detail carry the subscription summary
+  (`latestSubscription`, eager-loaded).
+- The organization subscription endpoint shows the factory's own payments
+  without `recorded_by` / `notes`; the Super Admin view adds them and the
+  term history.
+
+### 17.2 Organization app
+
+`features/subscription/`: summary parsed from the context (an older
+contract without it hides nothing), Obuna screen (`subscription.view`),
+banner above the tab bar (past due with the grace date / read-only),
+feature-unavailable view on analytics (no request is made), locks on the
+quarter / year chips without `advanced_reports` (the server's refusal
+shows a lock, no retry), employees usage and limit message, "Share CSV"
+(`share_plus`) on the report, the expenses list and the payments journal
+when the plan includes exports. Error codes `subscription_read_only`,
+`feature_not_in_plan`, `plan_limit_reached` have uz / ru texts.
+
+### 17.3 Verification
+
+Backend 70 subscription tests (lifecycle boundaries, gate sweep over every
+organization write, limits incl. two-connection concurrency, exports
+reconciled with the Phase 10 endpoints, tenant / role isolation, query
+counts); mutation 85 / 85 killed; live verification against Docker (items
+1–9 of the Phase 11 prompt); EXPLAIN of the export and entitlement queries
+(indexes `payments(factory_id, paid_at)`, `expenses(factory_id, spent_on)`,
+`subscriptions(factory_id, id)`, `employees(factory_id, status)`). The
+export reads 500 rows per query; a very large range therefore sorts the
+matching rows once per chunk — acceptable at one factory's volume and
+documented as a known cost.
+

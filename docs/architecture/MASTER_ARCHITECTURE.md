@@ -75,6 +75,11 @@ Rules:
   cross-tenant references impossible in the database itself.
 - `SUPER_ADMIN` requests bypass the scope explicitly and only through admin-specific
   controllers/policies — never as a fallback for a missing tenant context.
+- Subscription entitlements (Phase 11) are a separate gate after the tenant
+  and the permission: `auth:sanctum → active → role → tenant → binding →
+  can:<permission> → writable / feature:<key> → business rule`. They are
+  computed per request from the factory's own subscription dates
+  (`SUBSCRIPTION_SAAS.md` §9); a plan never widens a permission.
 - Every organization-facing endpoint has an accompanying automated test asserting
   Factory A cannot read/write Factory B's data (Phase 3+ onward, gated per §79.13
   of the master prompt).
@@ -315,12 +320,13 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–10 are complete (see `docs/development/PROJECT_STATE.md`).
+Phases 1–11 are complete (see `docs/development/PROJECT_STATE.md`).
 Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
 [`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6),
 [`ORDER_MANAGEMENT.md`](ORDER_MANAGEMENT.md) (7),
 [`CUSTOMER_MOBILE_APP.md`](CUSTOMER_MOBILE_APP.md) (8, with `docs/mobile/`),
 [`ORGANIZATION_MOBILE_APP.md`](ORGANIZATION_MOBILE_APP.md) (9, with `docs/mobile/organization/`),
-[`FINANCE_ANALYTICS.md`](FINANCE_ANALYTICS.md) (10).
-Next: Phase 11 — Subscription / SaaS.
+[`FINANCE_ANALYTICS.md`](FINANCE_ANALYTICS.md) (10),
+[`SUBSCRIPTION_SAAS.md`](SUBSCRIPTION_SAAS.md) (11).
+Next: Phase 12 — Super Admin Web Application (Next.js).

@@ -232,7 +232,7 @@ stated otherwise.
 **subscription_plans** — configured by the Super Admin; never deleted (deactivate)
 - `id`; `code` varchar(32) **U**; `name`; `description` nullable
 - `price` bigint ≥ 0 per `billing_interval` enum `month|year`; `trial_days` smallint ≥ 0
-- `limits` jsonb (e.g. `{"max_employees": 5, "advanced_reports": true}`) — keys defined with feature gating (Phase 11)
+- `limits` jsonb — the plan's feature values (Phase 11, `App\Enums\PlanFeature`): `analytics`, `exports`, `advanced_reports` (bool; absent = false), `max_employees` (int ≥ 0 or null = unlimited). Written through the Super Admin API, which stores every catalogue key and refuses unknown ones
 - `is_active` bool; `sort_order` int
 
 **subscriptions** — one row per subscription term history; never deleted
@@ -243,7 +243,16 @@ stated otherwise.
 - `cancel_at_period_end` bool; `cancelled_at`, `ended_at` nullable; `created_by` nullable
 - **U** partial `(factory_id) WHERE status IN ('trialing','active','past_due')` — at most one live subscription per factory
 - **IX** `(status, current_period_ends_at)` (expiry job)
-- Relationship: the **factory** subscribes; the owner is the paying platform customer. Customers placing orders never pay the platform. Payments for subscriptions: Phase 11.
+- **U** `(factory_id, id)` (Phase 11) — target of the ledger's composite foreign key
+- Relationship: the **factory** subscribes; the owner is the paying platform customer. Customers placing orders never pay the platform.
+- Access is computed from the latest term's dates (`SUBSCRIPTION_SAAS.md` §7); `status` is persisted by the hourly `subscriptions:sync`.
+
+**subscription_payments** (Phase 11) — the manual subscription ledger; append-only (no update / delete API)
+- `id`; `factory_id` FK → factories (restrict); `subscription_id` with composite FK `(factory_id, subscription_id)` → `subscriptions(factory_id, id)` (a payment can never name another factory's term)
+- `amount` bigint (whole soʻm), `method` enum `cash|card|bank_transfer|online`, `reference` varchar(100) nullable, `notes` varchar(500) nullable
+- `paid_at`; `period_starts_at`, `period_ends_at` — the term the payment bought; **CK** `amount > 0 AND period_ends_at > period_starts_at`
+- `recorded_by` FK → users (restrict) — the Super Admin; `created_at` (no `updated_at`)
+- **IX** `(factory_id, paid_at)`, `(paid_at)` (platform revenue, Phase 12), `(subscription_id)`
 
 ### 4.8 Files
 
@@ -388,7 +397,7 @@ Expiry never deletes factory data (master spec §44).
 | `promotions`, `promotion_usages`, `orders.promotion_id` | promotions phase | no promotion logic yet |
 | `reviews` | 8 (customer app) | requires completed-order flows |
 | `notifications` | 13 | FCM/notification architecture |
-| `subscription_payments`, gateway fields on `payments` | 11 / 13 | no gateway yet (D3) |
+| gateway fields on `payments` / `subscription_payments` | 13 | no gateway yet (D3); `subscription_payments` itself was added in Phase 11 (§14b) |
 
 ## 14a. Phase 10 (finance & analytics) — no migration
 
@@ -398,6 +407,18 @@ receipts use `expenses` and the polymorphic `media` table (collection
 `receipt`); new audit actions are values of the `audit_logs.action` string.
 Every period query runs on an existing `(factory_id, <date>)` index; see
 `docs/architecture/FINANCE_ANALYTICS.md` §5, §13.
+
+## 14b. Phase 11 (subscription / SaaS) — one forward migration
+
+`2026_10_05_000001_create_subscription_payments_table`: the ledger above
+plus the unique `subscriptions(factory_id, id)` its composite foreign key
+needs. Applied forward to the development database (no reset, no data
+change); `down()` and re-migrate verified on the test database. Feature
+values stay in `subscription_plans.limits` — a `subscription_plan_features`
+table (master spec §5) was not added: the four features are a fixed
+catalogue in code, one jsonb object per plan models them completely, and a
+second table would need its own validation and joins for no requirement
+(`SUBSCRIPTION_SAAS.md` §5, X3). 29 migrations in total.
 
 ## 15. Phase 4 forward migrations
 

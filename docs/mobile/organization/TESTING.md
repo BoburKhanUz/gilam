@@ -35,7 +35,14 @@ stored). Tokens are never written. Phase 10 adds `dashboard_month`,
 `journal_month`, `expenses_page`, `expense`, `analytics_*`, `order_credit`
 and `error_no_credit`; the Phase 9 fixtures are kept as captured then (the
 dev data has grown since), only `dashboard.json` was refreshed for its new
-shape.
+shape. Phase 11 adds `subscription`, and with `LIVE_LIMITED_LOGIN` /
+`LIVE_LIMITED_PASSWORD` (an owner whose plan lacks features and is at its
+employee limit) `context_limited`, `subscription_limited`,
+`error_feature_not_in_plan`, `error_plan_limit`, and with
+`LIVE_READONLY_LOGIN` / `LIVE_READONLY_PASSWORD` (a factory without a
+subscription) `context_read_only`, `error_read_only`; `context.json` was
+refreshed for its new `subscription` field. `CAPTURE_ONLY=a,b` refreshes
+just those files.
 
 ## Live contract test
 
@@ -61,7 +68,10 @@ becomes credit, 10,001 is refused (`refund_exceeds_credit`), 10,000 is
 refunded, then `no_credit`, dashboard / journal show it; J analytics for the
 same period; the other factory's owner gets 404 on the expense and the
 refund; K the employee is refused expenses / analytics / report it does not
-hold. Run it on a development stack.
+hold. `live_subscription_test.dart` (Phase 11, read-only): the context
+summary equals the subscription screen, the CSV exports arrive with a BOM
+and their header; with `LIVE_LIMITED_LOGIN` the typed `feature_not_in_plan`
+refusals for analytics and export. Run it on a development stack.
 
 ## Screenshots
 
@@ -72,5 +82,16 @@ served locally and driven with Playwright through the accessibility tree
 report (month, methods / categories, receivables / credits, a 9 999 999 999
 soʻm month, an empty quarter), journal by month, expenses (list, detail with
 receipt, form), analytics (trend, services, customers), refund sheet and an
-employee without finance permissions (deep links redirected). Findings are fixed before
+employee without finance permissions (deep links redirected). Phase 11
+(`p11-*`, four accounts: the demo owner, a restricted employee, an owner on
+a plan without analytics / exports / advanced reports at its employee
+limit, and an owner without a subscription): Obuna (paid, trial, no
+payments), the feature-unavailable analytics, locked quarter / year and the
+refused quarter, the employee limit, the export action (and its absence),
+the read-only banner and a refused change, loading and error states.
+Findings fixed in Phase 11: locks were invisible on unselected chips, the
+journal's export action sat off-screen at the end of the chip row, a
+refused period kept the previous period's label, a limit in use read as
+"not included", and a factory without a subscription read "subscription
+ended". Findings are fixed before
 the gate (see ORGANIZATION_MOBILE_APP.md "Verification").

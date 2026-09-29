@@ -490,7 +490,7 @@ Flutter:
 | Item | Why | Phase |
 |---|---|---|
 | Export (CSV / XLSX / PDF) | Only listed as a plan-gated feature (BUSINESS_RULES §16) | 11 (gating) — no verified requirement in 10 |
-| Plan / feature gating of analytics | Subscription system | 11 |
+| Plan / feature gating of analytics | Subscription system | 11 (done: feature `analytics`, `advanced_reports`) |
 | Voiding a mistaken payment (status change) | Changes past cash-basis reports retroactively; needs a rule (D2) | Pending decision |
 | Refund beyond credit (goodwill refund) | Not a verified rule; discounts cover goodwill before completion | — |
 | Per-factory expense categories | C8: fixed list by spec | — |
@@ -548,7 +548,7 @@ Flutter:
 | D1 | Refunds under `payments.create`? | **Approved:** `payments.create`, credit > 0, amount ≤ current credit; no new key or role |
 | D2 | Void a mistaken completed payment (status → cancelled)? | **Approved: not implemented.** Payment rows stay immutable; corrections only through refunds where credit exists |
 | D3 | Analytics set | **Approved:** exactly trend, services, customers (+ top customers with `customers.view`) |
-| D4 | Export | **Approved: not implemented** (CSV / XLSX / PDF belong to plan feature gating, Phase 11) |
+| D4 | Export | **Approved: not implemented** (CSV / XLSX / PDF belong to plan feature gating, Phase 11) — delivered in Phase 11 as CSV over this document's queries (`SUBSCRIPTION_SAAS.md` D6 / D7) |
 | D5 | Periods | **Approved:** full calendar periods (week Monday … Sunday) resolved by the server with previous / next; custom ≤ 366 days |
 
 ## 18. Implementation notes (refinements of the design)

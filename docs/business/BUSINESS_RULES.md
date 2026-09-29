@@ -397,12 +397,49 @@ statuses, timezone, rounding, permission) is listed in
 
 - Factories subscribe to plans (e.g. STARTER/BUSINESS/PRO — names/prices
   configurable by Super Admin, never hard-coded).
-- Plans gate features via a feature table (employee limits, branch limits,
-  advanced reports, exports, analytics, promotions, CRM, API access, storage).
+- Plans gate features (employee limits, branch limits, advanced reports,
+  exports, analytics, promotions, CRM, API access, storage) — as built in
+  Phase 11, see below.
 - On expiration: state becomes `EXPIRED`; data is never deleted. Access
   degrades per a configured grace/read-only policy — factory financial and
   order history is permanently preserved regardless of subscription state.
 - Customer usage of the platform is free; factories pay the subscription.
+
+Phase 11 rules (decisions D1–D11, `docs/architecture/SUBSCRIPTION_SAAS.md`):
+
+- **Features** are a fixed catalogue in code, valued per plan in
+  `subscription_plans.limits`: `analytics`, `exports`, `advanced_reports`
+  (flags) and `max_employees` (limit). Branches, promotions, CRM, API access
+  and storage get their gate with their module (none exists yet). Code
+  checks features, never plan codes.
+- **New factories** start on the plan the Super Admin picks — its trial, or
+  for a plan without a trial the first paid term (payment recorded with
+  the assignment). Factories that never had a plan are `none` and
+  read-only until one is assigned; nothing is backfilled (D1).
+- **Lifecycle**, decided from the dates on every request: trial / paid term
+  → at its end a grace period of `SUBSCRIPTION_GRACE_DAYS` (default 7,
+  `past_due`, everything still works) → `expired` (read-only). Cancelling at
+  the period end skips the grace; an immediate cancel is read-only at once.
+  A recorded payment renews by one billing interval: from the end of a
+  running trial / term, otherwise from now (D2).
+- **Read-only** (expired, cancelled, none): every read keeps working —
+  history, reports, and analytics / exports if the plan lists them; every
+  change is refused (403 `subscription_read_only`). Customers cannot place
+  new app orders at a read-only factory (422 `factory_not_accepting_orders`)
+  but keep viewing and cancelling their orders (D3, D10).
+- **Advanced reports**: quarter, year and custom periods longer than 31 days
+  on the dashboard and the report export (D5).
+- **Employee limit**: non-deleted employees of any status count, the owner
+  never; hard limit at creation (422 `plan_limit_reached`); a downgrade
+  removes nobody; 0 = none, absent = unlimited (D4).
+- **Exports**: CSV only (UTF-8 with BOM) of the payments journal, expenses
+  and the report summary, from the same queries as the screens; needs the
+  view permission and the `exports` feature (D6, D7).
+- **Subscription payments** are manual (money that arrived outside the
+  platform), recorded by the Super Admin, never collected in-app;
+  `subscription.manage` stays unused on the organization side (D8).
+- A refusal because of the plan or the subscription is 403 with a code; a
+  limit is 422; never 402 (D9).
 
 ## 17. Promotions
 

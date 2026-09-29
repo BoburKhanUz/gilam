@@ -41,6 +41,8 @@ mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, ca
 | Catalogue | `organization/services`, `/{id}`, `/activate`, `/deactivate`, `/{id}/prices` |
 | Staff | `organization/employees`, `/{id}`, `/permissions`, access actions, `organization/permissions` |
 | Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard?period=&date=&from=&to=` |
+| Subscription (Phase 11) | `organization/context` → `subscription` (state, read-only, features, limits), `GET organization/subscription` (`subscription.view`) |
+| CSV export (Phase 11) | `GET organization/exports/payments | expenses | report` with the screen's filters (downloaded as bytes, `ApiClient.download`) |
 
 Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
 
@@ -59,6 +61,14 @@ Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
   lengths in the trend are a visual scale of the server's numbers.
 - Business-rule refusals (422 without field errors) show the server's
   message as detail; field errors are shown on their fields.
+- **Subscription (Phase 11):** the app never decides entitlement. It reads
+  `context.subscription` to adapt the UI (banner, locks, hidden export
+  action, employee limit hint) and maps the server's refusals:
+  403 `subscription_read_only` → "subscription ended, changes are not
+  possible"; 403 `feature_not_in_plan` (+ `feature`) → "not in your plan"
+  with the feature's explanation, a lock and no retry; 422
+  `plan_limit_reached` (+ `allowed`) → the employee limit. A context
+  without `subscription` (older server) hides nothing.
 
 ## Offline cache (read-only)
 

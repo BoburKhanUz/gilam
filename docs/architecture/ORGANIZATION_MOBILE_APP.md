@@ -193,7 +193,7 @@ permissions (403, no mutation).
 | Item | Why not now |
 |---|---|
 | Push notifications | No push infrastructure until Phase 13; the in-app activity feed (G5) covers it meanwhile |
-| Expenses, analytics, promotions, subscription screens | Their backends belong to Phases 10–11 |
+| Expenses, analytics, promotions, subscription screens | Their backends belong to Phases 10–11 — expenses / analytics delivered in Phase 10, subscription screen, gating and CSV share in Phase 11 (`SUBSCRIPTION_SAAS.md` §13, §17.2); promotions still open |
 | Audit-log viewer | Owner-level technical log; not an operational need of the app yet |
 | Logo upload, map pin for the factory address | The web / Super Admin surfaces are better suited; profile text fields are editable here |
 | Reordering services | Available in the API (`PUT services/order`); drag-and-drop UI deferred |
