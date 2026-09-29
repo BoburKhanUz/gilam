@@ -21,7 +21,6 @@ use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -115,10 +114,12 @@ class PushDeliveryTest extends TestCase
     {
         $user = $this->customer();
         $dead = $this->device($user, 'dead-token-aaaaaaaaaaaaaaaaaa');
+        $gone = $this->device($user, 'gone-token-aaaaaaaaaaaaaaaaaa');
         $invalid = $this->device($user, 'invalid-token-aaaaaaaaaaaaaaa');
         $healthy = $this->device($user, 'healthy-token-aaaaaaaaaaaaaaa');
         Http::fake(fn (Request $r) => match ($r['message']['token']) {
             'dead-token-aaaaaaaaaaaaaaaaaa' => Http::response(['error' => ['code' => 404, 'status' => 'NOT_FOUND', 'details' => [['@type' => 'type.googleapis.com/google.firebase.fcm.v1.FcmError', 'errorCode' => 'UNREGISTERED']]]], 404),
+            'gone-token-aaaaaaaaaaaaaaaaaa' => Http::response(['error' => ['code' => 404, 'status' => 'NOT_FOUND']], 404),
             'invalid-token-aaaaaaaaaaaaaaa' => Http::response(['error' => ['code' => 400, 'status' => 'INVALID_ARGUMENT', 'details' => [['@type' => 'type.googleapis.com/google.rpc.BadRequest', 'fieldViolations' => [['field' => 'message.token']]]]]], 400),
             default => Http::response([]),
         });
@@ -126,6 +127,7 @@ class PushDeliveryTest extends TestCase
         $this->publish(NotificationType::ORDER_READY, ['order_id' => 1, 'order_number' => 'GW-1', 'factory_name' => 'F'], $user);
 
         $this->assertNull($dead->fresh());
+        $this->assertNull($gone->fresh(), 'a 404 without an error code is a dead token too');
         $this->assertNull($invalid->fresh());
         $this->assertNotNull($healthy->fresh());
         $this->assertSame(1, UserNotification::query()->count(), 'the notification itself is kept (history)');
@@ -142,8 +144,8 @@ class PushDeliveryTest extends TestCase
         $this->assertSame(5, $job->tries);
         $this->assertSame([30, 120, 600, 1800], $job->backoff);
 
+        Http::fakeSequence(self::FCM)->push([], 429)->push([], 500)->push([], 503)->pushFailedConnection('timeout');
         foreach ([429, 500, 503] as $status) {
-            Http::fake([self::FCM => Http::response([], $status)]);
             try {
                 $job->handle($this->app->make(PushSender::class), $this->app->make(NotificationRenderer::class));
                 $this->fail("{$status} must be retried");
@@ -152,7 +154,6 @@ class PushDeliveryTest extends TestCase
             }
         }
 
-        Http::fake(fn () => throw new ConnectionException('timeout'));
         $this->expectException(PushTemporarilyFailed::class);
         (new SendPushNotification($id, $device->id))->handle($this->app->make(PushSender::class), $this->app->make(NotificationRenderer::class));
     }

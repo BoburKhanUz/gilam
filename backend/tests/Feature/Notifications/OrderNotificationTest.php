@@ -4,6 +4,7 @@ namespace Tests\Feature\Notifications;
 
 use App\Domain\Notifications\NotificationPublisher;
 use App\Domain\Notifications\NotificationType;
+use App\Domain\Notifications\OrderNotifications;
 use App\Domain\Orders\FinalizeOrderPricing;
 use App\Domain\Orders\OrderWorkflow;
 use App\Domain\Orders\RecordMeasurement;
@@ -23,6 +24,7 @@ use App\Models\UserNotification;
 use Database\Factories\FactoryCustomerFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\Concerns\ActsInOrganization;
 use Tests\Concerns\BuildsCustomers;
 use Tests\Concerns\BuildsOrders;
@@ -75,6 +77,7 @@ class OrderNotificationTest extends TestCase
         $deleted = $this->employeeOf($c['factory'], [Permission::ORDERS_VIEW]);
         $deleted->delete();
         $otherFactory = $this->factoryWithCatalog()['factory'];
+        $otherViewer = $this->employeeOf($otherFactory, [Permission::ORDERS_VIEW]);
 
         ['order' => $order, 'customer' => $customer] = $this->appOrder($c);
         $customer->forceFill(['name' => 'Dilnoza Karimova'])->save();
@@ -82,7 +85,7 @@ class OrderNotificationTest extends TestCase
 
         $this->assertSame(['order.new'], $this->typesOf($c['factory']->owner));
         $this->assertSame(['order.new'], $this->typesOf($viewer->user));
-        foreach ([$noAccess->user, $inactive->user, $suspended->user, $deleted->user, $otherFactory->owner, $customer] as $nobody) {
+        foreach ([$noAccess->user, $inactive->user, $suspended->user, $deleted->user, $otherFactory->owner, $otherViewer->user, $customer] as $nobody) {
             $this->assertSame([], $this->typesOf($nobody));
         }
 
@@ -108,7 +111,7 @@ class OrderNotificationTest extends TestCase
         (new FinalizeOrderPricing)->handle($order->fresh(), $owner);
         $this->assertApiSuccess($this->signedInAs($customer)->postJson("/api/v1/customer/orders/{$order->id}/confirm-final"));
         foreach ([OrderStatus::WASHING, OrderStatus::DRYING, OrderStatus::READY, OrderStatus::DELIVERING, OrderStatus::COMPLETED] as $status) {
-            $this->workflow()->advance($order->fresh(), $owner, $status);
+            $this->workflow()->advance($order->fresh(), $owner, $status, 'Stains on the corner, charge extra');
         }
 
         $expected = ['order.accepted', 'order.completed', 'order.delivering', 'order.drying', 'order.final_priced', 'order.pickup', 'order.ready', 'order.received', 'order.washing'];
@@ -121,6 +124,11 @@ class OrderNotificationTest extends TestCase
             'status' => 'measuring', 'final_total' => $order->fresh()->final_total,
         ], $priced);
         $this->assertArrayNotHasKey('final_total', $this->latestOf($customer, 'order.accepted')->data);
+        // Later moves carry neither the price nor the staff's operational note.
+        $this->assertEquals([
+            'order_id' => $order->id, 'order_number' => $order->order_number, 'factory_name' => $order->factory->display_name, 'status' => 'washing',
+        ], $this->latestOf($customer, 'order.washing')->data);
+        $this->assertStringNotContainsString('charge extra', json_encode(UserNotification::query()->pluck('data')));
     }
 
     public function test_confirmation_by_staff_on_the_customers_behalf_notifies_nobody_extra(): void
@@ -167,7 +175,8 @@ class OrderNotificationTest extends TestCase
         $payment = $this->app->make(RecordPayment::class)->handle($order->fresh(), 50_000, PaymentMethod::CASH, $order->factory->owner);
         // A refund needs credit: cancel the paid order, then refund it.
         $this->workflow()->cancelByStaff($order->fresh(), $order->factory->owner, 'Customer changed plans');
-        $this->app->make(RecordRefund::class)->handle($order->fresh(), 50_000, PaymentMethod::CASH, $order->factory->owner, 'Refunded');
+        $refund = $this->app->make(RecordRefund::class)->handle($order->fresh(), 50_000, PaymentMethod::CASH, $order->factory->owner, 'Refunded');
+        $this->assertSame(0, $this->app->make(OrderNotifications::class)->forPayment($refund), 'a refund is not "payment received"');
 
         $n = $this->latestOf($customer, 'payment.received');
         $this->assertSame($payment->amount, $n->data['amount']);
@@ -186,7 +195,14 @@ class OrderNotificationTest extends TestCase
         $linked = $this->manualOrder($c, FactoryCustomerFactory::new()->for($c['factory'])->create(['user_id' => $customer->id]));
         $this->workflow()->accept($linked, $c['factory']->owner);
 
+        // A customer record pointing at a staff account (never created by the
+        // app) reaches no one: customer notifications go to customer accounts only.
+        $staff = $this->employeeOf($c['factory'], [Permission::EXPENSES_VIEW]);
+        $misLinked = $this->manualOrder($c, FactoryCustomerFactory::new()->for($c['factory'])->create(['user_id' => $staff->user->id]));
+        $this->workflow()->accept($misLinked, $c['factory']->owner);
+
         $this->assertSame(['order.accepted'], $this->typesOf($customer));
+        $this->assertSame([], $this->typesOf($staff->user));
         $this->assertSame([], $this->typesOf($c['factory']->owner), 'manual orders are not "new orders" for the factory');
         $this->assertSame(1, UserNotification::query()->count());
     }
@@ -208,6 +224,11 @@ class OrderNotificationTest extends TestCase
         $c['factory']->forceFill(['status' => FactoryStatus::SUSPENDED])->save();
         OrderHistoryRecorded::dispatch(OrderStatusHistory::record($third, null, OrderStatus::PENDING, $active, metadata: ['event' => 'created'])->id);
         $this->assertSame([], $this->typesOf($viewer->user), 'staff of a suspended factory get nothing');
+
+        $c['factory']->forceFill(['status' => FactoryStatus::ACTIVE])->save();
+        $c['factory']->delete();
+        OrderHistoryRecorded::dispatch(OrderStatusHistory::record($third, null, OrderStatus::PENDING, $active, metadata: ['event' => 'created'])->id);
+        $this->assertSame([], $this->typesOf($viewer->user), 'nor staff of a deleted factory');
     }
 
     public function test_nothing_is_published_for_a_rolled_back_change_and_only_after_commit(): void
@@ -226,6 +247,20 @@ class OrderNotificationTest extends TestCase
             $this->assertSame([], $this->typesOf($customer));
         });
         $this->assertSame(['order.accepted'], $this->typesOf($customer));
+    }
+
+    public function test_the_listener_itself_waits_for_the_commit(): void
+    {
+        ['order' => $order, 'customer' => $customer] = $this->appOrder();
+        // Second layer (C9): even an event dispatched immediately is handled
+        // by a queued listener only after the commit.
+        Event::setTransactionManagerResolver(fn () => null);
+
+        DB::beginTransaction();
+        OrderStatusHistory::record($order, OrderStatus::PENDING, OrderStatus::ACCEPTED, $order->factory->owner);
+        $this->assertSame([], $this->typesOf($customer), 'not inside the transaction');
+        DB::rollBack();
+        $this->assertSame([], $this->typesOf($customer));
     }
 
     public function test_repeated_events_create_each_notification_once(): void

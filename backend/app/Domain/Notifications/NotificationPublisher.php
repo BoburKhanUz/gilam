@@ -25,14 +25,10 @@ final class NotificationPublisher
     public function publish(NotificationType $type, array $data, ?int $factoryId, string $sourceKey, iterable $recipients): int
     {
         $created = 0;
-        $seen = [];
 
+        // A recipient listed twice is stored once: the unique (recipient,
+        // source_key) index ignores the second row.
         foreach ($recipients as $user) {
-            if (isset($seen[$user->id])) {
-                continue;
-            }
-            $seen[$user->id] = true;
-
             $id = (string) Str::uuid();
             $now = now();
             $inserted = DB::table('notifications')->insertOrIgnore([

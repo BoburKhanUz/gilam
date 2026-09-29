@@ -41,7 +41,7 @@ final class SubscriptionNotifications
         return $this->publisher->publish($type, [
             'amount' => $payment->amount,
             'period_ends_at' => $payment->period_ends_at->toIso8601String(),
-        ], $payment->factory_id, 'subscription_payment:'.$payment->id, $this->ownerOf($payment->factory_id));
+        ], $payment->factory_id, 'subscription_payment:'.$payment->id, $this->recipientsOf($type, $payment->factory_id));
     }
 
     /** @return array{expiring: int, expired: int} notifications created */
@@ -70,7 +70,7 @@ final class SubscriptionNotifications
                 ], $subscription->factory_id,
                     // Per term end and threshold: a renewed term (new end) is reminded again.
                     "subscription:{$subscription->id}:{$endsAt->getTimestamp()}:expiring:{$threshold}",
-                    $this->ownerOf($subscription->factory_id));
+                    $this->recipientsOf(NotificationType::SUBSCRIPTION_EXPIRING, $subscription->factory_id));
             });
 
         Subscription::withoutGlobalScopes()
@@ -79,9 +79,10 @@ final class SubscriptionNotifications
             ->where('ended_at', '<=', $now)
             ->orderBy('id')
             ->each(function (Subscription $subscription) use (&$expired) {
-                $expired += $this->publisher->publish(NotificationType::SUBSCRIPTION_EXPIRED, [
+                $type = NotificationType::SUBSCRIPTION_EXPIRED;
+                $expired += $this->publisher->publish($type, [
                     'ended_at' => CarbonImmutable::parse($subscription->ended_at)->toIso8601String(),
-                ], $subscription->factory_id, "subscription:{$subscription->id}:expired", $this->ownerOf($subscription->factory_id));
+                ], $subscription->factory_id, "subscription:{$subscription->id}:expired", $this->recipientsOf($type, $subscription->factory_id));
             });
 
         return ['expiring' => $expiring, 'expired' => $expired];
@@ -108,9 +109,14 @@ final class SubscriptionNotifications
         return null;
     }
 
-    /** @return Collection<int, User> */
-    private function ownerOf(int $factoryId): Collection
+    /**
+     * Whoever the type's audience is (the owner for every subscription
+     * notice) — resolved from the factory, never from input.
+     *
+     * @return Collection<int, User>
+     */
+    private function recipientsOf(NotificationType $type, int $factoryId): Collection
     {
-        return $this->recipients->ownerOf($factoryId);
+        return $this->recipients->for($type->audience(), $factoryId);
     }
 }

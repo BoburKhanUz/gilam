@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
 final class RecipientResolver
 {
     /** @return Collection<int, User> */
-    public function for(Audience $audience, Order|Factory $subject): Collection
+    public function for(Audience $audience, Order|Factory|int $subject): Collection
     {
         return match ($audience) {
             Audience::CUSTOMER => $subject instanceof Order ? $this->customerOf($subject) : collect(),
@@ -40,7 +40,7 @@ final class RecipientResolver
      *
      * @return Collection<int, User>
      */
-    public function customerOf(Order $order): Collection
+    private function customerOf(Order $order): Collection
     {
         $userId = $order->factoryCustomer()->withTrashed()->value('user_id');
 
@@ -56,7 +56,7 @@ final class RecipientResolver
      *
      * @return Collection<int, User>
      */
-    public function staffOf(int $factoryId): Collection
+    private function staffOf(int $factoryId): Collection
     {
         $factory = $this->activeFactory($factoryId);
         if ($factory === null) {
@@ -79,7 +79,7 @@ final class RecipientResolver
     }
 
     /** @return Collection<int, User> */
-    public function ownerOf(int $factoryId): Collection
+    private function ownerOf(int $factoryId): Collection
     {
         $factory = $this->activeFactory($factoryId);
 
@@ -96,8 +96,13 @@ final class RecipientResolver
         return Factory::query()->whereKey($factoryId)->where('status', FactoryStatus::ACTIVE)->first();
     }
 
-    private function factoryIdOf(Order|Factory $subject): int
+    /** An order, a factory or a factory id. */
+    private function factoryIdOf(Order|Factory|int $subject): int
     {
-        return $subject instanceof Order ? $subject->factory_id : $subject->id;
+        return match (true) {
+            $subject instanceof Order => $subject->factory_id,
+            $subject instanceof Factory => $subject->id,
+            default => $subject,
+        };
     }
 }
