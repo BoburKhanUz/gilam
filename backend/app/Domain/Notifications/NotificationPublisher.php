@@ -29,7 +29,9 @@ final class NotificationPublisher
         // A recipient listed twice is stored once: the unique (recipient,
         // source_key) index ignores the second row.
         foreach ($recipients as $user) {
-            $id = (string) Str::uuid();
+            // Time-ordered (microseconds first): the list breaks created_at
+            // ties — events in the same second — by id, newest first.
+            $id = (string) Str::orderedUuid();
             $now = now();
             $inserted = DB::table('notifications')->insertOrIgnore([
                 'id' => $id,

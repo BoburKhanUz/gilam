@@ -441,6 +441,42 @@ Phase 11 rules (decisions D1–D11, `docs/architecture/SUBSCRIPTION_SAAS.md`):
 - A refusal because of the plan or the subscription is 403 with a code; a
   limit is 422; never 402 (D9).
 
+## 16a. Notifications (Phase 13)
+
+Approved in `PHASE_13_NOTIFICATIONS_INTEGRATIONS.md` (D4–D9, D17–D19);
+nothing outside this matrix is ever sent.
+
+| Event | Recipients |
+|---|---|
+| New order placed in the customer app | the owner + active employees with `orders.view` |
+| Customer confirmed / declined the final price, cancelled the order | the owner + active employees with `orders.view` |
+| Order accepted, rejected, pickup, received, final price ready (measurement completed), washing, drying, ready, delivering, completed, cancelled by the factory | the order's customer (their app account) |
+| Payment received (not refunds) | the order's customer |
+| Subscription ends in 7 days, in 1 day (trial or paid term; not when cancelled at the period end), expired, subscription payment recorded | the factory owner only |
+
+- Recipients are always derived server-side from the order / factory.
+  Walk-in customers (no app account) receive nothing. A blocked factory
+  customer still hears about their existing orders.
+- Suspended users, inactive or deleted employees, employees without
+  `orders.view`, and all staff of a suspended or deleted factory receive
+  nothing.
+- Staff notifications carry only the order's identity (number, id, status):
+  never the customer's name, phone or address. Customer notifications
+  carry their own order's number, factory name, status, and — for the
+  final price and payments only — the amount; the reason only for a
+  rejection / cancellation. Internal notes never.
+- Each event notifies each recipient once (idempotent), only after the
+  change is committed; a rolled-back change notifies nobody.
+- Reminders run hourly; each threshold is sent once per term end, a
+  renewed term is reminded again; an expiry is announced once, within 48
+  hours of being persisted.
+- Texts are rendered from the type and parameters in the recipient's
+  language: the customer's profile language, otherwise the language the
+  device registered (uz default).
+- Read state is per user on the server. Notifications are kept 12 months;
+  device tokens are removed at logout / session end, when FCM reports them
+  invalid, and after 60 days unused.
+
 ## 17. Promotions
 
 - Rule types: percentage discount, fixed discount, minimum order amount,

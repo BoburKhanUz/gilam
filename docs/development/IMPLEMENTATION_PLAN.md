@@ -362,12 +362,38 @@ API-driven.
   reports, platform settings; subscription-state list filter (D7); no
   revenue / profit / MRR (D6).
 
-## PHASE 13 — Notifications & Integrations
+## PHASE 13 — Notifications & Integrations — STATUS: COMPLETED
 
 Tasks: FCM push, notification history, email where needed, finalize object
 storage integration, finalize map provider integration, payment gateway
 integration (per D3/D4 decisions).
 Verify: all notification events in prompt §39 fire correctly and are stored.
+
+**Status: COMPLETED.** Design and as-built record:
+`docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md` (audit C1–C13,
+decisions D1–D19 approved; as built §24). Delivered:
+- `notifications` + `device_tokens` (one forward migration, 31 in total);
+  the approved event → recipient matrix only (19 types); recipients
+  resolved server-side; idempotent per recipient and event; published only
+  after commit; staff notifications without customer data.
+- Push: queued per device, FCM HTTP v1 (`google/auth`) / `log` / `null`
+  drivers, retries with backoff, dead / invalid tokens removed; texts in
+  uz / ru from type + parameters.
+- `subscriptions:remind` (7 days, 1 day, expired; owner only) and
+  `notifications:prune` (12 months; devices unused 60 days).
+- API: `GET notifications`, `unread-count`, `POST {id}/read`, `read-all`,
+  `POST / DELETE devices` (6 routes, 136 in total); existing feeds unchanged.
+- Payment gateway contract + manual driver (no provider, webhooks,
+  invoices or automatic charging); signed media URLs against the public
+  storage endpoint.
+- Both apps: server-side list and unread badge, push registration after
+  sign-in, foreground refresh, tap → order / subscription; builds work
+  without Firebase files.
+- Mutation 78 / 78 killed; live 32 / 32.
+- Deferred (approved): real payment gateway, webhooks, invoices, automatic
+  renewal, email / SMS / Telegram, OTP, password reset, notification
+  preferences, Super Admin notification screens, iOS push, map provider
+  choice (owner decision D16).
 
 ## PHASE 14 — Security Audit
 

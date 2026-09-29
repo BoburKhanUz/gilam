@@ -397,8 +397,8 @@ Expiry never deletes factory data (master spec §44).
 |---|---|---|
 | `promotions`, `promotion_usages`, `orders.promotion_id` | promotions phase | no promotion logic yet |
 | `reviews` | 8 (customer app) | requires completed-order flows |
-| `notifications` | 13 | FCM/notification architecture |
-| gateway fields on `payments` / `subscription_payments` | 13 | no gateway yet (D3); `subscription_payments` itself was added in Phase 11 (§14b) |
+| ~~`notifications`~~ | 13 | **added in Phase 13** (§14d) |
+| gateway fields on `payments` / `subscription_payments`, `payment_transactions` | when a provider is approved | no gateway yet (D3, Phase 13 D10: contract + manual driver only, no schema) |
 
 ## 14a. Phase 10 (finance & analytics) — no migration
 
@@ -432,6 +432,23 @@ Existing rows stay `NULL` and are reported as "plan not recorded"
 backfill from the term's *current* plan could be wrong and is deliberately
 not done. Applied forward to the development database; `down()` and
 re-migrate verified on the test database. 30 migrations in total.
+
+## 14d. Phase 13 (notifications) — one forward migration
+
+`2026_10_07_000001_create_notifications_and_device_tokens_tables`
+(`PHASE_13_NOTIFICATIONS_INTEGRATIONS.md` §18):
+
+| Table | Columns | Constraints / indexes |
+|---|---|---|
+| `notifications` | `id` uuid PK, `type` varchar(64) (a `NotificationType` value), `notifiable_type` + `notifiable_id` (the recipient user, morph alias `user`), `factory_id` nullable FK → factories (restrict), `source_key` varchar(100) (the event, e.g. `order_status_history:42`, `subscription:7:<end>:expiring:1`), `data` jsonb (parameters only — no texts), `read_at`, timestamps | **unique (notifiable_type, notifiable_id, source_key)** — idempotency: one row per recipient and event, however often a job or the reminder command runs; index (notifiable, created_at) for the list; partial index `notifications_unread_index` (notifiable) `WHERE read_at IS NULL` for the badge; indexes on `created_at` (retention) and `factory_id` |
+| `device_tokens` | `id`, `user_id` FK → users (cascade), `personal_access_token_id` nullable FK → personal_access_tokens (**cascade**), `token` varchar(512) **unique**, `platform` (`android` / `ios` / `web`, CHECK), `locale` (`uz` / `ru`, CHECK), `last_used_at`, timestamps | the session FK removes a device when its Sanctum session ends (logout, password change, suspension); a token belongs to one user at a time |
+
+Rows are written only by the server (recipients are resolved from the
+order / factory, never taken from a request). Retention: notifications
+older than 12 months and devices unused for 60 days are deleted daily
+(`notifications:prune`). Applied forward to the development database (no
+reset); `down()` and re-migrate verified on the test database. 31
+migrations in total.
 
 ## 15. Phase 4 forward migrations
 

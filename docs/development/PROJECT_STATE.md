@@ -16,8 +16,81 @@ Living document. Update after every completed phase / major milestone.
 - Phase 9 — Organization Mobile Application: **COMPLETED**
 - Phase 10 — Finance & Analytics: **COMPLETED** (approved)
 - Phase 11 — Subscription / SaaS: **COMPLETED**
-- Phase 12 — Super Admin Web Application (Next.js): **COMPLETED** (awaiting approval)
-- Phase 13 — Notifications & Integrations: **NEXT** (not started)
+- Phase 12 — Super Admin Web Application (Next.js): **COMPLETED**
+- Phase 13 — Notifications & Integrations: **COMPLETED** (awaiting approval)
+- Phase 14 — Security Audit: **NEXT** (not started)
+
+## Phase 13 Checkpoint
+
+```
+PHASE: 13
+STATUS: COMPLETED
+
+BASELINE (before any change): 618 backend tests / 130 API routes / 30
+migrations; Phase 12 complete at 5ab6614; audit committed at e3a8dbd.
+
+GATE:
+[x] Audit + design: PHASE_13_NOTIFICATIONS_INTEGRATIONS.md (C1–C13;
+    D1–D19 approved; as built §24, one reported deviation: §24.3)
+[x] Backend: notifications + device_tokens (one forward migration, 31);
+    19 types = the approved matrix; server-side recipients; idempotent;
+    after-commit (event + listener, both tested); FCM HTTP v1 / log / null
+    drivers, queued per device with retries, dead tokens removed; uz / ru
+    texts; subscriptions:remind (7 d, 1 d, expired) + notifications:prune
+    (12 months / 60 days); 6 routes (136); payment gateway contract +
+    manual driver; signed URLs for AWS_PUBLIC_ENDPOINT
+[x] Backend {{BACKEND_TESTS}} tests green ({{P13_TESTS}} Phase 13 feature tests); Pint;
+    syntax; OpenAPI valid (136 operations = 136 routes); docs synced;
+    migrations none pending (rollback + re-migrate verified on the test DB)
+[x] Mutation: 78 mutants — 78 killed (11 first-run survivors: 9 killed by
+    sharper tests, 2 removed as dead / redundant code)
+[x] Mobile: carpet_mobile_core push + notifications (15 tests); customer
+    app 76 tests; organization app 89 tests; analyze clean; release APKs
+    of both apps build without google-services.json (POST_NOTIFICATIONS
+    declared)
+[x] Live (Docker, PUSH_DRIVER=log): 32 / 32
+[x] Security: no Firebase / service-account credentials, tokens or
+    google-services.json in the repository or apps; push logs carry
+    identifiers only; staff payloads without customer data; cross-user
+    reads 404; client-chosen recipients refused
+[x] Screenshots (Flutter web build against the Docker API): customer and
+    organization notification screens, uz / ru, 360 / 320, loading / error
+    / empty; no overflow
+[x] Docker: 7 core services healthy; /up 200; infra:check 5 / 5
+
+BACKEND ADDITIONS (6 routes; 136 in total):
+- GET notifications, GET notifications/unread-count,
+  POST notifications/{id}/read, POST notifications/read-all,
+  POST devices, DELETE devices
+- migration 2026_10_07_000001 (notifications, device_tokens)
+- commands subscriptions:remind (hourly), notifications:prune (daily)
+- google/auth (FCM service-account OAuth2)
+
+DEV DATA (through the API, no reset): two live-check app orders
+(GW-2026-000021 / 000022, demo customer at Toza Gilam) taken to payment,
+their notifications, and two recorded subscription payments of 199 000
+for the demo factory (the demo term now runs to 2027-01-11).
+
+KNOWN ISSUES:
+- Real FCM delivery is environment-dependent: no Firebase project,
+  service account, google-services.json or device exists here; delivery
+  is verified with a faked FCM transport and the log driver.
+- Notifications exist from Phase 13 on; earlier order history is not
+  back-filled (D8) — the organization Faoliyat feed still shows it, the
+  customer app shows it on each order's timeline.
+- Rows created before the ordered-id change (development data only) may
+  list same-second events in either order.
+
+DEFERRED (approved): real payment gateway, webhooks, invoices, automatic
+renewal, email / SMS / Telegram, OTP, password reset, notification
+preferences, Super Admin notification / integration screens, iOS push,
+map provider choice (D16), promotions, branch limits, advanced CRM, API
+access, storage limits, XLSX / PDF exports, subscription-state filter,
+revenue / MRR, 2FA.
+
+NEXT PHASE:
+PHASE 14 — Security Audit
+```
 
 ## Phase 12 Checkpoint
 

@@ -189,7 +189,7 @@ Full specification: [`docs/api/README.md`](../api/README.md). In short:
 | Area/measurement | Estimated and actual length/width/area stored separately; area computed at fixed precision (proposed: `numeric(10,3)` m², no premature rounding until money conversion) |
 | AuthN | Laravel Sanctum, device/session aware |
 | AuthZ | Laravel Policies + a granular permission table (`orders.view`, `pricing.manage`, etc.), enforced server-side only |
-| Notifications | Laravel Notifications + FCM push + stored history |
+| Notifications | Stored history (`notifications`, type + parameters, server read state) + FCM HTTP v1 push per device, queued after the business transaction commits; recipients resolved server-side; drivers fcm / log / null (Phase 13, `PHASE_13_NOTIFICATIONS_INTEGRATIONS.md`) |
 | Files | S3-compatible object storage (never stored in Postgres); MIME/size/ownership validated server-side |
 | Caching/Queues | Redis for cache, queue driver, and rate limiting |
 | Observability | Structured logs, health/readiness endpoints, Sentry-compatible error reporting hook |

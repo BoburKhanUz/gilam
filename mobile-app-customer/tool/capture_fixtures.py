@@ -16,6 +16,8 @@ import urllib.request
 
 BASE = os.environ.get('LIVE_API_BASE_URL', 'http://localhost:8080/api/v1').rstrip('/')
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'test' / 'fixtures'
+# A made-up FCM token for the device fixture (never a real one).
+DEVICE_TOKEN = 'fixture-capture-device-token-0001'
 
 
 def call(method, path, body=None, token=None):
@@ -71,11 +73,21 @@ def main():
         ('error_validation', 'POST', '/customer/factories/1/orders', {'items': [{'service_id': 1, 'length': 'abc', 'width': '2'}], 'total': 1}, True),
         ('error_not_found', 'GET', '/customer/orders/999999', None, True),
         ('error_rule', 'POST', f'/customer/orders/{first(lambda s, a, p: s == "completed")}/cancel', {'reason': 'Too late now'}, True),
+        # Phase 13: stored notifications (needs recent order events, e.g. an
+        # order taken to "final priced" and a payment) and a push device —
+        # the device goes with this session at logout.
+        ('stored_notifications', 'GET', '/notifications?per_page=10', None, True),
+        ('notifications_unread_count', 'GET', '/notifications/unread-count', None, True),
+        ('device_registered', 'POST', '/devices', {'token': DEVICE_TOKEN, 'platform': 'android', 'locale': 'ru'}, True),
     ]
+    stored = call('GET', '/notifications?per_page=10', token=token)[1]['data']['items']
+    unread = [n for n in stored if n['read_at'] is None]
+    if unread:
+        captures.append(('notification_read', 'POST', f"/notifications/{unread[-1]['id']}/read", None, True))
     for name, method, path, body, auth in captures:
         status, response = call(method, path, body, token if auth else None)
         text = json.dumps(response, ensure_ascii=False, indent=1)
-        if token in text or 'X-Amz-Signature' in text:
+        if token in text or DEVICE_TOKEN in text or 'X-Amz-Signature' in text:
             sys.exit(f'{name}: refusing to store a token or signed URL')
         (OUT / f'{name}.json').write_text(text + '\n')
         print(name, status)

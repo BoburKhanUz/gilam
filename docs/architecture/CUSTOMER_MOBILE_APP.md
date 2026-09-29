@@ -259,9 +259,13 @@ server's response and shows its errors (e.g. the 21st address).
   the tab shows a badge; opening the feed marks all as seen.
 - The feed refreshes on app resume and pull-to-refresh. No background
   polling, no fake push.
-- Phase 13: FCM + stored notifications with server read state replace the
-  data source behind the same repository interface; deep links (§5) are
-  already in place.
+- Phase 13 (as built): the tab lists stored notifications
+  (`GET notifications`) with the server's read state; the badge is the
+  server unread count; a tap marks read and opens the order; FCM push is
+  registered after sign-in (permission asked then), foreground messages
+  refresh the list and badge, taps deep-link to `/orders/{id}`. The
+  device-local last-seen marker is gone. Details:
+  `docs/mobile/PUSH_NOTIFICATIONS.md`.
 
 ## 16. Localization (3.16)
 

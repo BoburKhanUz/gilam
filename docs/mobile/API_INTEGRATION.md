@@ -32,7 +32,7 @@ unknown enum values render generically.
 | FactoryRepository | `GET factories` (G1), `GET factories/nearby`, `GET factories/{id}` | anonymous; `rating` never shown |
 | EstimateRepository | `POST factories/{id}/estimate` | lines only (service id + sizes); 30/min |
 | OrderRepository | `GET customer/orders?state=open\|closed` (G2), `GET customer/orders/{id}`, `POST customer/factories/{id}/orders`, `POST customer/orders/{id}/cancel`, `POST customer/orders/{id}/confirm-final` | detail always live; `customer_actions` (G3) decide the buttons |
-| NotificationRepository | `GET customer/notifications` (G4) | derived feed; unread = newer than the device marker |
+| NotificationApi (core, Phase 13) | `GET notifications`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `POST / DELETE devices` | stored notifications with server read state; push token bound to the session. `GET customer/notifications` (G4) is no longer used by the app (kept on the server) |
 
 ## Phase 8 backend additions (G1–G6)
 

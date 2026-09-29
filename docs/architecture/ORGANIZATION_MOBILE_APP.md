@@ -192,7 +192,7 @@ permissions (403, no mutation).
 
 | Item | Why not now |
 |---|---|
-| Push notifications | No push infrastructure until Phase 13; the in-app activity feed (G5) covers it meanwhile |
+| Push notifications | Delivered in Phase 13: bell + `/notifications` (stored, server read state) and FCM push (`docs/mobile/PUSH_NOTIFICATIONS.md`); the activity feed (G5) stays for past events |
 | Expenses, analytics, promotions, subscription screens | Their backends belong to Phases 10–11 — expenses / analytics delivered in Phase 10, subscription screen, gating and CSV share in Phase 11 (`SUBSCRIPTION_SAAS.md` §13, §17.2); promotions still open |
 | Audit-log viewer | Owner-level technical log; not an operational need of the app yet |
 | Logo upload, map pin for the factory address | The web / Super Admin surfaces are better suited; profile text fields are editable here |

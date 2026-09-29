@@ -1,9 +1,9 @@
 # Phase 13 — Notifications & Integrations
 
-Status: **audit / design — awaiting approval.** Nothing in this document is
-built. Everything under "exists" was verified in the repository at
-`5ab6614`; everything else is a proposal. Decisions that cannot be derived
-from the requirements are listed in §16 and are **not** assumed.
+Status: **implemented (Phase 13).** D1–D19 were approved as documented;
+§24 describes what was built, the one deviation from the text of D15, and
+the verification. §1–§23 are the audit / design as approved (verified in
+the repository at `5ab6614`).
 
 Requirement sources, in order of authority: the official decisions in
 `MASTER_ARCHITECTURE.md` §8 (D1–D7), the master specification (§7 stack,
@@ -495,3 +495,70 @@ later: one end-to-end push to a registered Android device per app.
    name the first provider for a later phase?
 7. Is there any flow that needs email now (D13)?
 8. Production map tile provider (D16) — can be decided independently.
+
+---
+
+## 24. As built (Phase 13 implementation)
+
+### 24.1 Backend
+
+| Area | Implementation |
+|---|---|
+| Schema | `notifications` + `device_tokens` (`DATABASE_DESIGN.md` §14d); one forward migration, 31 in total |
+| Types | `App\Domain\Notifications\NotificationType` — exactly the 19 types of the §18 matrix, each with one `Audience` (customer / factory staff / factory owner) |
+| Recipients | `RecipientResolver` — the order's customer account (active, role customer; walk-ins none); the owner + active, non-deleted employees holding `orders.view` of an **active** factory; the owner for subscription notices. Never from request input |
+| Events | `OrderHistoryRecorded` (from `OrderStatusHistory::record`, the single writer of history), `OrderPaymentRecorded` (`RecordPayment`), `SubscriptionPaymentRecorded` (`SubscriptionLifecycle`) — all `ShouldDispatchAfterCommit`; the queued `PublishNotifications` listener also has `afterCommit = true` (two layers, each tested) |
+| Mapping | `OrderNotifications::typeFor()` — `created` by a customer → `order.new`; `final_priced` → `order.final_priced` (D5); customer confirm / decline / cancel → staff types; factory moves → customer types; `measuring` / `pending` and staff-side confirmations → nothing |
+| Idempotency | `NotificationPublisher` inserts with `insertOrIgnore` on unique (recipient, `source_key`); pushes are queued only for rows actually created |
+| Push | `SendPushNotification` job per device (tries 5, backoff 30 s / 2 min / 10 min / 30 min; `afterCommit`). Drivers (`PUSH_DRIVER`): `fcm` — FCM HTTP v1 via `google/auth` service-account OAuth2 (token cached 50 min) and Laravel's HTTP client; `log` — notification id, type and a 12-character SHA-256 fingerprint of the token only; `null`. 404 / `UNREGISTERED` / invalid `message.token` → the device row is deleted; 429 / 5xx / connection errors → retried; other refusals fail the job (visible in `failed_jobs`) |
+| Texts | `NotificationRenderer` + `lang/{uz,ru}/notifications.php`; the customer's `preferred_locale`, otherwise the device's registered locale, uz default. Push `data` = `notification_id`, `type`, `order_id` |
+| Reminders | `subscriptions:remind` hourly (after `subscriptions:sync`): 7 and 1 days before a trialing / active term ends unless `cancel_at_period_end`; the nearest threshold only (a missed hour never sends a stale "7"); key per term end + threshold, so a renewed term is reminded again; `expired` once for expiries persisted in the last 48 h |
+| Retention | `notifications:prune` daily: notifications > 12 months, devices unused > 60 days |
+| API | `GET notifications`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `POST devices`, `DELETE devices` (customers, owners, employees; admins 403). Existing `customer/notifications` and `organization/activity` unchanged |
+| Devices | bound to the user **and** the Sanctum session (FK cascade) — logout, password change and suspension remove them; a token re-registered by another account moves to it; one device per session (a rotated token replaces the old one); the token value is never returned; `user_id` in the request is refused (422); 20 registrations / min per user |
+| Payments | `PaymentGateway` contract + `ManualPaymentGateway` (`PAYMENT_DRIVER=manual`, the only driver): `supportsOnlinePayments() = false`, `initiate()` throws. Recording payments is unchanged. No provider, webhook, invoice or automatic charging |
+| Storage | presigned URLs are signed for `AWS_PUBLIC_ENDPOINT` when set (see 24.3) |
+
+### 24.2 Mobile
+
+Both apps share `carpet_mobile_core` (`NotificationApi`, `PushMessaging`,
+`FirebasePushMessaging`, `PushRegistrar`). Customer: the Xabarlar tab lists
+stored notifications with server read state and the server unread badge.
+Organization: a bell with the unread badge on Home opens `/notifications`.
+Permission is asked after sign-in; the token is registered with the app
+language, re-registered on rotation and language change, removed before
+sign-out; foreground messages refresh; taps open `/orders/{id}` (or the
+subscription screen). Builds apply the Google services Gradle plugin only
+when `google-services.json` is present — without it push is off and
+everything else works. Details: `docs/mobile/PUSH_NOTIFICATIONS.md`.
+
+### 24.3 Deviation from the text of D15 (reported)
+
+D15 said "presign with a client configured for the public endpoint
+(`AWS_URL` if set)". In Laravel `AWS_URL` already means the base URL of
+**unsigned** `Storage::url()` links (and `infra:check` probes storage
+through it); reusing it would change those semantics. The same fix was
+built with a new variable, `AWS_PUBLIC_ENDPOINT` (filesystems
+`s3.temporary_url_endpoint`) — the alternative C10 listed. Empty = the
+previous behaviour; Docker sets `http://localhost:9000`. Verified live:
+signed URLs point at `localhost:9000`, fetch 200, `infra:check` 5/5.
+
+### 24.4 Verification
+
+- Backend: 41 notification / integration feature tests (matrix, recipients,
+  exclusions, privacy, after-commit, idempotency, drivers, FCM responses,
+  retries, dead tokens, locales, read state, devices, retention, reminders,
+  signed URLs, payment contract); full suite green.
+- Mutation testing: 78 mutants over resolver, mapping, publisher,
+  reminders, renderer, job, FCM sender, log driver, API, devices, events,
+  retention, storage and payments — **78 killed**.
+- Live (Docker, `PUSH_DRIVER=log`): 32/32 checks — a real app order through
+  pricing, confirmation and payment; the right recipients only; staff
+  payloads without customer data; one push per device through the Redis
+  queue worker, no tokens or texts in logs; cross-user reads 404; admin
+  403; subscription payment → owner only; reminders idempotent; logout
+  removes the session's devices; legacy feeds unchanged.
+- Real FCM delivery is **environment-dependent** (Firebase project,
+  service-account secret, `google-services.json`, a device): not available
+  here, so it is verified through the faked FCM transport and the log driver.
+

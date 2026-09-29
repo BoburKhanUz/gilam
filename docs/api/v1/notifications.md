@@ -39,7 +39,8 @@ Push texts are rendered on the server in the customer's profile language
 
 ## GET /api/v1/notifications
 
-Newest first. Query: `unread` (boolean), `per_page` (1–100, default 20),
+Newest first (by `created_at`, then by the time-ordered `id` for events in
+the same second). Query: `unread` (boolean), `per_page` (1–100, default 20),
 `page`. **200** `data.items` (Notification), `data.unread_count`,
 `meta.pagination`.
 

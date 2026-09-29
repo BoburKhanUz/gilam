@@ -7,7 +7,7 @@ owns every business rule).
 |---|---|---|
 | Unit | `test/unit/` | money / phone / measurement / Tashkent time formatting; configuration rules; `ApiException` mapping and friendly messages; DTO parsing of **real API responses**; order draft (what is sent), timeline building; localization completeness, orthography and the "no hard-coded strings" scan |
 | Widget | `test/widget/` | factory card, order card, estimate breakdown (incl. minimum top-up, Russian), timeline, final-price card, status / payment badges |
-| Journey | `test/journey/` | the whole app (router, providers, screens) against a contract-faithful fake backend: sign-in / registration / session expiry / logout / language; **login → factory → estimate → address → order → detail → final price → confirmation**; decline with reason; cancel availability; payment and credit; blocked customer; offline cache; address creation; notifications |
+| Journey | `test/journey/` | the whole app (router, providers, screens) against a contract-faithful fake backend: sign-in / registration / session expiry / logout / language; **login → factory → estimate → address → order → detail → final price → confirmation**; decline with reason; cancel availability; payment and credit; blocked customer; offline cache; address creation; stored notifications (server badge, tap → read + order, mark all read); push (`push_test.dart`: permission after sign-in, registration with the app language, rotation, language change, foreground refresh, tap and launch → order, removal before sign-out, no Firebase / no permission) |
 | Live contract | `test/live/` | the real repositories against a running API (profile, addresses, directory, estimate, order list/detail, place + cancel, feed). Skipped unless configured |
 
 ```bash

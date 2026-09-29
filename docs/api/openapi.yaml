@@ -5488,7 +5488,7 @@ paths:
       tags:
       - Notifications
       summary: My notifications, newest first
-      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Kept 12 months (D9).
+      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Ordered by created_at, then by the time-ordered id (events in the same second). Kept 12 months (D9).
       parameters:
       - name: unread
         in: query

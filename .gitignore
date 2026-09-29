@@ -2,6 +2,12 @@
 .env
 .env.*
 !.env.example
+# Firebase service-account keys and app configs (Phase 13) — secrets / build inputs
+*firebase*adminsdk*.json
+firebase-credentials*.json
+secrets/
+google-services.json
+GoogleService-Info.plist
 
 # OS / editor
 .DS_Store

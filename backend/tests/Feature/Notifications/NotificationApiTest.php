@@ -50,6 +50,20 @@ class NotificationApiTest extends TestCase
         $this->assertSame(3, $this->assertApiSuccess($this->signedInAs($me)->getJson('/api/v1/notifications/unread-count'))['unread_count']);
     }
 
+    public function test_events_in_the_same_second_are_listed_newest_first(): void
+    {
+        $me = $this->customer();
+        Carbon::setTestNow('2026-10-01 09:00:00');
+        $publisher = $this->app->make(NotificationPublisher::class);
+        foreach (['washing', 'drying', 'ready'] as $i => $status) {
+            $publisher->publish(NotificationType::ORDER_WASHING, ['order_id' => 1, 'status' => $status], null, "same-second:{$i}", [$me]);
+        }
+        Carbon::setTestNow();
+
+        $items = $this->assertApiSuccess($this->signedInAs($me)->getJson('/api/v1/notifications'))['items'];
+        $this->assertSame(['ready', 'drying', 'washing'], array_column(array_column($items, 'data'), 'status'));
+    }
+
     public function test_marking_read_is_mine_only_idempotent_and_counted(): void
     {
         $me = $this->customer();

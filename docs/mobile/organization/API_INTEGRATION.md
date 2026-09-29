@@ -38,6 +38,7 @@ mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, ca
 | Expenses | `GET/POST organization/expenses` (JSON or multipart with `receipt`), `GET/PUT/DELETE organization/expenses/{id}`, `POST/DELETE …/{id}/receipt` (Phase 10) |
 | Analytics | `GET organization/analytics/trend`, `/services`, `/customers` (Phase 10) |
 | Activity | `GET organization/activity?actor=customer` (G5) |
+| Notifications (Phase 13) | `GET notifications`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `POST / DELETE devices` (push token; `docs/mobile/PUSH_NOTIFICATIONS.md`) |
 | Catalogue | `organization/services`, `/{id}`, `/activate`, `/deactivate`, `/{id}/prices` |
 | Staff | `organization/employees`, `/{id}`, `/permissions`, access actions, `organization/permissions` |
 | Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard?period=&date=&from=&to=` |

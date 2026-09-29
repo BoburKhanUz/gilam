@@ -84,6 +84,10 @@ keyPassword=…
 Without it, release builds are signed with the debug key and must not be
 published. Application id: `uz.carpetplatform.customer`.
 
+**Push (optional):** place the Firebase `google-services.json` at
+`android/app/google-services.json` (git-ignored) before building; without it
+the app builds with push disabled. See [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md).
+
 ## Structure
 
 ```
@@ -112,10 +116,12 @@ only long-lived state.
 `flutter_riverpod` (state/DI), `go_router` (navigation, deep links, auth
 redirect), `dio` (interceptors, timeouts, upload progress),
 `flutter_secure_storage` (token in Keystore/Keychain), `shared_preferences`
-(read-only cache, language, notification marker), `intl` (dates),
+(read-only cache, language), `intl` (dates),
 `url_launcher` (call a factory), `image_picker` (avatar), `geolocator`
 ("use my location"), `flutter_map` + `latlong2` (OpenStreetMap, D6 — no
-API key). No analytics, crash-reporting, payment or push SDK yet.
+API key). Through `carpet_mobile_core`: `firebase_core` +
+`firebase_messaging` (push, Phase 13 — see [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md)).
+No analytics, crash-reporting or payment SDK.
 
 ## Demo mode
 
