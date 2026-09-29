@@ -46,3 +46,6 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# Playwright sign-in state (contains a session cookie)
+/e2e/.auth/

@@ -104,3 +104,12 @@ export function Skeleton({ lines = 6, label }: { lines?: number; label: string }
     </div>
   );
 }
+
+/** Table container: scrolls horizontally when needed, reachable and scrollable by keyboard. */
+export function TableRegion({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
+  );
+}

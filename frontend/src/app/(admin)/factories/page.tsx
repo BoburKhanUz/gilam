@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { ReadOnlyBadge, StateBadge, StatusBadge } from "@/components/Badges";
 import { FilterBar } from "@/components/FilterBar";
-import { EmptyState, ErrorState, PageHeader, Pagination } from "@/components/Page";
+import { EmptyState, ErrorState, PageHeader, Pagination, TableRegion } from "@/components/Page";
 import { apiGet } from "@/lib/api";
 import { fmt } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n/server";
@@ -77,7 +77,7 @@ export default async function FactoriesPage({ searchParams }: { searchParams: Se
         <EmptyState>{filtered ? t.common.emptyFiltered : t.factories.empty}</EmptyState>
       ) : (
         <>
-          <div className="table-wrap">
+          <TableRegion label={t.factories.tableCaption}>
             <table className="table" data-testid="factories-table">
               <caption className="visually-hidden">{t.factories.tableCaption}</caption>
               <thead>
@@ -127,7 +127,7 @@ export default async function FactoriesPage({ searchParams }: { searchParams: Se
                 })}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
           <Pagination meta={list.pagination} path="/factories" query={{ search, status, plan_id: planId }} t={t} />
         </>
       )}

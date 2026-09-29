@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { ActiveBadge } from "@/components/Badges";
-import { EmptyState, ErrorState, PageHeader } from "@/components/Page";
+import { EmptyState, ErrorState, PageHeader, TableRegion } from "@/components/Page";
 import { PlanActiveAction } from "@/components/PlanActiveAction";
 import { apiGet } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -36,7 +36,7 @@ export default async function PlansPage() {
       ) : result.data.plans.length === 0 ? (
         <EmptyState>{t.plans.empty}</EmptyState>
       ) : (
-        <div className="table-wrap">
+        <TableRegion label={t.plans.tableCaption}>
           <table className="table" data-testid="plans-table">
             <caption className="visually-hidden">{t.plans.tableCaption}</caption>
             <thead>
@@ -95,7 +95,7 @@ export default async function PlansPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableRegion>
       )}
     </div>
   );

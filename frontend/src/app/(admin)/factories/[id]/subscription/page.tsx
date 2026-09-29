@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EmptyState, ErrorState, PageHeader } from "@/components/Page";
+import { EmptyState, ErrorState, PageHeader, TableRegion } from "@/components/Page";
 import { SubscriptionSummary } from "@/components/SubscriptionSummary";
 import { apiGet } from "@/lib/api";
 import { date, dateTime, money } from "@/lib/format";
@@ -81,7 +81,7 @@ export default async function SubscriptionPage({ params }: { params: Params }) {
         {o.payments.length === 0 ? (
           <EmptyState>{t.subscription.paymentsEmpty}</EmptyState>
         ) : (
-          <div className="table-wrap">
+          <TableRegion label={t.subscription.payments}>
             <table className="table" data-testid="subscription-payments">
               <caption className="visually-hidden">{t.subscription.payments}</caption>
               <thead>
@@ -113,7 +113,7 @@ export default async function SubscriptionPage({ params }: { params: Params }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
         )}
       </section>
 
@@ -122,7 +122,7 @@ export default async function SubscriptionPage({ params }: { params: Params }) {
         {o.history.length === 0 ? (
           <EmptyState>{t.states.none}</EmptyState>
         ) : (
-          <div className="table-wrap">
+          <TableRegion label={t.subscription.history}>
             <table className="table" data-testid="subscription-history">
               <caption className="visually-hidden">{t.subscription.history}</caption>
               <thead>
@@ -155,7 +155,7 @@ export default async function SubscriptionPage({ params }: { params: Params }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
         )}
       </section>
     </div>

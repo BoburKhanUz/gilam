@@ -8,6 +8,10 @@ describe("CSRF origin check and redirect targets", () => {
     expect(sameOrigin(new Headers({ origin: "http://evil.example", host: "localhost:3000" }))).toBe(false);
     expect(sameOrigin(new Headers({ host: "localhost:3000" }))).toBe(false);
     expect(sameOrigin(new Headers({ origin: "null", host: "localhost:3000" }))).toBe(false);
+    // no-referrer policy: a same-origin form POST carries Origin: null + Sec-Fetch-Site.
+    expect(sameOrigin(new Headers({ origin: "null", host: "localhost:3000", "sec-fetch-site": "same-origin" }))).toBe(true);
+    expect(sameOrigin(new Headers({ origin: "null", host: "localhost:3000", "sec-fetch-site": "cross-site" }))).toBe(false);
+    expect(sameOrigin(new Headers({ origin: "http://evil.example", host: "localhost:3000", "sec-fetch-site": "same-origin" }))).toBe(false);
   });
 
   it("never redirects off-site", () => {

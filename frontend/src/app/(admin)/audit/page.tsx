@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EyeOff, X } from "lucide-react";
 import { FilterBar } from "@/components/FilterBar";
-import { EmptyState, ErrorState, PageHeader, Pagination } from "@/components/Page";
+import { EmptyState, ErrorState, PageHeader, Pagination, TableRegion } from "@/components/Page";
 import { PeriodFields } from "@/components/PeriodFilter";
 import { apiGet } from "@/lib/api";
 import { dateTime } from "@/lib/format";
@@ -110,7 +110,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
         <EmptyState>{filtered ? t.common.emptyFiltered : t.audit.empty}</EmptyState>
       ) : (
         <>
-          <div className="table-wrap">
+          <TableRegion label={t.audit.tableCaption}>
             <table className="table" data-testid="audit-table">
               <caption className="visually-hidden">{t.audit.tableCaption}</caption>
               <thead>
@@ -166,7 +166,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
                 })}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
           <Pagination meta={list.pagination} path="/audit" query={query} t={t} />
         </>
       )}

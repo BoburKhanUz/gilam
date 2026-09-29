@@ -2,7 +2,7 @@
   "name": "carpet-platform-super-admin",
   "version": "0.1.0",
   "private": true,
-  "description": "Carpet Platform — Super Admin web application (Phase 12)",
+  "description": "Carpet Platform \u2014 Super Admin web application (Phase 12)",
   "engines": {
     "node": ">=22"
   },
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "NODE_PATH=${PLAYWRIGHT_NODE_PATH:-/opt/node22/lib/node_modules} playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "lucide-react": "1.48.0",
