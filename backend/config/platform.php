@@ -15,6 +15,12 @@ return [
         'number_prefix' => env('ORDER_NUMBER_PREFIX', 'GW'),
     ],
 
+    'payments' => [
+        // Payment provider driver (decision D3, Phase 13 D10). Only `manual`
+        // exists: money is recorded after it arrived; no gateway, no webhooks.
+        'driver' => env('PAYMENT_DRIVER', 'manual'),
+    ],
+
     'subscriptions' => [
         // Days a factory keeps full access after a trial or paid term ends
         // unpaid (state past_due) before it becomes read-only (expired).

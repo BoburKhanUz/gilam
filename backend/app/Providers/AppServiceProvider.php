@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Payments\Gateway\ManualPaymentGateway;
+use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Models\CustomerAddress;
@@ -32,6 +34,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -42,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
 
         // One instance per request / queued job (reset between them).
         $this->app->scoped(TenantContext::class);
+
+        // Payment provider (D3 / Phase 13 D10): only the manual driver exists.
+        $this->app->bind(PaymentGateway::class, fn () => match (config('platform.payments.driver')) {
+            'manual' => new ManualPaymentGateway,
+            default => throw new InvalidArgumentException('Unknown PAYMENT_DRIVER "'.config('platform.payments.driver').'" (only "manual" exists).'),
+        });
     }
 
     public function boot(): void
