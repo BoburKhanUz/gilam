@@ -1,0 +1,108 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "factory": {
+   "id": 1,
+   "legal_name": "Toza Gilam LLC",
+   "display_name": "Toza Gilam",
+   "phone": "+998712000001",
+   "secondary_phone": null,
+   "email": "info@toza-gilam.demo",
+   "description": "Demo carpet-washing factory.",
+   "address_line": "Tashkent, Chilonzor 7",
+   "city": null,
+   "district": null,
+   "latitude": 41.285,
+   "longitude": 69.203,
+   "logo_url": null,
+   "status": "active",
+   "settings": {
+    "accepts_orders": true,
+    "accepts_pickup": true,
+    "accepts_delivery": true,
+    "minimum_order_amount": 50000
+   },
+   "working_hours": [
+    {
+     "day_of_week": 1,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 2,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 3,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 4,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 5,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 6,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": false
+    },
+    {
+     "day_of_week": 7,
+     "opens_at": "09:00",
+     "closes_at": "19:00",
+     "is_closed": true
+    }
+   ],
+   "created_at": "2026-09-27T06:31:08+00:00",
+   "updated_at": "2026-09-27T06:31:08+00:00",
+   "owner": {
+    "id": 3,
+    "first_name": null,
+    "last_name": null,
+    "name": "Demo Owner",
+    "phone": "+998900000001",
+    "email": "owner@demo.local",
+    "role": "factory_owner",
+    "status": "active",
+    "last_login_at": "2026-09-29T10:42:52+00:00",
+    "created_at": "2026-09-27T06:31:08+00:00"
+   },
+   "employees_count": 3,
+   "subscription": {
+    "state": "active",
+    "read_only": false,
+    "plan": {
+     "id": 2,
+     "code": "BUSINESS",
+     "name": "Business"
+    },
+    "features": {
+     "analytics": true,
+     "exports": true,
+     "advanced_reports": true
+    },
+    "limits": {
+     "max_employees": 10
+    },
+    "trial_ends_at": "2026-10-11T06:31:09+00:00",
+    "current_period_ends_at": "2026-11-11T06:31:09+00:00",
+    "grace_ends_at": null,
+    "cancel_at_period_end": false
+   }
+  }
+ }
+}

@@ -1,0 +1,86 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "plans": [
+   {
+    "id": 1,
+    "code": "STARTER",
+    "name": "Starter",
+    "description": null,
+    "price": 99000,
+    "billing_interval": "month",
+    "trial_days": 14,
+    "features": {
+     "analytics": false,
+     "exports": false,
+     "advanced_reports": false,
+     "max_employees": 2
+    },
+    "is_active": true,
+    "sort_order": 0,
+    "subscriptions_count": 1,
+    "created_at": "2026-09-27T06:31:08+00:00",
+    "updated_at": "2026-09-29T00:29:49+00:00"
+   },
+   {
+    "id": 2,
+    "code": "BUSINESS",
+    "name": "Business",
+    "description": null,
+    "price": 199000,
+    "billing_interval": "month",
+    "trial_days": 14,
+    "features": {
+     "analytics": true,
+     "exports": true,
+     "advanced_reports": true,
+     "max_employees": 10
+    },
+    "is_active": true,
+    "sort_order": 1,
+    "subscriptions_count": 1,
+    "created_at": "2026-09-27T06:31:08+00:00",
+    "updated_at": "2026-09-29T00:29:49+00:00"
+   },
+   {
+    "id": 3,
+    "code": "PRO",
+    "name": "Pro",
+    "description": null,
+    "price": 399000,
+    "billing_interval": "month",
+    "trial_days": 14,
+    "features": {
+     "analytics": true,
+     "exports": true,
+     "advanced_reports": true,
+     "max_employees": 50
+    },
+    "is_active": true,
+    "sort_order": 2,
+    "subscriptions_count": 0,
+    "created_at": "2026-09-27T06:31:08+00:00",
+    "updated_at": "2026-09-29T00:29:49+00:00"
+   }
+  ],
+  "features_catalogue": [
+   {
+    "key": "analytics",
+    "type": "flag"
+   },
+   {
+    "key": "exports",
+    "type": "flag"
+   },
+   {
+    "key": "advanced_reports",
+    "type": "flag"
+   },
+   {
+    "key": "max_employees",
+    "type": "limit"
+   }
+  ]
+ }
+}

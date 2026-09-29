@@ -1,0 +1,128 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "items": [
+   {
+    "id": 3,
+    "legal_name": "Phase5 Smoke LLC",
+    "display_name": "Phase 5 Smoke Wash",
+    "phone": "+998715550055",
+    "secondary_phone": null,
+    "email": null,
+    "description": null,
+    "address_line": null,
+    "city": null,
+    "district": null,
+    "latitude": 41.3,
+    "longitude": 69.25,
+    "logo_url": null,
+    "status": "active",
+    "settings": {
+     "accepts_orders": true,
+     "accepts_pickup": false,
+     "accepts_delivery": true,
+     "minimum_order_amount": 100000
+    },
+    "created_at": "2026-09-27T09:02:29+00:00",
+    "updated_at": "2026-09-27T10:22:46+00:00",
+    "owner": {
+     "id": 10,
+     "first_name": "P5",
+     "last_name": "Owner",
+     "name": "P5 Owner",
+     "phone": "+998907770001",
+     "email": null,
+     "role": "factory_owner",
+     "status": "active",
+     "last_login_at": "2026-09-29T00:59:52+00:00",
+     "created_at": "2026-09-27T09:02:29+00:00"
+    },
+    "employees_count": 2,
+    "subscription": {
+     "state": "trialing",
+     "read_only": false,
+     "plan": {
+      "id": 1,
+      "code": "STARTER",
+      "name": "Starter"
+     },
+     "features": {
+      "analytics": false,
+      "exports": false,
+      "advanced_reports": false
+     },
+     "limits": {
+      "max_employees": 2
+     },
+     "trial_ends_at": "2026-10-13T00:29:35+00:00",
+     "current_period_ends_at": "2026-10-13T00:29:35+00:00",
+     "grace_ends_at": null,
+     "cancel_at_period_end": false
+    }
+   },
+   {
+    "id": 2,
+    "legal_name": "Smoke Wash LLC",
+    "display_name": "Phase 4 Smoke Wash",
+    "phone": "+998715550044",
+    "secondary_phone": null,
+    "email": null,
+    "description": null,
+    "address_line": null,
+    "city": "Tashkent",
+    "district": null,
+    "latitude": 41.32,
+    "longitude": 69.28,
+    "logo_url": null,
+    "status": "active",
+    "settings": {
+     "accepts_orders": true,
+     "accepts_pickup": false,
+     "accepts_delivery": false,
+     "minimum_order_amount": 0
+    },
+    "created_at": "2026-09-27T08:35:49+00:00",
+    "updated_at": "2026-09-27T08:35:50+00:00",
+    "owner": {
+     "id": 8,
+     "first_name": "Smoke",
+     "last_name": "Owner",
+     "name": "Smoke Owner",
+     "phone": "+998905550044",
+     "email": null,
+     "role": "factory_owner",
+     "status": "active",
+     "last_login_at": "2026-09-29T01:01:19+00:00",
+     "created_at": "2026-09-27T08:35:49+00:00"
+    },
+    "employees_count": 1,
+    "subscription": {
+     "state": "none",
+     "read_only": true,
+     "plan": null,
+     "features": {
+      "analytics": false,
+      "exports": false,
+      "advanced_reports": false
+     },
+     "limits": {
+      "max_employees": null
+     },
+     "trial_ends_at": null,
+     "current_period_ends_at": null,
+     "grace_ends_at": null,
+     "cancel_at_period_end": false
+    }
+   }
+  ]
+ },
+ "meta": {
+  "pagination": {
+   "current_page": 1,
+   "per_page": 2,
+   "total": 3,
+   "last_page": 2
+  }
+ }
+}

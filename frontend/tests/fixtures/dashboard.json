@@ -1,0 +1,70 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "dashboard": {
+   "period": {
+    "type": "month",
+    "from": "2026-09-01",
+    "to": "2026-09-30",
+    "timezone": "Asia/Tashkent",
+    "previous": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "next": null
+   },
+   "factories": {
+    "total": 3,
+    "active": 3,
+    "suspended": 0
+   },
+   "subscriptions": {
+    "trialing": 1,
+    "active": 1,
+    "past_due": 0,
+    "expired": 0,
+    "cancelled": 0,
+    "none": 1
+   },
+   "plans": [
+    {
+     "plan": {
+      "id": 1,
+      "code": "STARTER",
+      "name": "Starter",
+      "is_active": true
+     },
+     "factories": 1
+    },
+    {
+     "plan": {
+      "id": 2,
+      "code": "BUSINESS",
+      "name": "Business",
+      "is_active": true
+     },
+     "factories": 1
+    }
+   ],
+   "employees": {
+    "total": 6,
+    "factories_at_limit": 1
+   },
+   "payments_received": {
+    "amount": 199000,
+    "count": 1
+   },
+   "new_subscriptions": 2,
+   "cancellations": 0,
+   "expirations": 0,
+   "payments_by_month": [
+    {
+     "month": "2026-09",
+     "amount": 199000,
+     "count": 1
+    }
+   ]
+  }
+ }
+}

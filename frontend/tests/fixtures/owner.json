@@ -1,0 +1,23 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "owner": {
+   "id": 3,
+   "first_name": null,
+   "last_name": null,
+   "name": "Demo Owner",
+   "phone": "+998900000001",
+   "email": "owner@demo.local",
+   "role": "factory_owner",
+   "status": "active",
+   "last_login_at": "2026-09-29T10:42:52+00:00",
+   "created_at": "2026-09-27T06:31:08+00:00"
+  },
+  "factory": {
+   "id": 1,
+   "display_name": "Toza Gilam",
+   "status": "active"
+  }
+ }
+}

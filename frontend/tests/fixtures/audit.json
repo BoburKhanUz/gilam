@@ -1,0 +1,343 @@
+{
+ "success": true,
+ "message": "OK",
+ "data": {
+  "items": [
+   {
+    "id": 233,
+    "action": "order.status_changed",
+    "scope": "factory",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "actor": {
+     "id": 3,
+     "name": null,
+     "role": "factory_owner"
+    },
+    "subject_type": "order",
+    "subject_id": 20,
+    "metadata": null,
+    "details_withheld": true,
+    "request_id": "fb1c5988-cbf7-4e5e-9b52-e8321f8db2ef",
+    "created_at": "2026-09-29T00:38:09+00:00"
+   },
+   {
+    "id": 232,
+    "action": "payment.recorded",
+    "scope": "factory",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "actor": {
+     "id": 3,
+     "name": null,
+     "role": "factory_owner"
+    },
+    "subject_type": "payment",
+    "subject_id": 50021,
+    "metadata": null,
+    "details_withheld": true,
+    "request_id": "d8d275b8-d51b-4fef-b761-637345a7103e",
+    "created_at": "2026-09-29T00:38:09+00:00"
+   },
+   {
+    "id": 231,
+    "action": "order.status_changed",
+    "scope": "factory",
+    "factory": {
+     "id": 1,
+     "display_name": "Toza Gilam"
+    },
+    "actor": {
+     "id": 3,
+     "name": null,
+     "role": "factory_owner"
+    },
+    "subject_type": "order",
+    "subject_id": 20,
+    "metadata": null,
+    "details_withheld": true,
+    "request_id": "8b371e13-ada8-400e-85b0-f1d643bda8c4",
+    "created_at": "2026-09-29T00:38:09+00:00"
+   }
+  ],
+  "actions": [
+   {
+    "action": "factory.created",
+    "scope": "platform"
+   },
+   {
+    "action": "factory.profile_updated",
+    "scope": "platform"
+   },
+   {
+    "action": "factory.settings_updated",
+    "scope": "platform"
+   },
+   {
+    "action": "factory.working_hours_updated",
+    "scope": "platform"
+   },
+   {
+    "action": "factory.logo_updated",
+    "scope": "platform"
+   },
+   {
+    "action": "factory.suspended",
+    "scope": "platform"
+   },
+   {
+    "action": "factory.activated",
+    "scope": "platform"
+   },
+   {
+    "action": "owner.created",
+    "scope": "platform"
+   },
+   {
+    "action": "owner.updated",
+    "scope": "platform"
+   },
+   {
+    "action": "owner.suspended",
+    "scope": "platform"
+   },
+   {
+    "action": "owner.activated",
+    "scope": "platform"
+   },
+   {
+    "action": "owner.password_reset",
+    "scope": "platform"
+   },
+   {
+    "action": "employee.created",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.updated",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.activated",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.deactivated",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.suspended",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.deleted",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.password_reset",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.access_revoked",
+    "scope": "factory"
+   },
+   {
+    "action": "employee.permissions_changed",
+    "scope": "factory"
+   },
+   {
+    "action": "service.created",
+    "scope": "factory"
+   },
+   {
+    "action": "service.updated",
+    "scope": "factory"
+   },
+   {
+    "action": "service.activated",
+    "scope": "factory"
+   },
+   {
+    "action": "service.deactivated",
+    "scope": "factory"
+   },
+   {
+    "action": "services.reordered",
+    "scope": "factory"
+   },
+   {
+    "action": "service.price_changed",
+    "scope": "factory"
+   },
+   {
+    "action": "order.created",
+    "scope": "factory"
+   },
+   {
+    "action": "order.updated",
+    "scope": "factory"
+   },
+   {
+    "action": "order.item_added",
+    "scope": "factory"
+   },
+   {
+    "action": "order.item_updated",
+    "scope": "factory"
+   },
+   {
+    "action": "order.item_removed",
+    "scope": "factory"
+   },
+   {
+    "action": "order.measurement_recorded",
+    "scope": "factory"
+   },
+   {
+    "action": "order.discount_changed",
+    "scope": "factory"
+   },
+   {
+    "action": "order.final_priced",
+    "scope": "factory"
+   },
+   {
+    "action": "order.final_confirmed",
+    "scope": "factory"
+   },
+   {
+    "action": "order.status_changed",
+    "scope": "factory"
+   },
+   {
+    "action": "payment.recorded",
+    "scope": "factory"
+   },
+   {
+    "action": "payment.refunded",
+    "scope": "factory"
+   },
+   {
+    "action": "expense.created",
+    "scope": "factory"
+   },
+   {
+    "action": "expense.updated",
+    "scope": "factory"
+   },
+   {
+    "action": "expense.deleted",
+    "scope": "factory"
+   },
+   {
+    "action": "expense.receipt_updated",
+    "scope": "factory"
+   },
+   {
+    "action": "expense.receipt_removed",
+    "scope": "factory"
+   },
+   {
+    "action": "subscription.assigned",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription.plan_changed",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription.renewed",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription.cancelled",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription.status_changed",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription_payment.recorded",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription_plan.created",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription_plan.updated",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription_plan.activated",
+    "scope": "platform"
+   },
+   {
+    "action": "subscription_plan.deactivated",
+    "scope": "platform"
+   },
+   {
+    "action": "customer.created",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.updated",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.blocked",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.unblocked",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.account_linked",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.profile_updated",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.avatar_updated",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.avatar_removed",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.address_created",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.address_updated",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.address_deleted",
+    "scope": "factory"
+   },
+   {
+    "action": "customer.default_address_changed",
+    "scope": "factory"
+   }
+  ],
+  "period": null
+ },
+ "meta": {
+  "pagination": {
+   "current_page": 1,
+   "per_page": 3,
+   "total": 233,
+   "last_page": 78
+  }
+ }
+}
