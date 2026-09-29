@@ -9,6 +9,13 @@ factory → 403 everywhere. Money: whole UZS integers. Lists are paginated
 (`data.items`, `meta.pagination`; `per_page` 1–100, default 20).
 Every change is audited (`GET organization/audit-logs`).
 
+Subscription (Phase 11, [subscriptions.md](subscriptions.md)): while the
+factory's subscription is read-only (expired, cancelled or none) every
+non-GET request answers **403** `code: subscription_read_only` (after the
+permission check); plan features gate analytics, exports and long report
+periods (403 `feature_not_in_plan`); the plan's `max_employees` limits
+employee creation (422 `plan_limit_reached`).
+
 Common 422 rule: fields the server controls (`factory_id`, `owner_id`,
 `user_id`, `role`, `status` where it has its own endpoint, `created_by`, …)
 are **prohibited** — sending them fails validation rather than being
@@ -84,7 +91,10 @@ owner-only permissions are not listed.
 ## POST /api/v1/organization/employees
 
 Owner only. Creates the login account (role `employee`, fixed server-side)
-and the employment in **the owner's factory**.
+and the employment in **the owner's factory**. Phase 11 (D4): refused with
+422 `plan_limit_reached` (`limit`, `allowed`, `used`) when the factory
+already has the plan's `max_employees` non-deleted employees (any status;
+the owner does not count); concurrent creations are serialized.
 
 | Field | Rules |
 |---|---|
@@ -288,7 +298,9 @@ customer's orders, newest first.
 
 ## GET /api/v1/organization/dashboard
 
-`reports.view`. The report period (Phase 10, shared by the dashboard,
+`reports.view`. Phase 11 (D5): quarter, year and custom periods longer than
+31 days need the plan feature `advanced_reports` (403
+`feature_not_in_plan`). The report period (Phase 10, shared by the dashboard,
 expenses list, payments journal and analytics — FINANCE_ANALYTICS.md §6.3):
 
 | Query | Meaning |
@@ -420,8 +432,9 @@ removed). Audited as `expense.receipt_updated` (never with the URL).
 ## Analytics (Phase 10)
 
 `analytics.view`. Every endpoint takes the report period (default today)
-and echoes it. Definitions: FINANCE_ANALYTICS.md §9. No export — that is
-Phase 11 (plan feature gating).
+and echoes it. Definitions: FINANCE_ANALYTICS.md §9. Phase 11: the plan
+must include `analytics` (403 `feature_not_in_plan`); CSV exports are in
+[subscriptions.md](subscriptions.md).
 
 ## GET /api/v1/organization/analytics/trend
 

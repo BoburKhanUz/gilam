@@ -42,6 +42,13 @@ and their effective permissions.
 
 - `factory` (Phase 9): the caller's own factory, for every member — also
   employees without `factory.view` (the Organization app's header).
+- `subscription` (Phase 11): what the app adapts to — `state`
+  (`trialing` | `active` | `past_due` | `expired` | `cancelled` | `none`),
+  `read_only`, `plan` (`id`, `code`, `name`), `features`
+  (`analytics`, `exports`, `advanced_reports`), `limits` (`max_employees`,
+  null = unlimited), `trial_ends_at`, `current_period_ends_at`,
+  `grace_ends_at` (only while `past_due`), `cancel_at_period_end`. No
+  prices. See [subscriptions.md](subscriptions.md).
 
 - Owners: `is_owner: true` and every permission, for their own factory.
   Employees: exactly the permissions their owner granted — none by default.

@@ -189,6 +189,8 @@ paths:
       description: |
         FACTORY_OWNER / EMPLOYEE only. The factory is resolved server-side from
         the user's membership; any factory id sent by the client is ignored.
+        `subscription` (Phase 11) is what the app adapts to: state, read-only,
+        plan features and limits — no prices.
         Permissions are UI hints — every endpoint enforces them itself.
         Owners get every permission for their own factory; employees get
         exactly the permissions their owner granted (none by default).
@@ -426,7 +428,7 @@ paths:
       tags:
       - Admin
       summary: Create a factory together with its owner account
-      description: 'SUPER_ADMIN only — the only way a FACTORY_OWNER account comes into existence. One transaction: if anything fails nothing is created. `owner_id`, `status` and owner `role`/`status` are prohibited (422). Audited (`factory.created`, `owner.created`).'
+      description: 'SUPER_ADMIN only — the only way a FACTORY_OWNER account comes into existence. One transaction: if anything fails nothing is created. `owner_id`, `status` and owner `role`/`status` are prohibited (422). Audited (`factory.created`, `owner.created`, `subscription.assigned`). Phase 11: `subscription_plan_id` is required (D1).'
       requestBody:
         required: true
         content:
@@ -2190,7 +2192,7 @@ paths:
       tags:
       - Organization
       summary: Operational and financial figures for a period
-      description: 'Permission: `reports.view`. Every metric has one exact definition: docs/architecture/FACTORY_MANAGEMENT.md §6 and FINANCE_ANALYTICS.md §9. Period: `period` / `date` / `from` / `to` (Phase 10), default today; plain from/to still works. Receivables and credits are point in time. Phase 10 added `period.type/previous/next`, `by_method`, `expenses_by_category` and `credits`; existing fields are unchanged.'
+      description: 'Permission: `reports.view`. Phase 11 (D5): quarter, year and custom periods longer than 31 days need the plan feature `advanced_reports` (403 `feature_not_in_plan`). Every metric has one exact definition: docs/architecture/FACTORY_MANAGEMENT.md §6 and FINANCE_ANALYTICS.md §9. Period: `period` / `date` / `from` / `to` (Phase 10), default today; plain from/to still works. Receivables and credits are point in time. Phase 10 added `period.type/previous/next`, `by_method`, `expenses_by_category` and `credits`; existing fields are unchanged.'
       parameters:
       - $ref: '#/components/parameters/ReportPeriodType'
       - $ref: '#/components/parameters/ReportDate'
@@ -2561,6 +2563,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
   /organization/analytics/trend:
     get:
+      x-plan-feature: analytics
       operationId: getAnalyticsTrend
       tags:
       - Organization
@@ -2608,6 +2611,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
   /organization/analytics/services:
     get:
+      x-plan-feature: analytics
       operationId: getAnalyticsServices
       tags:
       - Organization
@@ -2645,6 +2649,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
   /organization/analytics/customers:
     get:
+      x-plan-feature: analytics
       operationId: getAnalyticsCustomers
       tags:
       - Organization
@@ -4650,6 +4655,542 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /admin/subscription-plans:
+    get:
+      operationId: adminListSubscriptionPlans
+      tags:
+      - Admin
+      summary: List subscription plans
+      description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Plan codes are labels only: the application checks features, never codes.'
+      responses:
+        '200':
+          description: Every plan, active and inactive, by sort_order
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - plans
+                      properties:
+                        plans:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: adminCreateSubscriptionPlan
+      tags:
+      - Admin
+      summary: Create a subscription plan
+      description: SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Features are validated against the catalogue (unknown keys → 422); every catalogue key is stored. Audited `subscription_plan.created`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionPlanInput'
+            example:
+              code: GROWTH
+              name: Growth
+              price: 249000
+              billing_interval: month
+              trial_days: 14
+              features:
+                analytics: true
+                exports: true
+                advanced_reports: false
+                max_employees: 5
+      responses:
+        '201':
+          description: Plan created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - plan
+                      properties:
+                        plan:
+                          $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/subscription-plans/{plan}:
+    get:
+      operationId: adminGetSubscriptionPlan
+      tags:
+      - Admin
+      summary: Show a subscription plan
+      description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). '
+      parameters:
+      - name: plan
+        in: path
+        required: true
+        description: Subscription plan id
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - plan
+                      properties:
+                        plan:
+                          $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: adminUpdateSubscriptionPlan
+      tags:
+      - Admin
+      summary: Update a subscription plan
+      description: SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Existing subscriptions keep their price snapshot; a feature change applies to every factory on the plan from the next request. Audited `subscription_plan.updated` (only when something changed). Plans are never deleted.
+      parameters:
+      - name: plan
+        in: path
+        required: true
+        description: Subscription plan id
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionPlanInput'
+      responses:
+        '200':
+          description: Plan updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - plan
+                      properties:
+                        plan:
+                          $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/subscription-plans/{plan}/activate:
+    post:
+      operationId: adminActivateSubscriptionPlan
+      tags:
+      - Admin
+      summary: Offer a plan again
+      description: SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Idempotent. Audited `subscription_plan.activated`.
+      parameters:
+      - name: plan
+        in: path
+        required: true
+        description: Subscription plan id
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Plan active
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - plan
+                      properties:
+                        plan:
+                          $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/subscription-plans/{plan}/deactivate:
+    post:
+      operationId: adminDeactivateSubscriptionPlan
+      tags:
+      - Admin
+      summary: Stop offering a plan
+      description: SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Idempotent. New assignments are refused (422 `subscription_plan_inactive`); factories already on it keep it. Audited `subscription_plan.deactivated`.
+      parameters:
+      - name: plan
+        in: path
+        required: true
+        description: Subscription plan id
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Plan inactive
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - plan
+                      properties:
+                        plan:
+                          $ref: '#/components/schemas/SubscriptionPlan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/factories/{factory}/subscription:
+    get:
+      operationId: adminGetFactorySubscription
+      tags:
+      - Admin
+      summary: A factory's subscription, history and payments
+      description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). '
+      parameters:
+      - $ref: '#/components/parameters/FactoryPath'
+      responses:
+        '200':
+          description: Subscription overview
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      allOf:
+                      - $ref: '#/components/schemas/SubscriptionOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: adminAssignFactorySubscription
+      tags:
+      - Admin
+      summary: Assign or change the factory's plan
+      description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). With a running term the plan changes and the dates stay (price snapshot updated, no proration; audited `subscription.plan_changed`). Without one: a plan with a trial starts it; a plan without a trial needs `payment` (422 `subscription_payment_required`), an inactive plan is refused (422 `subscription_plan_inactive`). Audited `subscription.assigned`. The factory row is locked: concurrent changes are serialized.'
+      parameters:
+      - $ref: '#/components/parameters/FactoryPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignSubscriptionRequest'
+      responses:
+        '200':
+          description: Subscription overview after the change
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      allOf:
+                      - $ref: '#/components/schemas/SubscriptionOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factories/{factory}/subscription/payments:
+    post:
+      operationId: adminRecordSubscriptionPayment
+      tags:
+      - Admin
+      summary: Record a manual subscription payment (renewal)
+      description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). No money is collected here (manual payments; no gateway). The paid term (one billing interval) starts at the end of a running trial or paid term, otherwise now (late payment / after expiry: a new term on the latest plan). Clears cancel-at-period-end. 422 `no_subscription` when the factory never had a plan. Audited `subscription_payment.recorded` and `subscription.renewed`.'
+      parameters:
+      - $ref: '#/components/parameters/FactoryPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionPaymentInput'
+      responses:
+        '201':
+          description: Payment recorded; the overview after it
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      allOf:
+                      - $ref: '#/components/schemas/SubscriptionOverview'
+                      - type: object
+                        required:
+                        - payment
+                        properties:
+                          payment:
+                            $ref: '#/components/schemas/SubscriptionPayment'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/factories/{factory}/subscription/cancel:
+    post:
+      operationId: adminCancelFactorySubscription
+      tags:
+      - Admin
+      summary: Cancel the factory's subscription
+      description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Default: at the end of the current term (no grace period after it). `immediately: true`: read-only now. Data is never deleted. 422 `no_live_subscription` without a running term. Audited `subscription.cancelled`.'
+      parameters:
+      - $ref: '#/components/parameters/FactoryPath'
+      responses:
+        '200':
+          description: Subscription overview after cancelling
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      allOf:
+                      - $ref: '#/components/schemas/SubscriptionOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                immediately:
+                  type: boolean
+                  default: false
+  /organization/subscription:
+    get:
+      operationId: getOrganizationSubscription
+      tags:
+      - Organization
+      summary: The factory's own subscription
+      description: 'Permission: `subscription.view` (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10). Renewal is arranged with the platform — there is no in-app payment. `subscription.manage` stays in the catalogue unused (D8).'
+      responses:
+        '200':
+          description: Plan, state, dates, features, limits with usage and this factory's payments (no `history`, no internal payment fields)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      allOf:
+                      - $ref: '#/components/schemas/SubscriptionOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /organization/exports/payments:
+    get:
+      operationId: exportPayments
+      tags:
+      - Organization
+      summary: Payments journal as CSV
+      description: 'Permission: `payments.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). Exactly the rows of GET organization/payments for the same filter (same order; newest first); `paid_at` in Asia/Tashkent. Σ completed payments − refunds = the journal''s `totals.net`. Text cells starting with = + - @ tab or CR are prefixed with an apostrophe (spreadsheet formula injection). Rate limit: 10 per minute per user.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      - name: method
+        in: query
+        required: false
+        description: Payment method
+        schema:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+      - name: type
+        in: query
+        required: false
+        description: Row type
+        schema:
+          type: string
+          enum:
+          - payment
+          - refund
+      responses:
+        '200':
+          description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `id`, `paid_at`, `order_number`, `customer`, `type`, `method`, `status`, `amount`, `reference`.'
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; filename="<kind>_<from>_<to>.csv" (or <kind>_all.csv without a period)
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-plan-feature: exports
+  /organization/exports/expenses:
+    get:
+      operationId: exportExpenses
+      tags:
+      - Organization
+      summary: Expenses as CSV
+      description: 'Permission: `expenses.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). Exactly the rows of GET organization/expenses for the same filter (deleted expenses excluded). Σ amount = the list''s `totals.amount`. Text cells starting with = + - @ tab or CR are prefixed with an apostrophe (spreadsheet formula injection). Rate limit: 10 per minute per user.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      - name: category
+        in: query
+        required: false
+        description: Expense category
+        schema:
+          type: string
+          enum:
+          - electricity
+          - water
+          - gas
+          - rent
+          - salary
+          - detergent
+          - transport
+          - equipment_repair
+          - advertising
+          - other
+      responses:
+        '200':
+          description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `id`, `spent_on`, `category`, `amount`, `description`, `created_by`, `created_at`.'
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; filename="<kind>_<from>_<to>.csv" (or <kind>_all.csv without a period)
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-plan-feature: exports
+  /organization/exports/report:
+    get:
+      operationId: exportReport
+      tags:
+      - Organization
+      summary: Dashboard summary as CSV
+      description: 'Permission: `reports.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). The dashboard of the period (GET organization/dashboard, same period rules and default today; D5 applies) as metric / value rows: period.*, orders.*, the money figures, receivables.*, credits.*, by_method.<method>.*, expenses_by_category.<category>.*, pipeline_now.*. An empty average is an empty cell. Text cells starting with = + - @ tab or CR are prefixed with an apostrophe (spreadsheet formula injection). Rate limit: 10 per minute per user.'
+      parameters:
+      - $ref: '#/components/parameters/ReportPeriodType'
+      - $ref: '#/components/parameters/ReportDate'
+      - $ref: '#/components/parameters/ReportFrom'
+      - $ref: '#/components/parameters/ReportTo'
+      responses:
+        '200':
+          description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `metric`, `value`.'
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; filename="<kind>_<from>_<to>.csv" (or <kind>_all.csv without a period)
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-plan-feature: exports
 components:
   securitySchemes:
     bearerAuth:
@@ -4780,11 +5321,14 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { success: false, message: Unauthenticated., errors: {} }
     Forbidden:
-      description: Authenticated but not allowed (wrong role, missing permission, suspended account, no factory membership)
+      description: 'Authenticated but not allowed (wrong role, missing permission, suspended account, no factory membership). Organization routes also answer 403 with `code: subscription_read_only` for any write while the subscription is read-only, and `code: feature_not_in_plan` (+ `feature`) when the plan lacks a feature — always after the permission check (Phase 11).'
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { success: false, message: This action is unauthorized., errors: {} }
+          examples:
+            permission: { value: { success: false, message: This action is unauthorized., errors: {} } }
+            readOnly: { value: { success: false, message: 'The subscription has ended: the factory is read-only until it is renewed.', errors: {}, code: subscription_read_only } }
+            feature: { value: { success: false, message: This feature is not included in the factory's plan., errors: {}, code: feature_not_in_plan, feature: exports } }
     ValidationError:
       description: Invalid input; errors keyed by field
       content:
@@ -4831,8 +5375,18 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders]
-          description: Present only on business-rule refusals a client must explain specifically (Phase 8).
+          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription]
+          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API.'
+        feature:
+          type: string
+          enum: [analytics, exports, advanced_reports]
+          description: With `feature_not_in_plan` — the missing plan feature
+        limit:
+          type: string
+          enum: [max_employees]
+          description: With `plan_limit_reached`
+        allowed: { type: integer, description: With `plan_limit_reached` }
+        used: { type: integer, description: With `plan_limit_reached` }
     User:
       type: object
       required: [id, name, phone, email, role, status, phone_verified_at, email_verified_at, created_at]
@@ -4898,7 +5452,7 @@ components:
         owner_only: { type: boolean, description: Can never be granted to an employee. }
     OrganizationContext:
       type: object
-      required: [factory_id, factory, is_owner, permissions]
+      required: [factory_id, factory, is_owner, permissions, subscription]
       properties:
         factory_id: { type: integer }
         factory:
@@ -4913,6 +5467,421 @@ components:
         permissions:
           type: array
           items: { type: string, example: orders.view }
+        subscription:
+          $ref: '#/components/schemas/SubscriptionSummary'
+    SubscriptionSummary:
+      type: object
+      description: Entitlements now, computed from the dates on every request (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §6–§7). No prices.
+      required:
+      - state
+      - read_only
+      - plan
+      - features
+      - limits
+      - trial_ends_at
+      - current_period_ends_at
+      - grace_ends_at
+      - cancel_at_period_end
+      properties:
+        state:
+          type: string
+          enum:
+          - trialing
+          - active
+          - past_due
+          - expired
+          - cancelled
+          - none
+          description: 'past_due = the term ended and the grace period (SUBSCRIPTION_GRACE_DAYS, default 7) runs: everything still works'
+        read_only:
+          type: boolean
+          description: 'true for expired / cancelled / none: every write is refused (403 subscription_read_only)'
+        plan:
+          type:
+          - object
+          - 'null'
+          required:
+          - id
+          - code
+          - name
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+            name:
+              type: string
+        features:
+          type: object
+          required:
+          - analytics
+          - exports
+          - advanced_reports
+          properties:
+            analytics:
+              type: boolean
+            exports:
+              type: boolean
+            advanced_reports:
+              type: boolean
+        limits:
+          type: object
+          required:
+          - max_employees
+          properties:
+            max_employees:
+              type:
+              - integer
+              - 'null'
+              description: null = unlimited
+        trial_ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        current_period_ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        grace_ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Only while past_due
+        cancel_at_period_end:
+          type: boolean
+    SubscriptionPayment:
+      type: object
+      description: A manual subscription payment (money that arrived outside the platform; no gateway). `recorded_by`, `notes`, `created_at` only on the Super Admin API.
+      required:
+      - id
+      - subscription_id
+      - amount
+      - method
+      - reference
+      - paid_at
+      - period_starts_at
+      - period_ends_at
+      properties:
+        id:
+          type: integer
+        subscription_id:
+          type: integer
+        amount:
+          type: integer
+          description: Whole soʻm
+        method:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+        reference:
+          type:
+          - string
+          - 'null'
+        paid_at:
+          type: string
+          format: date-time
+        period_starts_at:
+          type: string
+          format: date-time
+        period_ends_at:
+          type: string
+          format: date-time
+        recorded_by:
+          type: integer
+          description: Super Admin only
+        notes:
+          type:
+          - string
+          - 'null'
+          description: Super Admin only
+        created_at:
+          type: string
+          format: date-time
+          description: Super Admin only
+    SubscriptionTerm:
+      type: object
+      description: A stored subscription term (history). Access follows SubscriptionSummary.state, not `status`.
+      required:
+      - id
+      - plan
+      - status
+      - price
+      - billing_interval
+      - current_period_starts_at
+      - current_period_ends_at
+      properties:
+        id:
+          type: integer
+        plan:
+          type:
+          - object
+          - 'null'
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+            name:
+              type: string
+        status:
+          type: string
+          enum:
+          - trialing
+          - active
+          - past_due
+          - cancelled
+          - expired
+        price:
+          type: integer
+        billing_interval:
+          type: string
+          enum:
+          - month
+          - year
+        trial_ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        current_period_starts_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        current_period_ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        grace_ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelled_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ended_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancel_at_period_end:
+          type: boolean
+    SubscriptionOverview:
+      type: object
+      required:
+      - subscription
+      - usage
+      - payments
+      properties:
+        subscription:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionSummary'
+          - type: object
+            properties:
+              price:
+                type:
+                - integer
+                - 'null'
+                description: Price snapshot of the current term, whole soʻm per interval
+              billing_interval:
+                type:
+                - string
+                - 'null'
+                enum:
+                - month
+                - year
+                - null
+              current_period_starts_at:
+                type:
+                - string
+                - 'null'
+                format: date-time
+        usage:
+          type: object
+          required:
+          - max_employees
+          properties:
+            max_employees:
+              type: object
+              required:
+              - used
+              - allowed
+              properties:
+                used:
+                  type: integer
+                  description: Non-deleted employees (any status); the owner never counts
+                allowed:
+                  type:
+                  - integer
+                  - 'null'
+        payments:
+          type: array
+          description: This factory's subscription payments, newest first
+          items:
+            $ref: '#/components/schemas/SubscriptionPayment'
+        history:
+          type: array
+          description: 'Super Admin only: every term, newest first'
+          items:
+            $ref: '#/components/schemas/SubscriptionTerm'
+    SubscriptionPlan:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - description
+      - price
+      - billing_interval
+      - trial_days
+      - features
+      - is_active
+      - sort_order
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        price:
+          type: integer
+          description: Whole soʻm per billing interval
+        billing_interval:
+          type: string
+          enum:
+          - month
+          - year
+        trial_days:
+          type: integer
+        features:
+          $ref: '#/components/schemas/PlanFeatures'
+        is_active:
+          type: boolean
+        sort_order:
+          type: integer
+        subscriptions_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PlanFeatures:
+      type: object
+      additionalProperties: false
+      description: The feature catalogue (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §6). Flags default to false; max_employees null = unlimited, 0 = none. Unknown keys → 422.
+      properties:
+        analytics:
+          type: boolean
+        exports:
+          type: boolean
+        advanced_reports:
+          type: boolean
+        max_employees:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
+    SubscriptionPlanInput:
+      type: object
+      description: 'Create: code, name, price, billing_interval, trial_days, features required. Update (PATCH): any subset; `features` merges into the current ones; `code` is fixed (422). `is_active` / `limits` are refused (422) — use activate / deactivate.'
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        price:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+        billing_interval:
+          type: string
+          enum:
+          - month
+          - year
+        trial_days:
+          type: integer
+          minimum: 0
+          maximum: 365
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        features:
+          $ref: '#/components/schemas/PlanFeatures'
+    SubscriptionPaymentInput:
+      type: object
+      required:
+      - amount
+      - method
+      additionalProperties: false
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        method:
+          type: string
+          enum:
+          - cash
+          - card
+          - bank_transfer
+          - online
+        reference:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        paid_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Default now; not in the future
+        notes:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+    AssignSubscriptionRequest:
+      type: object
+      required:
+      - plan_id
+      properties:
+        plan_id:
+          type: integer
+        payment:
+          $ref: '#/components/schemas/SubscriptionPaymentInput'
     Pagination:
       type: object
       required:
@@ -5046,6 +6015,8 @@ components:
             $ref: '#/components/schemas/Staff'
           employees_count:
             type: integer
+          subscription:
+            $ref: '#/components/schemas/SubscriptionSummary'
     PublicService:
       type: object
       properties:
@@ -5700,7 +6671,13 @@ components:
         - display_name
         - phone
         - owner
+        - subscription_plan_id
         properties:
+          subscription_plan_id:
+            type: integer
+            description: 'Phase 11 (D1): the plan the factory starts on — its trial, or for a plan without a trial the first paid term (`subscription_payment` required, else 422 `subscription_payment_required`)'
+          subscription_payment:
+            $ref: '#/components/schemas/SubscriptionPaymentInput'
           owner:
             allOf:
             - $ref: '#/components/schemas/StaffIdentityInput'

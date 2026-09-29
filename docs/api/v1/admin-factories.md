@@ -9,7 +9,8 @@ Every change is written to the audit log (`docs/architecture/FACTORY_MANAGEMENT.
 
 Paginated (`data.items`, `meta.pagination`). Query: `search` (display name,
 legal name, phone, city), `status` (`active` | `suspended`), `per_page`
-(1–100, default 20), `page`. Each item includes `owner` and `employees_count`.
+(1–100, default 20), `page`. Each item includes `owner`, `employees_count`
+and `subscription` (state, read-only, plan, features, dates).
 
 ## POST /api/v1/admin/factories
 
@@ -30,9 +31,14 @@ given phone/email and password.
 | `owner.phone` | required, E.164, unique among all users |
 | `owner.email` | optional, unique |
 | `owner.password` + `owner.password_confirmation` | required, 8–72, letters and numbers |
+| `subscription_plan_id` | required (Phase 11, D1): the plan the factory starts on |
+| `subscription_payment` | `amount`, `method`, optional `reference`, `paid_at`, `notes` — required for a plan without a trial (else 422 `subscription_payment_required`) |
 | `owner_id`, `status`, `factory_id`, `created_by`, `owner.role`, `owner.status`, `owner.permissions`, … | **prohibited** → 422 |
 
-**201** `data.factory` (AdminFactory). Audit: `factory.created`, `owner.created`.
+**201** `data.factory` (AdminFactory, with `subscription`: the entitlement
+summary). Audit: `factory.created`, `owner.created`, `subscription.assigned`
+(+ `subscription_payment.recorded`, `subscription.renewed` with a payment).
+Subscription management: [subscriptions.md](subscriptions.md).
 
 ## GET /api/v1/admin/factories/{factory}
 

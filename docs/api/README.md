@@ -4,7 +4,7 @@
 - Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md),
   [`v1/admin-factories.md`](v1/admin-factories.md), [`v1/organization.md`](v1/organization.md),
   [`v1/public.md`](v1/public.md), [`v1/customer.md`](v1/customer.md), [`v1/pricing.md`](v1/pricing.md),
-  [`v1/orders.md`](v1/orders.md).
+  [`v1/orders.md`](v1/orders.md), [`v1/subscriptions.md`](v1/subscriptions.md).
 - Every `/api/v1` route must appear in `openapi.yaml`;
   `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
 
@@ -71,7 +71,7 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | Status | When | `message` | `errors` |
 |---|---|---|---|
 | 401 | missing/invalid/expired token; wrong credentials on login | `Unauthenticated.` / `Invalid credentials.` | `{}` |
-| 403 | authenticated but not allowed (role, permission, suspended, no factory membership) | reason | `{}` |
+| 403 | authenticated but not allowed (role, permission, suspended, no factory membership; Phase 11: read-only subscription, feature not in plan — with a `code`) | reason | `{}` |
 | 404 | unknown route or record | `Resource not found.` (never names models or routes) | `{}` |
 | 405 | wrong HTTP method | `Method not allowed.` | `{}` |
 | 422 | validation failed | `The given data was invalid.` | field → messages |
@@ -84,8 +84,15 @@ input (422) are always distinguishable by status code.
 
 A business-rule 422 that a client must explain specifically also carries
 a stable `code` (Phase 8): `customer_blocked`,
-`factory_not_accepting_orders`. Clients must treat any other or missing
-code as a generic refusal and show `message`.
+`factory_not_accepting_orders`; Phase 10 `no_credit`,
+`refund_exceeds_credit`; Phase 11 `plan_limit_reached` (+ `limit`,
+`allowed`, `used`) and, on the Super Admin subscription API,
+`subscription_payment_required`, `subscription_plan_inactive`,
+`no_subscription`, `no_live_subscription`. Subscription refusals are 403
+with `code: subscription_read_only` or `code: feature_not_in_plan`
+(+ `feature`) — never 402 (decision D9, [v1/subscriptions.md](v1/subscriptions.md)).
+Clients must treat any other or missing code as a generic refusal and show
+`message`.
 
 With `APP_DEBUG=true` (local development only), 500 responses add a `debug`
 object (exception class, message, file, line). With `APP_DEBUG=false`
@@ -111,6 +118,7 @@ validation and storage. Fields a client must never control (`role`,
 | `customer-uploads` | `POST /customer/profile/avatar` | 10/min per customer |
 | `estimates` | `POST /factories/{factory}/estimate` | 30/min per user or IP |
 | `customer-orders` | `POST /customer/factories/{factory}/orders` | 10/min per customer |
+| `exports` | `GET /organization/exports/*` (CSV, Phase 11) | 10/min per user |
 
 The per-IP caps are deliberately looser than the per-account ones: many
 mobile users share one carrier IP (CGNAT), so throttling one attacked account
