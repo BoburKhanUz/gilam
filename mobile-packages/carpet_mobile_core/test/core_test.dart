@@ -39,6 +39,42 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Answers with raw bytes (a file download).
+class _BytesAdapter implements HttpClientAdapter {
+  _BytesAdapter(this.status, this.bytes, this.headers);
+
+  final int status;
+  final Uint8List bytes;
+  final Map<String, List<String>> headers;
+  RequestOptions? last;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    last = options;
+
+    return ResponseBody.fromBytes(bytes, status, headers: headers);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _Client {
+  _Client(this.token);
+
+  final String? token;
+
+  ApiClient withAdapter(HttpClientAdapter adapter) {
+    final dio = ApiClient.createDio(Uri.parse('http://localhost:8080/api/v1'))..httpClientAdapter = adapter;
+
+    return ApiClient(dio, tokens: TokenHolder()..token = token, onUnauthorized: () {});
+  }
+}
+
 void main() {
   ApiClient client(_Adapter adapter, {void Function()? onUnauthorized, String? token}) {
     final dio = ApiClient.createDio(Uri.parse('http://localhost:8080/api/v1'))..httpClientAdapter = adapter;
@@ -134,6 +170,81 @@ void main() {
     var signedOut = false;
     expect((await fail(401, onUnauthorized: () => signedOut = true)).kind, ApiErrorKind.unauthorized);
     expect(signedOut, isTrue);
+  });
+
+  test('subscription refusals keep their code and details', () async {
+    Future<ApiException> fail(Map<String, Object> body, int status) async {
+      try {
+        await client(_Adapter(status, body), token: 't').post('organization/employees');
+      } on ApiException catch (e) {
+        return e;
+      }
+      throw StateError('no error');
+    }
+
+    final feature = await fail({
+      'success': false,
+      'message': 'No',
+      'errors': <String, Object>{},
+      'code': 'feature_not_in_plan',
+      'feature': 'exports',
+    }, 403);
+    expect(feature.kind, ApiErrorKind.forbidden);
+    expect(feature.code, ApiException.featureNotInPlan);
+    expect(feature.details, {'feature': 'exports'});
+
+    final limit = await fail({
+      'success': false,
+      'message': 'No',
+      'errors': <String, Object>{},
+      'code': 'plan_limit_reached',
+      'limit': 'max_employees',
+      'allowed': 2,
+      'used': 2,
+    }, 422);
+    expect(limit.kind, ApiErrorKind.rule);
+    expect(limit.details, {'limit': 'max_employees', 'allowed': 2, 'used': 2});
+  });
+
+  test('a download returns bytes and the file name; its errors are typed', () async {
+    final csv = Uint8List.fromList(utf8.encode('\u{FEFF}id,amount\r\n1,100\r\n'));
+    final ok = _BytesAdapter(200, csv, {
+      Headers.contentTypeHeader: ['text/csv; charset=UTF-8'],
+      'content-disposition': ['attachment; filename="payments_2026-10-01_2026-10-31.csv"'],
+    });
+    final file = await _Client('t')
+        .withAdapter(ok)
+        .download('organization/exports/payments', query: {'period': 'month', 'type': null});
+    expect(file.bytes, csv);
+    expect(file.filename, 'payments_2026-10-01_2026-10-31.csv');
+    expect(file.contentType, 'text/csv; charset=UTF-8');
+    expect(ok.last!.queryParameters, {'period': 'month'});
+
+    final refused = _BytesAdapter(
+      403,
+      Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'success': false,
+            'message': 'No',
+            'errors': <String, Object>{},
+            'code': 'feature_not_in_plan',
+            'feature': 'exports',
+          }),
+        ),
+      ),
+      {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+    try {
+      await _Client('t').withAdapter(refused).download('organization/exports/payments');
+      fail('no error');
+    } on ApiException catch (e) {
+      expect(e.kind, ApiErrorKind.forbidden);
+      expect(e.code, ApiException.featureNotInPlan);
+      expect(e.details['feature'], 'exports');
+    }
   });
 
   test('money and phones in Uzbek style', () {

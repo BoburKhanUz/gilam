@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 /// Every failure of an API call, typed (docs/api/README.md "Errors").
@@ -26,6 +28,7 @@ class ApiException implements Exception {
     this.message,
     this.fieldErrors = const {},
     this.code,
+    this.details = const {},
     this.requestId,
     this.retryAfter,
   });
@@ -40,12 +43,22 @@ class ApiException implements Exception {
   /// Stable rule code, e.g. `customer_blocked` (Phase 8, G5).
   final String? code;
 
+  /// Machine-readable fields that come with some codes (Phase 11):
+  /// `feature` with `feature_not_in_plan`; `limit`, `allowed`, `used` with
+  /// `plan_limit_reached`.
+  final Map<String, Object?> details;
+
   /// `X-Request-Id` for support.
   final String? requestId;
   final Duration? retryAfter;
 
   static const customerBlocked = 'customer_blocked';
   static const factoryNotAcceptingOrders = 'factory_not_accepting_orders';
+  static const subscriptionReadOnly = 'subscription_read_only';
+  static const featureNotInPlan = 'feature_not_in_plan';
+  static const planLimitReached = 'plan_limit_reached';
+
+  static const _detailKeys = ['feature', 'limit', 'allowed', 'used'];
 
   bool get isOffline => kind == ApiErrorKind.network || kind == ApiErrorKind.timeout;
 
@@ -71,7 +84,7 @@ class ApiException implements Exception {
 
   factory ApiException.fromResponse(Response<dynamic> response) {
     final status = response.statusCode ?? 0;
-    final body = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : const <String, dynamic>{};
+    final body = _bodyOf(response.data);
     final errors = <String, List<String>>{};
     final rawErrors = body['errors'];
     if (rawErrors is Map) {
@@ -99,9 +112,28 @@ class ApiException implements Exception {
       message: body['message'] is String ? body['message'] as String : null,
       fieldErrors: errors,
       code: body['code'] is String ? body['code'] as String : null,
+      details: {
+        for (final key in _detailKeys)
+          if (body.containsKey(key)) key: body[key],
+      },
       requestId: response.headers.value('x-request-id'),
       retryAfter: retrySeconds == null ? null : Duration(seconds: retrySeconds),
     );
+  }
+
+  /// The error envelope, also when the request asked for bytes (downloads).
+  static Map<String, dynamic> _bodyOf(Object? data) {
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is List<int>) {
+      try {
+        final decoded = jsonDecode(utf8.decode(data));
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } on FormatException {
+        // Not JSON: no envelope.
+      }
+    }
+
+    return const <String, dynamic>{};
   }
 
   @override

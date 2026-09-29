@@ -5,6 +5,15 @@ import 'package:dio/dio.dart';
 import '../errors/api_exception.dart';
 import 'api_page.dart';
 
+/// A downloaded file.
+class ApiDownload {
+  const ApiDownload(this.bytes, this.filename, this.contentType);
+
+  final Uint8List bytes;
+  final String filename;
+  final String contentType;
+}
+
 /// Where the current bearer token lives while the app runs (loaded once
 /// from secure storage; never logged).
 class TokenHolder {
@@ -111,6 +120,29 @@ class ApiClient {
       }),
     ),
   );
+
+  /// A file download (e.g. a CSV export): the raw bytes and the server's
+  /// file name. Errors arrive as the usual envelope and become an
+  /// [ApiException] like every other call.
+  Future<ApiDownload> download(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        queryParameters: _clean(query),
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final disposition = response.headers.value('content-disposition') ?? '';
+      final name = RegExp(r'filename="?([^";]+)"?').firstMatch(disposition)?.group(1);
+
+      return ApiDownload(
+        Uint8List.fromList(response.data ?? const []),
+        name ?? 'export.csv',
+        response.headers.value(Headers.contentTypeHeader) ?? 'application/octet-stream',
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
 
   Options _options(bool anonymous) => Options(extra: {'anonymous': anonymous});
 
