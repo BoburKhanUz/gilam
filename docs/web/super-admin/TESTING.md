@@ -1,0 +1,139 @@
+# Super Admin web — testing and verification (Phase 12)
+
+## Backend (Laravel)
+
+`backend/tests/Feature/Platform/` — 13 tests for the Phase 12 API additions
+(G1–G6): dashboard state counts equal `Entitlements` on each factory's
+latest term, plan distribution, Asia/Tashkent period boundaries and the
+zero-filled month series, new / cancelled / expired terms, employees at
+limit, ledger totals = rows with period / factory / plan (incl. `none`) /
+method filters, the plan snapshot surviving a plan change (D4), audit
+withholding of factory-internal details and actor names (D2), audit
+filters, the 8-hour Super Admin token vs 30 days for other roles (D3), the
+factory plan filter and the feature catalogue, roles (owner / employee /
+customer 403, anonymous 401), reads writing no audit, bounded queries
+(dashboard: 10 domain queries, the whole request ≤ 16 asserted).
+
+Mutation testing: 41 mutants over the new code (aggregation, filters,
+scopes, withholding, TTL, snapshot, catalogue, route middleware) — **41/41
+killed** (two survivors of the first run were killed by sharper tests: the
+latest-term selection and cancellations counted by `cancelled_at`).
+
+Full suite: `docker compose exec app php artisan test` — see PROJECT_STATE.
+
+## Web unit / component tests (Vitest)
+
+```bash
+cd frontend && npm test
+```
+
+75 tests: session sealing (round trip, tamper, wrong key, expiry, fresh
+IV), the API transport (envelope, pagination, 422 fields, codes,
+`Retry-After`, unreachable API, non-JSON), error mapping for 401 / 403 /
+404 / 409 / 422 / 429 / 5xx / network, validation rules mirroring the API,
+Tashkent date and soʻm formatting, form → request bodies (catalogue-driven
+plan features, `features.*` error mapping, payment `paid_at` in +05:00),
+CSRF origin checks and redirect targets, `proxy.ts` (production CSP without
+`unsafe-inline` / `unsafe-eval`, per-request nonce, login redirect), the
+login / logout / expired route handlers (sealed HttpOnly SameSite=Strict
+cookie; owner / employee / customer refused **and their token revoked**;
+401 / 403 / 429 / network mapping; cross-site refused; no-JS redirects),
+components (state badges with text + icon, form validation blocking the
+request, API field errors with the input kept, no double submit,
+confirmation dialog labelling / cancel / single run, pagination, error
+state), uz / ru dictionaries (same keys, placeholders, no revenue wording)
+and an **API contract test** against captured admin responses
+(`tests/fixtures/`).
+
+## End-to-end + accessibility (Playwright + axe)
+
+Against a running stack (Docker `--profile web` or `next start`).
+Playwright is the environment's (D10); `@axe-core/playwright` is a dev
+dependency. Credentials come from the environment or files:
+
+```bash
+cd frontend
+E2E_BASE_URL=http://localhost:3000 \
+E2E_ADMIN_LOGIN=admin@example.test E2E_ADMIN_PASSWORD_FILE=/path/to/file \
+E2E_OWNER_LOGIN=owner@example.test E2E_OWNER_PASSWORD_FILE=/path/to/file \
+npm run e2e
+```
+
+18 tests (serial; they create plans `E2E_T…` / `E2E_P…` and a factory
+`E2E Wash …` — the database is never reset):
+
+- **auth** — protected page → login with `next`; empty fields refused
+  before any request; wrong password; a factory owner refused with no
+  session; Super Admin: HttpOnly + SameSite=Strict cookie, ≤ 8 h, not
+  readable by `document.cookie`, no token or API URL in the page, return
+  to the requested page, logout ends the session; forged cookie ignored.
+- **admin** — dashboard figures, period switch, API-refused period (error
+  state + retry); uz ⇄ ru; plan validation, creation from the catalogue,
+  the API's duplicate-code error with input kept, edit; deactivate /
+  activate with a cancelled confirmation first; factory + owner creation
+  with validation; list search / plan filter / empty state; the
+  subscription lifecycle (payment validation and recording, plan change,
+  cancel at period end, cancel now, re-assignment requiring a first
+  payment); owner suspend (reason required) / activate / password reset
+  (mismatch refused) / edit; factory edit / suspend / activate; payments
+  ledger (factory filter, plan snapshot per payment, totals, "plan not
+  recorded"); audit (platform entry details, factory entries withheld);
+  not-found pages.
+- **axe** WCAG 2.1 A / AA on every screen and on open dialogs — zero
+  violations; any console error or CSP violation fails a test.
+
+Result (Docker stack): **18 passed**.
+
+## Live verification (Phase 12 checks 1–16)
+
+Scripted against the Docker stack (API + web), with independent SQL
+cross-checks; credentials from files. **28 / 28 passed**:
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Super Admin login (web: sealed cookie; API: 8-hour token; other roles 30 days) | pass |
+| 2 | Owner and employee tokens → 403 on every admin endpoint, reads and writes | pass |
+| 3 | Customer token → 403; no token → 401 | pass |
+| 4 | Factory list: API total = SQL count; web lists them | pass |
+| 5 | Factory detail (API + web) | pass |
+| 6 | Plan list (API + web) | pass |
+| 7 | Plan creation | pass |
+| 8 | Plan update (features merge) | pass |
+| 9 | Plan deactivation / activation | pass |
+| 10 | Factory creation on a trial plan; plan change | pass |
+| 11 | Manual payment; plan snapshotted on the row (SQL) | pass |
+| 12 | Immediate cancellation → cancelled, read-only; again → 422 `no_live_subscription` | pass |
+| 13 | Dashboard = API = SQL (factories, payments received in the period, state counts sum to factories); web shows the same numbers | pass |
+| 14 | Ledger totals = Σ rows = SQL = by-plan = by-method; web total; every row belongs to its subscription's factory | pass |
+| 15 | Factory-internal audit: no metadata / actor names; no customer names or phones in the audit API or page; owners still see only their own subscription without internal fields | pass |
+| 16 | Audit entries for every administrative action (plan created / updated / deactivated / activated, factory created, plan changed, payment recorded, cancelled); reads write none | pass |
+
+## Security scan
+
+- Client bundles (local build and the Docker image): no session secret,
+  no API URL, no token field names; the image has no secret in its files
+  or environment.
+- Source: no `dangerouslySetInnerHTML`, `NEXT_PUBLIC_`, `localStorage` /
+  `sessionStorage`, `eval`, or logging of requests / tokens.
+- Tracked files: no `.env`, `.env.local`, sign-in state (`e2e/.auth/` is
+  ignored), keys or tokens.
+- Headers verified on the Docker service (CSP with nonce, DENY framing,
+  nosniff, no-referrer, Permissions-Policy, COOP, no-store).
+- CSRF: a Server Action posted with a foreign `Origin` is aborted by
+  Next.js; cross-site login / logout are refused (unit + e2e).
+- XSS: HTML / script payloads stored in factory fields render escaped.
+- IDOR: every id goes to the API, which authorizes (checks 2, 3, 15).
+- Transport: the Next.js server calls the API over the internal Docker
+  network (plain HTTP in development); TLS termination is Phase 16.
+
+## Screenshots
+
+Full matrix — 1280×800, 1440×900, 1024×768, 768×1024 × dashboard,
+factories, factory detail, plans, plan form, subscription, payment form,
+loading, empty, validation error, API error, confirmation dialog — plus
+Russian at 1280 and an unreachable-API state: 56 captures, **no horizontal
+overflow, no console errors**. Issues found and fixed: a hidden table
+label widening the page at 768 px, the stacked navigation absorbing spare
+height on short pages at 768 px, label columns squeezing values, unequal
+button sizes, a stretched single-month chart bar. Representative set:
+[SCREENS.md](SCREENS.md).

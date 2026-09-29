@@ -175,7 +175,7 @@ Full specification: [`docs/api/README.md`](../api/README.md). In short:
 - Success envelope: `{ "success": true, "message": "...", "data": {} }`
 - Error envelope: `{ "success": false, "message": "...", "errors": {} }` for
   401/403/404/405/422/429/500, with no internals when `APP_DEBUG=false`.
-- Auth: Laravel Sanctum bearer tokens (mobile apps and the admin web app).
+- Auth: Laravel Sanctum bearer tokens. The mobile apps hold theirs in secure storage; the admin web app **never exposes a token to the browser** — its Next.js server keeps it sealed in an HttpOnly SameSite=Strict cookie (BFF, `SUPER_ADMIN_WEB.md` D1), and Super Admin tokens live 8 hours (D3).
 - Pagination (implemented in Phase 4): page-based, `data.items` + `meta.pagination` beside `data`;
   list endpoints never return unbounded collections.
 - `docs/api/openapi.yaml` is kept equal to the implemented routes by a test.
@@ -193,7 +193,7 @@ Full specification: [`docs/api/README.md`](../api/README.md). In short:
 | Files | S3-compatible object storage (never stored in Postgres); MIME/size/ownership validated server-side |
 | Caching/Queues | Redis for cache, queue driver, and rate limiting |
 | Observability | Structured logs, health/readiness endpoints, Sentry-compatible error reporting hook |
-| Localization | UI strings externalized from day one (uz/ru/en); backend stays locale-agnostic except for notification copy |
+| Localization | UI strings externalized from day one; the apps and the admin web ship uz + ru, and an en dictionary can be added without code changes (`SUPER_ADMIN_WEB.md` D8); backend stays locale-agnostic except for notification copy |
 
 ## 8. Official Architectural Decisions (approved 2026-09-27)
 
@@ -320,7 +320,7 @@ binding; changing one requires an explicit owner decision and an update here.
 
 ## 12. Immediate Next Step
 
-Phases 1–11 are complete (see `docs/development/PROJECT_STATE.md`).
+Phases 1–12 are complete (see `docs/development/PROJECT_STATE.md`).
 Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MANAGEMENT.md`](CUSTOMER_MANAGEMENT.md) (5),
 [`PRICING_ENGINE.md`](PRICING_ENGINE.md) (6),
@@ -328,5 +328,6 @@ Designs: [`FACTORY_MANAGEMENT.md`](FACTORY_MANAGEMENT.md) (4),
 [`CUSTOMER_MOBILE_APP.md`](CUSTOMER_MOBILE_APP.md) (8, with `docs/mobile/`),
 [`ORGANIZATION_MOBILE_APP.md`](ORGANIZATION_MOBILE_APP.md) (9, with `docs/mobile/organization/`),
 [`FINANCE_ANALYTICS.md`](FINANCE_ANALYTICS.md) (10),
-[`SUBSCRIPTION_SAAS.md`](SUBSCRIPTION_SAAS.md) (11).
-Next: Phase 12 — Super Admin Web Application (Next.js).
+[`SUBSCRIPTION_SAAS.md`](SUBSCRIPTION_SAAS.md) (11),
+[`SUPER_ADMIN_WEB.md`](SUPER_ADMIN_WEB.md) (12, with `docs/web/super-admin/`).
+Next: Phase 13 — see `docs/development/IMPLEMENTATION_PLAN.md`.

@@ -295,7 +295,7 @@ new backend library.
 |---|---|
 | Branch limits, promotions, advanced CRM, API access, storage limits | No underlying module exists; a gate without a feature is meaningless — added with each module |
 | Real payment collection, gateways, invoices, automatic renewal | D3 / Phase 13 |
-| Super Admin web screens, platform revenue dashboards (§45) | Phase 12 (the ledger they need is created here) |
+| Super Admin web screens, platform revenue dashboards (§45) | **Done in Phase 12** — `SUPER_ADMIN_WEB.md`: plans, factory subscriptions and the payments ledger in the web app; "subscription payments received" (cash, no revenue / MRR, D6) on the dashboard; payments now snapshot their plan (D4) |
 | Unspecified export formats | Not in the specification (D6) |
 | Proration, plan-change credit, coupons, taxes | Not specified |
 
@@ -304,7 +304,7 @@ new backend library.
 | # | Question | Recommendation |
 |---|---|---|
 | D1 | Factories with **no** subscription (dev factories 2–3 today) and new factories | Factory creation assigns a plan chosen by the Super Admin (trial per plan). Existing factories without one are `none` = treated like `expired` (read-only) until the Super Admin assigns a plan — no automatic backfill, because plans are data |
-| D2 | Grace period length ("configured") | `SUBSCRIPTION_GRACE_DAYS` configuration (default 7) applied to every term end (trial or paid); Super Admin-editable settings arrive with Phase 12 |
+| D2 | Grace period length ("configured") | `SUBSCRIPTION_GRACE_DAYS` configuration (default 7) applied to every term end (trial or paid); Super Admin-editable settings arrive with Phase 12 *(Phase 12 deferred platform settings — `SUPER_ADMIN_WEB.md` D5; the value stays configuration)* |
 | D3 | Read-only scope | Every GET keeps working (orders, customers, history, reports); every write is refused (403 `subscription_read_only`). Features the plan lists (analytics, exports) stay readable — reading is never blocked by expiry |
 | D4 | `max_employees` semantics | Count non-deleted employees (all statuses), owner excluded; hard limit at creation; missing key = unlimited? → recommend **absent = unlimited**, explicit `0` = none |
 | D5 | What "advanced reports" gates | Dashboard periods beyond the current month's scope: `quarter`, `year` and custom ranges longer than 31 days; today / week / month stay basic |

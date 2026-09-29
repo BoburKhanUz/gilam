@@ -325,15 +325,42 @@ server-side; Super Admin can configure plans without a deploy.
 - 14 routes (127); 1 migration (29); mutation 85 / 85 killed.
 - Deferred: branches / promotions / CRM / API access / storage limits (no
   module yet), XLSX / PDF export, payment gateway and automatic renewal
-  (Phase 13), Super Admin web and platform revenue reports (Phase 12).
+  (Phase 13), Super Admin web and platform revenue reports (Phase 12 — done).
 
-## PHASE 12 — Super Admin Web Application (Next.js)
+## PHASE 12 — Super Admin Web Application (Next.js) — STATUS: COMPLETED
 
 Tasks: all screens in §47 of the prompt — dashboard, factories, owners,
 employees/customers/orders overview, subscriptions, plans, platform revenue,
 reports, audit logs, settings.
 Verify: no business calculation duplicated in the frontend; all data
 API-driven.
+
+**Status: COMPLETED.** Design: `docs/architecture/SUPER_ADMIN_WEB.md`
+(decisions D1–D10 approved, §14; as built §15). Delivered:
+- Backend (additive): `GET admin/dashboard` (factory and subscription-state
+  counts from `Entitlements`, plan distribution, employees at limit,
+  subscription payments received, new / cancelled / expired terms, monthly
+  series), `GET admin/subscription-payments` (platform ledger + totals),
+  `GET admin/audit-logs` (platform actions in full, factory-internal
+  details withheld — D2), 8-hour Super Admin tokens (D3), plan snapshot on
+  payments (D4, one forward migration, no back-fill), factory plan filter
+  (D7), plan `features_catalogue`. 3 routes (130); 1 migration (30);
+  13 tests; mutation 41 / 41 killed.
+- Web (`frontend/`, Next.js 16): BFF session — the token is sealed in an
+  HttpOnly SameSite=Strict cookie, non-admin logins are refused and their
+  token revoked (D1); nonce CSP and security headers; dashboard, factories
+  (search / status / plan filter, create with owner and plan, detail, edit,
+  suspend / activate), owner (edit, suspend / activate, password reset),
+  factory subscription (assign / change, record payment, cancel at period
+  end / now — confirmed), plans (catalogue-driven form, activate /
+  deactivate), subscription payments, audit log; uz + ru (D8); optional
+  Docker service, profile `web` (D9).
+- Tests: 75 Vitest, 18 Playwright with axe WCAG 2.1 AA, live checks 1–16
+  (28 / 28), screenshot matrix 1440 / 1280 / 1024 / 768 — see
+  `docs/web/super-admin/TESTING.md`.
+- Deferred (D5): owners list, employees / customers / orders overviews,
+  reports, platform settings; subscription-state list filter (D7); no
+  revenue / profit / MRR (D6).
 
 ## PHASE 13 — Notifications & Integrations
 

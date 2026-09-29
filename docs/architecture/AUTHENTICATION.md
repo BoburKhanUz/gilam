@@ -143,7 +143,8 @@ controllers or queries.
 
 Sanctum personal access tokens, one per device (`device_name`). Explicit
 `expires_at` = issue time + `AUTH_TOKEN_TTL_MINUTES` (default 30 days),
-returned to the client. `cp_` prefix for secret scanning. Expired rows are
+returned to the client; **Super Admin** logins use
+`AUTH_ADMIN_TOKEN_TTL_MINUTES` instead (default 480 = 8 hours, Phase 12 D3). `cp_` prefix for secret scanning. Expired rows are
 pruned daily by the scheduler. Logout revokes the current token; password
 change revokes all others.
 
@@ -212,3 +213,16 @@ application logs are JSON on stderr (`docker compose logs`).
 - A suspended customer gets 403 everywhere; factory-level blocking only
   stops new orders with that factory.
 
+
+## 12. Super Admin web session (Phase 12)
+
+The admin web app (`frontend/`, `SUPER_ADMIN_WEB.md`) is a
+backend-for-frontend: its Next.js server calls `POST auth/login`
+(`device_name: super-admin-web`), confirms `role = super_admin` with
+`GET auth/me` and otherwise revokes the new token immediately
+(`POST auth/logout`). The token is sealed (AES-256-GCM,
+`ADMIN_WEB_SESSION_SECRET`) into an HttpOnly, SameSite=Strict cookie that
+expires with the token (8 hours); the browser never sees a token or the API
+URL. Logout revokes the token; an API 401 clears the cookie. Authorization
+is unchanged: every call is checked by `auth:sanctum, active,
+role:super_admin`. Details: `docs/web/super-admin/README.md`.

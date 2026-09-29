@@ -1,7 +1,10 @@
 # Super Admin Web Application (Phase 12)
 
-Status: **audit / design — awaiting approval.** Nothing below is built
-unless marked *existing*. The repository is the source of truth; the master
+Status: **implemented (Phase 12).** Decisions D1–D10 were approved as
+worded in §14; §15 records where the build differs from the design text.
+Run / configure: `docs/web/super-admin/README.md`; screens and tests:
+`docs/web/super-admin/SCREENS.md`, `TESTING.md`. Sections 1–13 are the
+original audit and design (§1 describes the repository *before* Phase 12). The repository is the source of truth; the master
 specification (§45, §47, §48, §52, §53, §64, §65) and the Phase 12 prompt are
 the requirements. Decisions that cannot be derived from them are listed in
 §13 and are **not** assumed.
@@ -306,3 +309,50 @@ AUTHENTICATION (D3), README, IMPLEMENTATION_PLAN, PROJECT_STATE.
 | D8 | Languages | uz (default) + ru, externalized for a later en |
 | D9 | Docker | Add a `frontend` service (Node 22, `next start`, port 3000, profile `web` so the 7 core services and their health checks are unchanged by default) |
 | D10 | Web dev dependencies | `next`, `react`, `react-dom`, `lucide-react`; dev: `typescript`, `@types/*`, `eslint` + `eslint-config-next`, `vitest`, `@testing-library/react`, `jsdom`, `@axe-core/playwright`; Playwright reused from the environment |
+
+## 14. Approved decisions (as worded by the product owner)
+
+- **D1** — Next.js server-side encrypted HttpOnly cookie for the Sanctum bearer token.
+- **D2** — Platform-level audit actions in full; factory-internal audit events without personal / detail payloads.
+- **D3** — Super Admin login token lifetime: 8 hours. Other roles remain 30 days.
+- **D4** — Additive payment-plan snapshot migration. New payments record the plan in force at payment time. Existing payments are handled conservatively and clearly marked; historical plan attribution is not misrepresented. *(Built: existing rows keep `NULL` = "plan not recorded", shown as such and reported in their own `by_plan` bucket — **no back-fill**, unlike the §13 recommendation.)*
+- **D5** — Owners list, employees / customers / orders overviews, reports and settings deferred; owners managed inside factory detail.
+- **D6** — "Subscription payments received" terminology; no revenue, profit or MRR.
+- **D7** — Factory plan filter; subscription-state filter deferred.
+- **D8** — Uzbek default + Russian; strings externalized for English.
+- **D9** — Optional Next.js Docker service through a compose profile; the 7 core services and their health checks unchanged by default.
+- **D10** — The minimal dependency set of §13.
+
+## 15. As built
+
+**Backend (additive).** G1 `GET admin/dashboard`, G2 `GET
+admin/subscription-payments`, G3 `GET admin/audit-logs`
+(`app/Domain/Platform/`, `PlatformController`); G4
+`AUTH_ADMIN_TOKEN_TTL_MINUTES` (480); G5 migration
+`2026_10_06_000001_add_plan_snapshot_to_subscription_payments_table`
+(`DATABASE_DESIGN.md` §14c); G6 `plan_id` filter on `GET admin/factories`.
+No organization or customer endpoint changed. API reference:
+`docs/api/v1/admin-platform.md`, OpenAPI schemas `PlatformDashboard`,
+`PlatformSubscriptionPayment`, `PlatformAuditLog`.
+
+Differences from the design text:
+
+| Design | As built | Why |
+|---|---|---|
+| §7 G1: the feature catalogue in the dashboard response | `features_catalogue` on `GET admin/subscription-plans` | the plan form reads the plan list anyway; the dashboard stays figures only |
+| §7 G1: `renewals` | `payments_received.count` | the same number (payments recorded in the period, §9); not duplicated |
+| §5: `middleware.ts` | `src/proxy.ts` | Next.js 16 renamed the middleware convention to `proxy` |
+| §5: login checks the role with `auth/me` | as designed; the login response's own user is not trusted for the role | — |
+| §5 / §8: route handlers verify `Origin` | `Origin` host = `Host`, **or** `Origin: null` with `Sec-Fetch-Site: same-origin` | with `Referrer-Policy: no-referrer` browsers send `Origin: null` on native form POSTs (logout, no-JS login); `Sec-Fetch-Site` is set by the browser and cannot be forged cross-site |
+| §5: CSP "self; no inline scripts except Next's nonce" | nonce for scripts **and** styles; no inline `style` attributes anywhere (SVG attributes for the chart) | stricter; no `unsafe-inline` at all in production |
+| §6: plan form at `/plans/[id]` | view and edit are one page (`/plans/[id]`) with activate / deactivate | one screen per plan |
+| §6: owner actions in factory detail | plus `/factories/[id]/owner` for the edit form | a full form is clearer than a dialog |
+| §11: dashboard ≤ 12 queries | 10 queries in `PlatformDashboard`; the whole request (auth included) asserted ≤ 16 | — |
+| §10: Playwright + axe "per screen" | also each open confirmation dialog; console errors / CSP violations fail a test | — |
+| D9: `next start` in Docker | Next.js standalone server (`node server.js`) in the image; `next start` for local production runs | smaller image, no dev dependencies |
+
+Verification (details in `docs/web/super-admin/TESTING.md`): backend 13
+new tests, 41 / 41 mutants killed; web 75 unit / component tests, 18
+Playwright tests with axe WCAG 2.1 AA on every screen, live checks 1–16
+(28 / 28) with SQL cross-checks, security scan, screenshot matrix at 1440 /
+1280 / 1024 / 768 in uz and ru.

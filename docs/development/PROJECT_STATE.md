@@ -15,8 +15,74 @@ Living document. Update after every completed phase / major milestone.
 - Phase 8 — Customer Mobile Application: **COMPLETED**
 - Phase 9 — Organization Mobile Application: **COMPLETED**
 - Phase 10 — Finance & Analytics: **COMPLETED** (approved)
-- Phase 11 — Subscription / SaaS: **COMPLETED** (awaiting approval)
-- Phase 12 — Super Admin Web Application (Next.js): **NEXT** (not started)
+- Phase 11 — Subscription / SaaS: **COMPLETED**
+- Phase 12 — Super Admin Web Application (Next.js): **COMPLETED** (awaiting approval)
+- Phase 13 — Notifications & Integrations: **NEXT** (not started)
+
+## Phase 12 Checkpoint
+
+```
+PHASE: 12
+STATUS: COMPLETED
+
+BASELINE (before any change): 605 backend tests / 16,234 assertions /
+127 API routes / 29 migrations; frontend/ empty; clean tree at 7a23832.
+
+GATE:
+[x] Audit + design: SUPER_ADMIN_WEB.md (C1–C9; D1–D10 approved, §14;
+    as built §15)
+[x] Backend G1 dashboard (states via Entitlements on each latest term,
+    10 queries), G2 platform ledger + totals, G3 platform audit log (D2
+    withholding), G4 8-hour Super Admin tokens (D3), G5 plan snapshot on
+    payments (D4; NULL = not recorded, no back-fill), G6 factory plan
+    filter (D7), plan features_catalogue
+[x] Backend 618 tests / 16,821 assertions (13 new); Pint; syntax;
+    OpenAPI valid (130 operations = 130 routes); docs synced; 30
+    migrations, none pending (rollback + re-migrate verified on the test DB)
+[x] Mutation: 41 mutants — 41 killed (2 first-run survivors killed by
+    sharper tests; none equivalent)
+[x] Web (frontend/, Next.js 16.3.7, React 19.2): BFF session (sealed
+    HttpOnly SameSite=Strict cookie, non-admin tokens revoked), nonce
+    CSP, dashboard, factories, owner, subscriptions, plans, payments,
+    audit; uz + ru; npm ci / ESLint / tsc / production build clean
+[x] Vitest 75; Playwright 18 incl. axe WCAG 2.1 AA on every screen and
+    dialog, no console / hydration / CSP errors (Docker stack)
+[x] Live checks 1–16 against Docker with SQL cross-checks: 28 / 28
+[x] Security scan: no secret / API URL / token in bundles or image;
+    headers; CSRF (Server Action with foreign Origin aborted); XSS escaped
+[x] Screenshots 1440 / 1280 / 1024 / 768 × 12 states + ru (56, no
+    overflow; 5 UI issues found and fixed); 17 kept in docs/web/super-admin
+[x] Docker: 7 core services unchanged by default; frontend under profile
+    web; 8 / 8 healthy; /up 200; infra:check 5 / 5
+
+BACKEND ADDITIONS (3 routes; 130 in total):
+- GET admin/dashboard, admin/subscription-payments, admin/audit-logs
+- GET admin/factories?plan_id; GET admin/subscription-plans:
+  features_catalogue; super_admin token TTL (AUTH_ADMIN_TOKEN_TTL_MINUTES)
+- migration 2026_10_06_000001 (subscription_payments.subscription_plan_id)
+
+DEV DATA (through the API / web, no reset): E2E plans (E2E_T… / E2E_P…)
+and factories (E2E Wash …), live-check plans (LIVE_…) and factories
+(Live Wash …) with their owners, payments and cancellations; the one
+pre-Phase-12 payment keeps "plan not recorded".
+
+KNOWN ISSUES:
+- The API's validation / rule messages are English; the web shows its own
+  uz / ru message and the API text as "server reply" detail.
+- A not-found record inside the admin area renders the not-found page
+  with HTTP 200 (streaming has started by then); the API's 404 is shown.
+- The Docker image build needs Docker Hub (node:22-alpine); the sandbox
+  used a registry mirror and its proxy CA (not part of the repository).
+- Development only: the web calls the API over plain HTTP inside the
+  Docker network; TLS is Phase 16.
+
+DEFERRED: owners list, employees / customers / orders overviews, reports,
+platform settings (D5); subscription-state list filter (D7); revenue /
+profit / MRR (D6); 2FA for the Super Admin (Phase 14 candidate).
+
+NEXT PHASE:
+PHASE 13 — Notifications & Integrations
+```
 
 ## Phase 11 Checkpoint
 

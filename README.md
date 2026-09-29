@@ -7,7 +7,7 @@ logic, pricing, and financial calculations.
 
 ## Status
 
-Phases 0–6 are complete: architecture, Docker infrastructure, the API
+Phases 0–12 are complete. Phases 0–6: architecture, Docker infrastructure, the API
 foundation (authentication, roles, permissions, API conventions), the
 domain database (factories, employees, customers, services and price
 history, orders with items/measurements/status history, payments, expenses,
@@ -30,8 +30,14 @@ ordering, tracking, final-price confirmation and payment state — see
 `mobile-app-organization/`) gives factory owners and employees their work
 queue, the order workflow (acceptance, measurement, final price, payments),
 customers, prices, staff and settings — each screen and action by
-permission — see `docs/mobile/organization/README.md`. Phase 10 (Finance &
-Analytics) is next. See `docs/development/PROJECT_STATE.md` and
+permission — see `docs/mobile/organization/README.md`. Phase 10 added
+finance and analytics (report periods, expenses, refunds, dashboards),
+Phase 11 SaaS subscriptions (plans, entitlements, the manual subscription
+ledger, CSV exports). The Super Admin Web App (Phase 12, `frontend/`,
+Next.js 16) manages factories and their owners, plans, factory
+subscriptions and subscription payments, with a platform dashboard and
+audit log — see `docs/web/super-admin/README.md`. See
+`docs/development/PROJECT_STATE.md` and
 `docs/development/IMPLEMENTATION_PLAN.md`.
 
 ## Repository Layout
@@ -40,7 +46,7 @@ Analytics) is next. See `docs/development/PROJECT_STATE.md` and
 carpet-platform/ (this repo)
 ├── docker/                     # nginx, php, postgres, redis configs
 ├── backend/                    # Laravel 12 REST API (source of truth)
-├── frontend/                   # Next.js Super Admin web app
+├── frontend/                   # Next.js Super Admin web app (Phase 12; docs/web/super-admin/)
 ├── mobile-app-customer/        # Flutter customer app (Phase 8; docs/mobile/)
 ├── mobile-app-organization/    # Flutter owner/employee app (Phase 9; docs/mobile/organization/)
 ├── mobile-packages/            # carpet_mobile_core: client core shared by both apps
@@ -49,6 +55,8 @@ carpet-platform/ (this repo)
     ├── business/                # BUSINESS_RULES.md
     ├── database/                 # DATABASE_DESIGN.md
     ├── api/                       # README.md (conventions), openapi.yaml, v1/*.md
+    ├── mobile/                    # the two Flutter apps
+    ├── web/super-admin/           # the Super Admin web app (run, screens, tests)
     └── development/                # IMPLEMENTATION_PLAN.md, PROJECT_STATE.md
 ```
 
@@ -160,6 +168,20 @@ Prerequisites: Docker Engine + Docker Compose v2.
    permissions), a customer, services with prices, two orders and expenses.
    All demo accounts use your `DEMO_USER_PASSWORD`; logins are listed in
    `backend/database/seeders/DemoDataSeeder.php`.
+
+### Super Admin web app (optional)
+
+```bash
+# once, in the repo-root .env:
+#   ADMIN_WEB_SESSION_SECRET=<output of: openssl rand -base64 48>
+docker compose --profile web up -d --build
+```
+
+Open `http://localhost:3000` (`FRONTEND_PORT`) and sign in with the Super
+Admin account (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` above). Other
+roles are refused. Without the `web` profile the stack is the 7 core
+services. Local development, tests and configuration:
+`docs/web/super-admin/README.md`.
 
 ### Common commands
 
