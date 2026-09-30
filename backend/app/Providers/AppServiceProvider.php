@@ -29,6 +29,7 @@ use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use App\Support\ProductionSafety;
 use App\Tenancy\EloquentFactoryMembershipResolver;
 use App\Tenancy\FactoryMembershipResolver;
 use App\Tenancy\TenantContext;
@@ -73,6 +74,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Phase 14, D9: never run production with debug output.
+        ProductionSafety::assertSafe((string) $this->app->environment(), (bool) config('app.debug'));
+
         $this->configureAuthorization();
         $this->configureRateLimiting();
 
@@ -152,6 +156,13 @@ class AppServiceProvider extends ServiceProvider
         // Image uploads from the customer app: generous for real use, bounded for abuse.
         RateLimiter::for('customer-uploads', fn (Request $request) => Limit::perMinute(10)
             ->by('upload:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Organization file uploads (logo, expense receipts, an expense created
+        // with its receipt), like the customer uploads (Phase 14, D11). A
+        // request without a file (an expense sent as JSON) is not counted.
+        RateLimiter::for('organization-uploads', fn (Request $request) => $request->allFiles() === []
+            ? Limit::none()
+            : Limit::perMinute(10)->by('org-upload:'.($request->user()?->getKey() ?? $request->ip())));
 
         // CSV exports stream whole periods: bounded per user.
         RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(10)

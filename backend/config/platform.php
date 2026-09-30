@@ -15,6 +15,11 @@ return [
         'number_prefix' => env('ORDER_NUMBER_PREFIX', 'GW'),
     ],
 
+    // Reverse proxies whose X-Forwarded-For / X-Forwarded-Proto are
+    // believed (Phase 14, D5): comma-separated IPs or CIDR ranges, never a
+    // wildcard. Empty (default) = no proxy is trusted.
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     'payments' => [
         // Payment provider driver (decision D3, Phase 13 D10). Only `manual`
         // exists: money is recorded after it arrived; no gateway, no webhooks.

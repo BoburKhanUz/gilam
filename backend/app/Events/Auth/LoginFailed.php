@@ -14,6 +14,9 @@ final class LoginFailed implements SecurityEvent
 
     public const REASON_ACCOUNT_SUSPENDED = 'account_suspended';
 
+    /** Phase 14, D4: the account's failed-login limit was reached. */
+    public const REASON_TOO_MANY_FAILURES = 'too_many_failures';
+
     /**
      * @param  string  $identifierFingerprint  keyed HMAC of the normalized login identifier:
      *                                         correlates attempts on one account without logging it

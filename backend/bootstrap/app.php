@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureSubscriptionWritable;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -9,10 +10,12 @@ use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RequirePlanFeature;
 use App\Http\Middleware\ResolveFactoryContext;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrustConfiguredProxies;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 
@@ -28,9 +31,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // priority sorts ahead of any appended group middleware).
         $middleware->api(prepend: [
             AssignRequestId::class,
-            SecurityHeaders::class,
             ForceJsonResponse::class,
         ]);
+
+        // Forwarded client addresses only from TRUSTED_PROXIES (Phase 14, D5).
+        $middleware->replace(TrustProxies::class, TrustConfiguredProxies::class);
+
+        // Every response, including /up and requests matching no route (D8).
+        $middleware->prepend(SecurityHeaders::class);
 
         // Default per-user/IP limit for every API route ("api" limiter,
         // AppServiceProvider); auth routes add stricter named limiters.
@@ -39,6 +47,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // The tenant must be resolved before route-model binding, so bound
         // records are looked up inside the tenant scope (foreign ids → 404).
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveFactoryContext::class);
+
+        // Account status and role are checked before the tenant and before
+        // any record is looked up (Phase 14, F13): a caller on the wrong
+        // surface or a suspended account is refused 403 whether or not the
+        // id exists, so refusals reveal nothing about other records.
+        $middleware->prependToPriorityList(ResolveFactoryContext::class, EnsureUserHasRole::class);
+        $middleware->prependToPriorityList(EnsureUserHasRole::class, EnsureUserIsActive::class);
 
         // Subscription gates run last: after binding (foreign ids stay 404)
         // and after the permission check (a missing permission stays a
@@ -52,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => ResolveFactoryContext::class,
             'writable' => EnsureSubscriptionWritable::class,
             'feature' => RequirePlanFeature::class,
+            'member' => EnsureActiveMembership::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

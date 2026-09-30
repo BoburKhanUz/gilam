@@ -71,17 +71,18 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
 Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('nearby', 'nearby')->name('nearby');
-    Route::get('{factory}', 'show')->whereNumber('factory')->name('show');
+    Route::get('{factory}', 'show')->name('show');
 });
 
 // Public estimate: computes, stores nothing (docs/architecture/PRICING_ENGINE.md).
 Route::post('factories/{factory}/estimate', EstimateController::class)
-    ->whereNumber('factory')->middleware('throttle:estimates')->name('factories.estimate');
+    ->middleware('throttle:estimates')->name('factories.estimate');
 
 // Stored notifications and push devices of the signed-in customer / owner /
 // employee (Phase 13, docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md).
 // Always the caller's own; recipients are resolved server-side, never sent in.
-Route::middleware(['auth:sanctum', 'active', 'role:customer,factory_owner,employee'])->group(function () {
+// `member`: staff need an active factory membership, like on /organization (Phase 14, D3).
+Route::middleware(['auth:sanctum', 'active', 'role:customer,factory_owner,employee', 'member'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
@@ -111,10 +112,10 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin
     Route::prefix('subscription-plans')->name('subscription-plans.')->controller(SubscriptionPlanController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::get('{plan}', 'show')->whereNumber('plan')->name('show');
-        Route::patch('{plan}', 'update')->whereNumber('plan')->name('update');
-        Route::post('{plan}/activate', 'activate')->whereNumber('plan')->name('activate');
-        Route::post('{plan}/deactivate', 'deactivate')->whereNumber('plan')->name('deactivate');
+        Route::get('{plan}', 'show')->name('show');
+        Route::patch('{plan}', 'update')->name('update');
+        Route::post('{plan}/activate', 'activate')->name('activate');
+        Route::post('{plan}/deactivate', 'deactivate')->name('deactivate');
     });
 
     Route::prefix('factories/{factory}/subscription')->name('factories.subscription.')->controller(FactorySubscriptionController::class)->group(function () {
@@ -142,7 +143,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
 
         Route::get('profile', [ProfileController::class, 'show'])->middleware('can:factory.view')->name('profile.show');
         Route::patch('profile', [ProfileController::class, 'update'])->middleware('can:factory.manage')->name('profile.update');
-        Route::post('profile/logo', [ProfileController::class, 'logo'])->middleware('can:factory.manage')->name('profile.logo');
+        Route::post('profile/logo', [ProfileController::class, 'logo'])->middleware(['can:factory.manage', 'throttle:organization-uploads'])->name('profile.logo');
 
         Route::controller(SettingsController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'show')->middleware('can:settings.view')->name('show');
@@ -249,11 +250,11 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
         // Expenses (Phase 10; BUSINESS_RULES §14).
         Route::prefix('expenses')->name('expenses.')->controller(ExpenseController::class)->group(function () {
             Route::get('/', 'index')->middleware('can:expenses.view')->name('index');
-            Route::post('/', 'store')->middleware('can:expenses.create')->name('store');
+            Route::post('/', 'store')->middleware(['can:expenses.create', 'throttle:organization-uploads'])->name('store');
             Route::get('{expense}', 'show')->middleware('can:expenses.view')->name('show');
             Route::put('{expense}', 'update')->middleware('can:expenses.update')->name('update');
             Route::delete('{expense}', 'destroy')->middleware('can:expenses.delete')->name('destroy');
-            Route::post('{expense}/receipt', 'uploadReceipt')->middleware('can:expenses.update')->name('receipt.store');
+            Route::post('{expense}/receipt', 'uploadReceipt')->middleware(['can:expenses.update', 'throttle:organization-uploads'])->name('receipt.store');
             Route::delete('{expense}/receipt', 'removeReceipt')->middleware('can:expenses.update')->name('receipt.destroy');
         });
         // CSV exports (D6 / D7): the list's permission + the plan's `exports` feature.
@@ -284,7 +285,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
     });
 
     Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');
-    Route::post('factories/{factory}/orders', [CustomerOrderController::class, 'store'])->whereNumber('factory')
+    Route::post('factories/{factory}/orders', [CustomerOrderController::class, 'store'])
         ->middleware('throttle:customer-orders')->name('orders.store');
     Route::get('orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
