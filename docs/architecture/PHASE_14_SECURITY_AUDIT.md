@@ -1,10 +1,11 @@
 # Phase 14 — Security Audit
 
-Status: **read-only audit — awaiting approval.** No application code was
-changed. Every statement below was verified by reading the code at
-`15a2adf` and, where marked *live*, by probing the Docker stack
-(`PUSH_DRIVER=log`, demo data). Findings F1–F12 are **not fixed**;
-decisions D1–D12 need approval before implementation.
+Status: **audit approved (2026-09-30) — implementation in progress.** The
+audit itself changed no application code. Every statement below was
+verified by reading the code at `15a2adf` and, where marked *live*, by
+probing the Docker stack (`PUSH_DRIVER=log`, demo data). The owner's
+decisions are recorded in §13a; the as-built result is
+`PHASE_14_SECURITY_FINAL.md`.
 
 ## 1. Baseline
 
@@ -429,6 +430,28 @@ assignment, dangerous upload or token leak could be demonstrated.
 | D6 | F6: accept registration / staff-creation enumeration until OTP exists; document. |
 | D7 | F7: keep the D17 token-move rule; document the residual risk. |
 | D11 | F11: organization uploads (logo, receipt, expense with receipt) limited to 10 / min per user (the customer-upload limit); no new admin limits. |
+
+## 13a. Owner decisions (2026-09-30)
+
+| # | Decision | Implementation constraint (as given) |
+|---|---|---|
+| D1 | **Approved** | — |
+| D2 | **Approved** | no broad `*` CORS |
+| D3 | **Approved** | enforce an active factory membership for owner / employee `notifications` and `devices` endpoints as documented |
+| D4 | **Approved** | keep the existing IP-based throttling; add the per-account limit of 10 failures per 15 minutes with `Retry-After` |
+| D5 | **Approved** | trust forwarded client IPs only from explicitly configured `TRUSTED_PROXIES`; never trust arbitrary `X-Forwarded-For` |
+| D6 | **Deferred** | registration / staff-creation enumeration stays until the OTP / auth-recovery phase |
+| D7 | **Keep** | the D17 shared-phone device-token behaviour stays exactly as approved in Phase 13 |
+| D8 | **Approved** | must not weaken the Super Admin web CSP or security headers |
+| D9 | **Approved** | prevent production startup with `APP_DEBUG=true` without breaking local development |
+| D10 | **Approved** | — |
+| D11 | **Approved** | must not break legitimate upload workflows |
+| D12 | **Approved** | systematic authorization / tenant-isolation regression coverage, including the brief's §21 matrix |
+
+General constraints: preserve all Phase 13 functionality; no unrelated
+features or business rules; nothing from the deferred list (payment
+gateway, OTP, password reset, e-mail / SMS / Telegram, notification
+preferences, …).
 
 ## 14. Planned implementation (after approval)
 
