@@ -38,6 +38,13 @@ x-app-image: &app-image
     # Host browsers / devices use for signed media URLs (Phase 13, D15);
     # MinIO is published on 127.0.0.1:9000 in development.
     AWS_PUBLIC_ENDPOINT: ${AWS_PUBLIC_ENDPOINT:-http://localhost:9000}
+    # Browser origins allowed to call the API (Phase 14, D2). Development:
+    # the Flutter web build (`flutter run -d chrome --web-port 8099`).
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8099}
+    # Proxies whose X-Forwarded-For is believed (Phase 14, D5): exactly the
+    # Super Admin web container (it forwards the browser's address). Never a
+    # wildcard; production proxy addresses are set in Phase 16.
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.31.254.2}
     AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
     AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
     AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-carpet_platform}
@@ -93,7 +100,10 @@ services:
       app:
         condition: service_healthy
     networks:
-      - carpet_network
+      carpet_network: {}
+      # Fixed as well, so it can never take the frontend's address.
+      admin_web:
+        ipv4_address: 172.31.254.3
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://localhost/up"]
       interval: 30s
@@ -116,13 +126,19 @@ services:
       ADMIN_WEB_SESSION_SECRET: ${ADMIN_WEB_SESSION_SECRET:-}
       # Plain-HTTP local stack; set to true behind TLS (Phase 16).
       ADMIN_WEB_SECURE_COOKIES: ${ADMIN_WEB_SECURE_COOKIES:-false}
+      # Browsers connect directly (no proxy in front): drop any client-sent
+      # X-Forwarded-For. Set to true only behind a proxy that overwrites it.
+      ADMIN_WEB_TRUST_FORWARDED_FOR: ${ADMIN_WEB_TRUST_FORWARDED_FOR:-false}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     depends_on:
       nginx:
         condition: service_healthy
+    # Only on its own network with nginx, at a fixed address: the API trusts
+    # X-Forwarded-For from exactly this address (TRUSTED_PROXIES, Phase 14 D5).
     networks:
-      - carpet_network
+      admin_web:
+        ipv4_address: 172.31.254.2
 
   postgres:
     image: postgres:16-alpine
@@ -216,6 +232,15 @@ services:
 networks:
   carpet_network:
     driver: bridge
+  # Super Admin web (BFF) ↔ nginx only (Phase 14, D5).
+  admin_web:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.254.0/29
+          gateway: 172.31.254.1
+          # Dynamic addresses (none expected) stay clear of the fixed .2 / .3.
+          ip_range: 172.31.254.4/30
 
 volumes:
   postgres_data:

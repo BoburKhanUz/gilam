@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { trustIncomingForwardedFor } from "@/lib/forwarded";
 
 /**
  * Runs before every page and route handler (Next 16 `proxy`, formerly
  * middleware):
  *  - a per-request CSP nonce (script and style), SUPER_ADMIN_WEB.md §5;
+ *  - a browser-supplied X-Forwarded-For is dropped (D5, src/lib/forwarded.ts);
  *  - pages without a session cookie redirect to /login. This is only
  *    navigation convenience: the cookie is verified by the server code and
  *    every call is authorized by the API — the frontend is never the
@@ -42,6 +44,11 @@ export function proxy(request: NextRequest) {
   const csp = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // A browser-supplied X-Forwarded-For is never believed (Phase 14, D5):
+  // without it Next.js records the socket address, which the API calls
+  // forward. Behind a proxy that appends the real address, set
+  // ADMIN_WEB_TRUST_FORWARDED_FOR=true to keep the chain.
+  if (!trustIncomingForwardedFor()) requestHeaders.delete("x-forwarded-for");
   requestHeaders.set("Content-Security-Policy", csp);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });

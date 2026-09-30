@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { clientAddress } from "./client-address";
 import { apiBaseUrl } from "./config";
 import { request, type ApiResult, type Query } from "./http";
 import { getSession } from "./session";
@@ -13,7 +14,7 @@ import { getSession } from "./session";
 export async function api<T>(method: "GET" | "POST" | "PATCH", path: string, options: { body?: unknown; query?: Query } = {}): Promise<ApiResult<T>> {
   const session = await getSession();
   if (!session) redirect("/login");
-  const result = await request<T>(apiBaseUrl(), method, path, { ...options, token: session.token });
+  const result = await request<T>(apiBaseUrl(), method, path, { ...options, token: session.token, forwardedFor: await clientAddress() });
   if (!result.ok && result.status === 401) redirect("/auth/expired");
   return result;
 }

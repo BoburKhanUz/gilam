@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { clientAddress } from "@/lib/client-address";
 import { apiBaseUrl } from "@/lib/config";
 import { request } from "@/lib/http";
 import type { LoginError } from "@/lib/login";
@@ -28,7 +29,8 @@ export async function POST(req: NextRequest) {
   if (!login || !password) return reply(asJson, { error: "required", next }, 422);
 
   const base = apiBaseUrl();
-  const result = await request<LoginData>(base, "POST", "/auth/login", { body: { login, password, device_name: "super-admin-web" } });
+  const forwardedFor = await clientAddress();
+  const result = await request<LoginData>(base, "POST", "/auth/login", { body: { login, password, device_name: "super-admin-web" }, forwardedFor });
   if (!result.ok) {
     const error: LoginError =
       result.status === 401 ? "invalid" : result.status === 403 ? "suspended" : result.status === 422 ? "required" : result.status === 429 ? "tooMany" : result.status === 0 ? "network" : "server";
@@ -37,9 +39,9 @@ export async function POST(req: NextRequest) {
 
   const token = result.data.token.access_token;
   // The role comes from the token-authenticated profile, not from the form.
-  const me = await request<Me>(base, "GET", "/auth/me", { token });
+  const me = await request<Me>(base, "GET", "/auth/me", { token, forwardedFor });
   if (!me.ok || me.data.user.role !== "super_admin") {
-    await request(base, "POST", "/auth/logout", { token });
+    await request(base, "POST", "/auth/logout", { token, forwardedFor });
     return reply(asJson, { error: me.ok ? "notAdmin" : "server", next }, me.ok ? 403 : 502);
   }
 

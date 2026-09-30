@@ -37,7 +37,7 @@ export async function request<T>(
   baseUrl: string,
   method: "GET" | "POST" | "PATCH",
   path: string,
-  options: { token?: string; body?: unknown; query?: Query; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+  options: { token?: string; body?: unknown; query?: Query; fetchImpl?: typeof fetch; timeoutMs?: number; forwardedFor?: string | null } = {},
 ): Promise<ApiResult<T>> {
   const doFetch = options.fetchImpl ?? fetch;
   let response: Response;
@@ -48,6 +48,8 @@ export async function request<T>(
         Accept: "application/json",
         ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+        // The browser's address (Phase 14, D5); the API trusts it only from this server.
+        ...(options.forwardedFor ? { "X-Forwarded-For": options.forwardedFor } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
