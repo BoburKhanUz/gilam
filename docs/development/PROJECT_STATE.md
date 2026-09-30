@@ -17,8 +17,57 @@ Living document. Update after every completed phase / major milestone.
 - Phase 10 — Finance & Analytics: **COMPLETED** (approved)
 - Phase 11 — Subscription / SaaS: **COMPLETED**
 - Phase 12 — Super Admin Web Application (Next.js): **COMPLETED**
-- Phase 13 — Notifications & Integrations: **COMPLETED** (awaiting approval)
-- Phase 14 — Security Audit: **NEXT** (not started)
+- Phase 13 — Notifications & Integrations: **COMPLETED**
+- Phase 14 — Security Audit: **COMPLETED** (awaiting approval)
+- Phase 15 — Testing & QA: **NEXT** (not started)
+
+## Phase 14 Checkpoint
+
+```
+PHASE: 14
+STATUS: COMPLETED
+
+BASELINE: Phase 13 at 15a2adf — 660 tests / 17,570 assertions, 136 API
+routes, 31 migrations. Audit committed at 5c282b9, owner decisions at
+cb82a89 (D1–D5, D8–D12 approved; D6 deferred; D7 kept).
+
+GATE:
+[x] Audit: PHASE_14_SECURITY_AUDIT.md (F1–F12, C1–C5, D1–D12; §13b F13
+    found and fixed during implementation); as built:
+    PHASE_14_SECURITY_FINAL.md
+[x] D1 id patterns (malformed → 404, no query) · D2 CORS allow-list, no
+    credentials · D3 active membership for staff on notifications /
+    devices · D4 10 failed logins / 15 min per account (+ existing IP
+    limits) · D5 TRUSTED_PROXIES only, BFF forwards the real address ·
+    D8 full header set on every response (app + nginx) · D9 production
+    refuses APP_DEBUG · D10 Android backup off · D11 organization uploads
+    10 / min · D12 route matrix + §21 matrix · F13 role / active before
+    record lookup
+[x] Backend: 744 tests / 30,375 assertions green (84 Phase 14 tests),
+    Pint clean; infra:check 5 / 5; no route
+    or migration added (136 routes, 31 migrations; nothing to roll back)
+[x] Mutation: 51 mutants — 50 killed, 1 equivalent (AU11)
+[x] OpenAPI synchronized (136 operations; id bounds, 429 / 403 notes)
+[x] Web: Vitest 80 / 80, tsc, eslint; Playwright e2e 18 / 18 against the
+    rebuilt image; Super Admin CSP / headers unchanged
+[x] Mobile: core 15, customer 78, organization 91 tests; analyze clean;
+    debug APKs of both apps build with the new manifests
+[x] Live: audit probe 67 / 67; Phase 14 probe 56 / 56 (4 roles,
+    cross-tenant, D1–D11, F13)
+[x] Docker: 8 / 8 healthy (new admin_web network, fixed .2 / .3); /up 200
+
+KNOWN ISSUES / LIMITATIONS: see PHASE_14_SECURITY_FINAL.md §6 (D6
+enumeration deferred; D7 token move kept; D4 lock can be triggered by
+anyone knowing an identifier; production proxies / TLS / HSTS in Phase 16;
+nginx header list duplicated by hand).
+
+ENVIRONMENT NOTE: the sandbox disk filled up during the phase (Docker
+daemon stopped, one APK build failed); build caches were pruned — no
+project data was affected.
+
+NEXT PHASE:
+PHASE 15 — Testing & QA
+```
 
 ## Phase 13 Checkpoint
 

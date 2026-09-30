@@ -1,6 +1,7 @@
 # Phase 14 — Security Audit
 
-Status: **audit approved (2026-09-30) — implementation in progress.** The
+Status: **audit approved (2026-09-30) — implemented** (as built:
+`PHASE_14_SECURITY_FINAL.md`). The
 audit itself changed no application code. Every statement below was
 verified by reading the code at `15a2adf` and, where marked *live*, by
 probing the Docker stack (`PUSH_DRIVER=log`, demo data). The owner's
@@ -452,6 +453,43 @@ General constraints: preserve all Phase 13 functionality; no unrelated
 features or business rules; nothing from the deferred list (payment
 gateway, OTP, password reset, e-mail / SMS / Telegram, notification
 preferences, …).
+
+## 13b. Found during implementation
+
+### F13 — Role and account status checked after the record lookup (Low)
+
+- **Evidence:** the route middleware ran as `auth → throttle → tenant →
+  bindings → active → role → can`: the framework's priority list moved the
+  tenant and route-model binding ahead of `active` / `role`, which are not
+  in that list. Found by the D12 route matrix (wrong role × unknown ids).
+- **Current behaviour (before the fix):** a signed-in customer, owner or
+  employee calling `admin/factories/{id}`, `admin/factory-owners/{id}` or
+  `admin/subscription-plans/{id}` got **404** for an id that does not exist
+  and **403** for one that does; a suspended account with a still-valid
+  token got 404 or 403 depending on the record. Tenant isolation was never
+  affected (the tenant scope applied; another factory's ids were 404).
+- **Impact:** an existence oracle for factory, owner-account and plan ids
+  across surfaces for any signed-in user, contrary to the documented
+  matrix (§4: ✖ 403). Low (ids of active factories are public in the
+  directory; no data is returned).
+- **Fix:** `active` and `role` added to the middleware priority list ahead
+  of the tenant and binding (`bootstrap/app.php`): refusals are 403
+  whatever the id. No business rule changes; only the status of requests
+  that were already refused (404 → 403). Recorded here rather than folded
+  silently into D12; regression-tested by `RouteMatrixTest` (existing and
+  unknown ids for every refused route).
+
+### Implementation notes
+
+- **D1 bound:** the pattern is `[1-9][0-9]{0,17}` (at most 18 digits, always
+  inside a PostgreSQL `bigint`), so no separate range guard is needed; ids
+  of 19 digits (≥ 10¹⁸) are 404 — far beyond any sequence value.
+- **D5 framework fallback:** Laravel's `TrustProxies` trusts **every**
+  caller when no proxy is configured and the `Host` header ends in
+  `.on-forge.com` / `.on-vapor.com` (or on Laravel Cloud). The Host header
+  is client-controlled, so `TrustConfiguredProxies` replaces that
+  resolution entirely: only `TRUSTED_PROXIES` counts (tested with a
+  spoofed host).
 
 ## 14. Planned implementation (after approval)
 

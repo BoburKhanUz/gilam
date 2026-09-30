@@ -72,12 +72,12 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | Status | When | `message` | `errors` |
 |---|---|---|---|
 | 401 | missing/invalid/expired token; wrong credentials on login | `Unauthenticated.` / `Invalid credentials.` | `{}` |
-| 403 | authenticated but not allowed (role, permission, suspended, no factory membership; Phase 11: read-only subscription, feature not in plan — with a `code`) | reason | `{}` |
+| 403 | authenticated but not allowed (role, permission, suspended, no factory membership — also on `notifications` / `devices` for staff since Phase 14; Phase 11: read-only subscription, feature not in plan — with a `code`) | reason | `{}` |
 | 404 | unknown route or record | `Resource not found.` (never names models or routes) | `{}` |
 | 405 | wrong HTTP method | `Method not allowed.` | `{}` |
 | 422 | validation failed | `The given data was invalid.` | field → messages |
 | 422 | a business rule refused the change (e.g. factory already suspended, owner-only permission, invalid week) | the rule, in plain words | `{}` |
-| 429 | rate limit hit (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
+| 429 | rate limit hit, including the per-account login lock (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
 | 500 | anything unexpected | `Server error.` | `{}` |
 
 Authentication problems (401), authorization problems (403) and invalid
@@ -98,7 +98,8 @@ Clients must treat any other or missing code as a generic refusal and show
 With `APP_DEBUG=true` (local development only), 500 responses add a `debug`
 object (exception class, message, file, line). With `APP_DEBUG=false`
 (production) no exception detail, SQL, path, credential or stack trace is
-ever returned (tested).
+ever returned (tested). The application refuses to start with
+`APP_ENV=production` and `APP_DEBUG=true` (Phase 14, D9).
 
 ## Validation
 
@@ -120,6 +121,18 @@ validation and storage. Fields a client must never control (`role`,
 | `estimates` | `POST /factories/{factory}/estimate` | 30/min per user or IP |
 | `customer-orders` | `POST /customer/factories/{factory}/orders` | 10/min per customer |
 | `exports` | `GET /organization/exports/*` (CSV, Phase 11) | 10/min per user |
+| `devices` | `POST` / `DELETE /devices` (Phase 13) | 20/min per user |
+| `organization-uploads` | `POST /organization/profile/logo`, `POST /organization/expenses/{expense}/receipt`, `POST /organization/expenses` **with a receipt file** (Phase 14, D11) | 10/min per user, shared by the three; requests without a file are not counted |
+
+**Failed logins per account (Phase 14, D4).** Independently of the route
+limiters, 10 wrong passwords for one login identifier (phone normalized to
+E.164, e-mail lower-cased) within 15 minutes — from any number of IPs —
+lock that identifier: every further login answers 429 with `Retry-After`
+(seconds until the window ends) without checking the password, including
+the correct one. A successful login clears the count; attempts while locked
+do not extend the lock. Unknown identifiers are counted and locked the same
+way (no account enumeration through the lock). Logged as
+`auth.login.failed` with reason `too_many_failures`.
 
 The per-IP caps are deliberately looser than the per-account ones: many
 mobile users share one carrier IP (CGNAT), so throttling one attacked account
@@ -128,7 +141,62 @@ must not lock out everyone behind the same IP (tested).
 ## Headers
 
 Every API response carries `X-Request-Id` (echoing a well-formed incoming
-value, otherwise a new UUID), `X-Content-Type-Options: nosniff`,
-`X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and
-`Cache-Control: no-store, private`. The request id is attached to every log
-line written while handling the request.
+value, otherwise a new UUID). Every response of the application — API,
+`/up`, errors, 404s outside the API, 429s — carries (Phase 14, D8):
+
+| Header | Value |
+|---|---|
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `no-referrer` |
+| `Cache-Control` | `no-store, private` |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
+| `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+
+`Strict-Transport-Security` belongs to the TLS-terminating proxy (Phase 16).
+The Super Admin web sets its own, stricter page headers (nonce CSP,
+SUPER_ADMIN_WEB.md). The request id is attached to every log line written
+while handling the request.
+
+## Resource ids
+
+Numeric route ids (`{order}`, `{customer}`, `{factory}`, …) must be a
+positive integer of at most 18 digits (`[1-9][0-9]{0,17}`); notification
+ids are UUIDs. Anything else — letters, `0`, leading zeros, signs,
+exponents, values beyond a PostgreSQL `bigint` — matches no route and is a
+plain 404 before any database query (Phase 14, D1).
+
+## Cross-origin (CORS)
+
+Browsers may call the API only from the origins listed in
+`CORS_ALLOWED_ORIGINS` (comma-separated exact origins; **empty by default**).
+Credentials are never allowed (authentication is by bearer token only);
+allowed request headers are `Accept`, `Accept-Language`, `Authorization`,
+`Content-Type`, `X-Request-Id`; exposed response headers `X-Request-Id`,
+`Retry-After`, `Content-Disposition`. The mobile apps are not browsers and
+the Super Admin web calls the API from its server, so production needs no
+origin; Docker development lists the Flutter web origin
+`http://localhost:8099` (Phase 14, D2).
+
+## Client IP and proxies
+
+`X-Forwarded-For` / `X-Forwarded-Proto` are honoured only when the direct
+peer is listed in `TRUSTED_PROXIES` (comma-separated IPs or CIDR ranges;
+empty by default = trust nobody; a wildcard or anything that is not an IP
+/ CIDR is refused at request time). The forwarded host and port are never
+trusted. Per-IP rate limits and security logs therefore always use the real
+client address or the peer's. Docker development trusts only the Super
+Admin web container (`172.31.254.2`, its own network), which forwards the
+browser's address; production proxy addresses are set in Phase 16
+(Phase 14, D5).
+
+## Authorization order
+
+For every authenticated route the checks run in this order: token
+(401) → account active (403) → role for the surface (403) → factory
+membership / tenant (403) → record lookup inside the tenant (404) →
+permission (403) → subscription / plan (403). A refused role or a
+suspended account is therefore 403 whether or not a requested id exists
+(Phase 14, F13).

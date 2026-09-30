@@ -45,7 +45,9 @@ Factory Owner (later phases). The role is always `customer`.
 ## POST /api/v1/auth/login
 
 - **Authentication:** none
-- **Rate limit:** `auth-login` — 5/min per account + IP, 30/min per IP
+- **Rate limit:** `auth-login` — 5/min per account + IP, 30/min per IP; plus
+  the per-account lock (Phase 14, D4): 10 wrong passwords for one login
+  within 15 minutes, from any IP, lock it until the window ends
 
 | Field | Rules |
 |---|---|
@@ -62,7 +64,9 @@ Factory Owner (later phases). The role is always `customer`.
   enumerated).
 - 403 `Your account is suspended.` — only after a correct password.
 - 422 — `login` / `password` missing.
-- 429 — too many attempts (`Retry-After` header).
+- 429 — too many attempts (`Retry-After` header). While an account is
+  locked every attempt is 429, even with the correct password; unknown
+  logins are locked the same way; a successful login clears the count.
 
 ## POST /api/v1/auth/logout
 

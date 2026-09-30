@@ -7,6 +7,9 @@ info:
     Conventions (envelope, errors, auth, rate limits): docs/api/README.md.
     Every route under /api/v1 must be documented here — enforced by
     backend/tests/Feature/Docs/ApiDocumentationTest.php.
+    Security (Phase 14): numeric ids are 1 … 999999999999999999 (anything else → 404 before any query);
+    every response carries CSP / Permissions-Policy / CORP / COOP / nosniff / DENY / no-referrer / no-store;
+    CORS only for CORS_ALLOWED_ORIGINS, never with credentials; X-Forwarded-For only from TRUSTED_PROXIES.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local Docker development
@@ -67,10 +70,11 @@ paths:
   /auth/login:
     post:
       operationId: login
+      description: 'Throttled per account and IP, per IP, and per account: after 10 wrong passwords for one login (phone normalized, e-mail lower-cased) within 15 minutes, every attempt — even with the correct password, from any IP — is 429 with Retry-After until the window ends; unknown logins are locked the same way. A successful login clears the count.'
       tags: [Auth]
       summary: Log in with phone or email
       security: []
-      x-rate-limit: 5/minute per account+IP, 30/minute per IP
+      x-rate-limit: '5/minute per account+IP, 30/minute per IP; 10 failed logins for one account within 15 minutes (any IP) lock it for the rest of the window (Phase 14, D4)'
       requestBody:
         required: true
         content:
@@ -878,7 +882,7 @@ paths:
       tags:
       - Organization
       summary: Upload or replace the factory logo
-      description: 'Permission: `factory.manage`. multipart/form-data, field `logo`: jpg/png/webp, ≤ 2 MB, 64–4096 px per side. Stored privately (S3/MinIO); the previous logo is removed after the new one is saved. Audited.'
+      description: 'Permission: `factory.manage`. multipart/form-data, field `logo`: jpg/png/webp, ≤ 2 MB, 64–4096 px per side. Stored privately (S3/MinIO); the previous logo is removed after the new one is saved. Audited. Rate limit `organization-uploads` (Phase 14, D11): 10 file uploads / min per user, shared by the logo, receipt and expense-with-receipt endpoints → 429 + Retry-After.'
       requestBody:
         required: true
         content:
@@ -915,6 +919,8 @@ paths:
         '403': *id002
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /organization/settings:
     get:
       operationId: getFactorySettings
@@ -2322,7 +2328,7 @@ paths:
       tags:
       - Organization
       summary: Record an expense
-      description: 'Permission: `expenses.create` (Phase 10; docs/architecture/FINANCE_ANALYTICS.md §6.1; BUSINESS_RULES §14). Whole soʻm; `spent_on` is a business date (Asia/Tashkent), not in the future, not before 2020-01-01. The server sets factory, creator and timestamps: factory_id / created_by / updated_by / deleted_by → 422. JSON, or multipart with an optional `receipt`. Audited as `expense.created`.'
+      description: 'Permission: `expenses.create` (Phase 10; docs/architecture/FINANCE_ANALYTICS.md §6.1; BUSINESS_RULES §14). Whole soʻm; `spent_on` is a business date (Asia/Tashkent), not in the future, not before 2020-01-01. The server sets factory, creator and timestamps: factory_id / created_by / updated_by / deleted_by → 422. JSON, or multipart with an optional `receipt`. Audited as `expense.created`. Rate limit `organization-uploads` (Phase 14, D11): 10 file uploads / min per user, shared by the logo, receipt and expense-with-receipt endpoints → 429 + Retry-After. Only requests carrying a `receipt` file count.'
       responses:
         '201':
           description: Expense recorded
@@ -2378,6 +2384,8 @@ paths:
         description: Expense id (own factory only; other factories' and deleted expenses → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Expense
@@ -2416,6 +2424,8 @@ paths:
         description: Expense id (own factory only; other factories' and deleted expenses → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -2462,6 +2472,8 @@ paths:
         description: Expense id (own factory only; other factories' and deleted expenses → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Deleted
@@ -2483,7 +2495,7 @@ paths:
       tags:
       - Organization
       summary: Replace the receipt
-      description: 'Permission: `expenses.update`. Private object storage, one receipt per expense (the previous file is removed); the detail gives a signed URL valid 30 minutes. Audited as `expense.receipt_updated` (no URL is logged).'
+      description: 'Permission: `expenses.update`. Private object storage, one receipt per expense (the previous file is removed); the detail gives a signed URL valid 30 minutes. Audited as `expense.receipt_updated` (no URL is logged). Rate limit `organization-uploads` (Phase 14, D11): 10 file uploads / min per user, shared by the logo, receipt and expense-with-receipt endpoints → 429 + Retry-After.'
       parameters:
       - name: expense
         in: path
@@ -2491,6 +2503,8 @@ paths:
         description: Expense id (own factory only; other factories' and deleted expenses → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Receipt saved
@@ -2544,6 +2558,8 @@ paths:
         description: Expense id (own factory only; other factories' and deleted expenses → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Receipt removed
@@ -3258,6 +3274,8 @@ paths:
         description: Factory id (active factories only)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -3367,6 +3385,8 @@ paths:
         description: Order id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Calculation
@@ -3404,6 +3424,8 @@ paths:
         description: Order id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -3491,6 +3513,8 @@ paths:
         description: Order id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Calculation
@@ -3790,6 +3814,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order
@@ -3826,6 +3852,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -3871,6 +3899,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -3916,6 +3946,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -3961,12 +3993,16 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       - name: item
         in: path
         required: true
         description: Order item id (must belong to {order}, else 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4011,12 +4047,16 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       - name: item
         in: path
         required: true
         description: Order item id (must belong to {order}, else 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order
@@ -4056,12 +4096,16 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       - name: item
         in: path
         required: true
         description: Order item id (must belong to {order}, else 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4107,6 +4151,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order
@@ -4146,6 +4192,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order
@@ -4185,6 +4233,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order
@@ -4224,6 +4274,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4269,6 +4321,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4314,6 +4368,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4359,6 +4415,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Payments
@@ -4397,6 +4455,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4445,6 +4505,8 @@ paths:
         description: Order id (other factories' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4500,6 +4562,8 @@ paths:
         description: Factory id (active factories only; others → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4555,6 +4619,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order (customer view)
@@ -4592,6 +4658,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4637,6 +4705,8 @@ paths:
         description: Order id (other factories' / customers' orders → 404)
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Order (customer view)
@@ -4763,6 +4833,8 @@ paths:
         description: Subscription plan id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: The plan
@@ -4799,6 +4871,8 @@ paths:
         description: Subscription plan id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       requestBody:
         required: true
         content:
@@ -4844,6 +4918,8 @@ paths:
         description: Subscription plan id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Plan active
@@ -4881,6 +4957,8 @@ paths:
         description: Subscription plan id
         schema:
           type: integer
+          minimum: 1
+          maximum: 999999999999999999
       responses:
         '200':
           description: Plan inactive
@@ -5488,7 +5566,7 @@ paths:
       tags:
       - Notifications
       summary: My notifications, newest first
-      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Ordered by created_at, then by the time-ordered id (events in the same second). Kept 12 months (D9).
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Ordered by created_at, then by the time-ordered id (events in the same second). Kept 12 months (D9). Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       parameters:
       - name: unread
         in: query
@@ -5542,7 +5620,7 @@ paths:
       tags:
       - Notifications
       summary: My unread count (app badge)
-      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. '
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       responses:
         '200':
           description: Unread count
@@ -5571,7 +5649,7 @@ paths:
       tags:
       - Notifications
       summary: Mark all mine as read
-      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. '
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       responses:
         '200':
           description: Marked
@@ -5603,7 +5681,7 @@ paths:
       tags:
       - Notifications
       summary: Mark one of mine as read
-      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Anyone else's notification → 404.
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Anyone else''s notification → 404. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       parameters:
       - name: notification
         in: path
@@ -5645,7 +5723,7 @@ paths:
       tags:
       - Notifications
       summary: Register this installation for push
-      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Bound to the caller and the current session: sign-out, a password change or a suspension removes it; a token registered by another account moves to the caller; one device per session (a rotated token replaces the old one). Unused for 60 days → removed (D9). Rate limit `devices`: 20 / min.'
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Bound to the caller and the current session: sign-out, a password change or a suspension removes it; a token registered by another account moves to the caller; one device per session (a rotated token replaces the old one). Unused for 60 days → removed (D9). Rate limit `devices`: 20 / min. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       requestBody:
         required: true
         content:
@@ -5702,7 +5780,7 @@ paths:
       tags:
       - Notifications
       summary: Stop push to this installation
-      description: CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller's own; recipients are resolved server-side from the event, never sent by a client. Called by the app before sign-out.
+      description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Called by the app before sign-out. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       requestBody:
         required: true
         content:
@@ -5746,6 +5824,8 @@ components:
       description: Factory id
       schema:
         type: integer
+        minimum: 1
+        maximum: 999999999999999999
     OwnerPath:
       name: owner
       in: path
@@ -5753,6 +5833,8 @@ components:
       description: User id of a factory owner
       schema:
         type: integer
+        minimum: 1
+        maximum: 999999999999999999
     EmployeePath:
       name: employee
       in: path
@@ -5760,6 +5842,8 @@ components:
       description: Employee id (own factory only)
       schema:
         type: integer
+        minimum: 1
+        maximum: 999999999999999999
     ServicePath:
       name: service
       in: path
@@ -5767,6 +5851,8 @@ components:
       description: Service id (own factory only)
       schema:
         type: integer
+        minimum: 1
+        maximum: 999999999999999999
     CustomerPath:
       name: customer
       in: path
@@ -5774,6 +5860,8 @@ components:
       description: Factory customer id (own factory only)
       schema:
         type: integer
+        minimum: 1
+        maximum: 999999999999999999
     ReportPeriodType:
       name: period
       in: query
@@ -5842,6 +5930,8 @@ components:
       description: Address id (own address book only)
       schema:
         type: integer
+        minimum: 1
+        maximum: 999999999999999999
 
   responses:
     NotFound:

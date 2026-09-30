@@ -395,11 +395,27 @@ decisions D1–D19 approved; as built §24). Delivered:
   preferences, Super Admin notification screens, iOS push, map provider
   choice (owner decision D16).
 
-## PHASE 14 — Security Audit
+## PHASE 14 — Security Audit — STATUS: COMPLETED
 
 Tasks: authorization audit, tenant isolation audit, API security audit
 (rate limiting, headers), file upload audit, permission audit across all
 four roles.
+
+**Status: COMPLETED.** Audit: `docs/architecture/PHASE_14_SECURITY_AUDIT.md`
+(F1–F12, C1–C5, decisions D1–D12 — D6 deferred, D7 kept; F13 found during
+implementation). As built: `docs/architecture/PHASE_14_SECURITY_FINAL.md`.
+- Ids bounded in every route (404 before any query); CORS allow-list
+  without credentials; staff need an active membership for notifications
+  / devices; per-account failed-login lock (10 / 15 min); forwarded client
+  addresses only from `TRUSTED_PROXIES` (Super Admin web on a fixed
+  address); full security headers on every response; production refuses
+  debug; Android backup off; organization uploads 10 / min; role and
+  account checks before any record lookup.
+- Route matrix (136 routes × role × tenant) and the §21 security matrix;
+  84 backend tests; mutation 50 / 51 killed (1 equivalent); live 67 / 67
+  and 56 / 56. No route, migration or business rule added.
+- Deferred: registration enumeration (until OTP), 2FA, production proxies /
+  TLS / HSTS (Phase 16).
 
 ## PHASE 15 — Testing & QA
 

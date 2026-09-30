@@ -51,6 +51,14 @@ Server-side environment only — nothing is `NEXT_PUBLIC_`
 | `ADMIN_API_BASE_URL` | API base as seen from the Next.js server, e.g. `http://localhost:8080/api/v1` (Docker: `http://nginx/api/v1`) |
 | `ADMIN_WEB_SESSION_SECRET` | ≥ 32 random characters (`openssl rand -base64 48`); changing it signs every admin out |
 | `ADMIN_WEB_SECURE_COOKIES` | `false` only for plain-HTTP local runs; default: true in production builds |
+| `ADMIN_WEB_TRUST_FORWARDED_FOR` | `true` only behind a reverse proxy that overwrites `X-Forwarded-For` with the browser's address; default `false`: a browser-sent `X-Forwarded-For` is dropped (Phase 14, D5) |
+
+**Client address (Phase 14, D5).** Every API call the server makes carries
+`X-Forwarded-For` with the address this server saw, so the API's per-IP
+limits and security log see the administrator's address instead of the
+web container's. The API believes it only from `TRUSTED_PROXIES` — in
+Docker the web container's fixed address `172.31.254.2` on its own
+`admin_web` network.
 
 The Super Admin account itself is created by the backend seeder
 (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, see the root README).

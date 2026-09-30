@@ -45,7 +45,10 @@ unchanged. The factory staff app is documented in
    `http://10.0.2.2:8080/api/v1`). Physical phone on the same Wi-Fi:
    `flutter run --dart-define=API_BASE_URL=http://<your-LAN-IP>:8080/api/v1`
    (nginx listens on all interfaces in development). Web:
-   `flutter run -d chrome` (default `http://localhost:8080/api/v1`).
+   `flutter run -d chrome --web-port 8099` (default
+   `http://localhost:8080/api/v1`; the API allows browser calls only from
+   the origins in `CORS_ALLOWED_ORIGINS` — Docker development allows
+   `http://localhost:8099`, Phase 14).
 4. Sign in as the demo customer (`customer@demo.local` or `+998 90 000 00 21`).
 
 ## Configuration (`--dart-define`, never secrets)

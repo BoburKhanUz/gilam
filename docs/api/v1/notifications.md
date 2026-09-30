@@ -6,7 +6,12 @@ Schemas: `Notification`, `RegisterDeviceRequest`, `Device` in
 [../openapi.yaml](../openapi.yaml).
 
 All endpoints: Bearer token of a **customer, factory owner or employee**
-(Super Admin → 403, no token → 401). Everything is the caller's own: a
+(Super Admin → 403, no token → 401). Factory owners and employees also need
+an active factory membership — an inactive employee or the staff of a
+suspended factory get 403 (`You do not have an active factory membership.`)
+on every endpoint here, like on the organization surface; their token and
+devices are kept, so reactivation restores access (Phase 14, D3).
+Everything is the caller's own: a
 notification's recipient is resolved on the server from the event (the
 order's customer; the factory owner and its active employees holding
 `orders.view`; the owner for subscription notices) — no endpoint accepts a

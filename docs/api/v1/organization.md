@@ -39,6 +39,9 @@ E.164.
 `factory.manage`. `multipart/form-data`, field `logo`: jpg/png/webp,
 ≤ 2 MB, 64–4096 px. Stored in the private bucket; replaces the previous
 logo. **200** `data.logo_url` (signed, 30 min).
+Rate limit `organization-uploads`: 10 file uploads per minute per user,
+shared with receipt uploads and expenses created with a receipt (429 +
+`Retry-After`; Phase 14, D11).
 
 ## GET /api/v1/organization/settings
 
@@ -399,6 +402,8 @@ whole filter: `{ "amount": 3250000, "count": 3, "by_category": [ { "category":
 `expenses.create`. JSON `{ "category": "rent", "amount": 3000000,
 "spent_on": "2026-09-01", "description": null }`, or multipart with an
 optional `receipt` (jpg / png / webp / pdf, ≤ 5 MB). **201** `data.expense`.
+A request carrying a receipt counts against `organization-uploads`
+(10 file uploads / min per user; JSON-only expenses are not counted).
 Audited as `expense.created`.
 
 ## GET /api/v1/organization/expenses/{expense}
@@ -423,6 +428,7 @@ traceable. Audited as `expense.deleted`.
 `expenses.update`. Multipart `receipt` (jpg / png / webp / pdf, ≤ 5 MB).
 Private object storage, one receipt per expense (the previous file is
 removed). Audited as `expense.receipt_updated` (never with the URL).
+Rate limit `organization-uploads` (10 / min per user, shared; 429).
 
 ## DELETE /api/v1/organization/expenses/{expense}/receipt
 

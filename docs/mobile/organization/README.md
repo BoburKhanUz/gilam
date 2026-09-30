@@ -22,7 +22,9 @@ flutter run --dart-define=APP_ENV=development    # local Docker API
 ```
 
 Development defaults: Android emulator → `http://10.0.2.2:8080/api/v1`,
-web → `http://localhost:8080/api/v1`. Sign in with a factory owner or
+web → `http://localhost:8080/api/v1` (run web with `-d chrome --web-port
+8099`: the API allows browser calls only from `CORS_ALLOWED_ORIGINS`,
+`http://localhost:8099` in Docker development, Phase 14). Sign in with a factory owner or
 employee account of the local stack (demo seed accounts are documented only
 in the seeders and never in these guides).
 
