@@ -23,6 +23,7 @@ use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -65,7 +66,9 @@ class OrderController extends Controller
             $details["{$leg}_address_id"] = $address?->id;
         }
 
-        $order = $place->handle($customers->forPlatformCustomer($found->id, $user), OrderSource::APP, $user, $request->serviceItems(), $details);
+        // One transaction (Phase 15, QF5): a failed placement leaves no new
+        // customer record at the factory behind.
+        $order = DB::transaction(fn () => $place->handle($customers->forPlatformCustomer($found->id, $user), OrderSource::APP, $user, $request->serviceItems(), $details));
 
         return ApiResponse::success(['order' => $this->present($order)], 'Order placed.', 201);
     }
