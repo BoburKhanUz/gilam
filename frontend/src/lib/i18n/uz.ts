@@ -84,6 +84,8 @@ const uz = {
     rateLimited: "Juda koʻp soʻrov. Biroz kuting.",
     rateLimitedSeconds: "Juda koʻp soʻrov. {seconds} soniyadan keyin urinib koʻring.",
     server: "Serverda xatolik. Keyinroq urinib koʻring.",
+    unavailable: "Xizmat vaqtincha ishlamayapti. Birozdan soʻng qayta urinib koʻring.",
+    unavailableSeconds: "Xizmat vaqtincha ishlamayapti. {seconds} soniyadan keyin qayta urinib koʻring.",
     unknown: "Nimadir xato ketdi.",
     serverSaid: "Server javobi",
     notFoundTitle: "Sahifa topilmadi",

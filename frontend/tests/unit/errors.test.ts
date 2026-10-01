@@ -6,7 +6,7 @@ import { dictionary } from "@/lib/i18n";
 const t = dictionary("uz");
 const f = (status: number, extra: Partial<ApiFailure> = {}): ApiFailure => ({ ok: false, status, message: "Server text", errors: {}, code: null, retryAfter: null, ...extra });
 
-describe("error mapping (401, 403, 404, 409, 422, 429, 500, network)", () => {
+describe("error mapping (401, 403, 404, 409, 422, 429, 500, 503, network)", () => {
   it.each([
     [0, t.errors.network],
     [401, t.errors.unauthorized],
@@ -16,7 +16,8 @@ describe("error mapping (401, 403, 404, 409, 422, 429, 500, network)", () => {
     [422, t.errors.rule],
     [429, t.errors.rateLimited],
     [500, t.errors.server],
-    [503, t.errors.server],
+    [502, t.errors.server],
+    [503, t.errors.unavailable],
     [418, t.errors.unknown],
   ])("status %i", (status, message) => {
     expect(describeFailure(f(status), t).message).toBe(message);
@@ -28,6 +29,7 @@ describe("error mapping (401, 403, 404, 409, 422, 429, 500, network)", () => {
     expect(describeFailure(f(422, { code: "no_subscription" }), t, t.subscription.codes).message).toBe(t.subscription.codes.no_subscription);
     expect(describeFailure(f(422, { code: "unknown_code" }), t, t.subscription.codes).message).toBe(t.errors.rule);
     expect(describeFailure(f(429, { retryAfter: 30 }), t).message).toContain("30");
+    expect(describeFailure(f(503, { retryAfter: 30, code: "service_unavailable" }), t).message).toBe(t.errors.unavailableSeconds.replace("{seconds}", "30"));
   });
 
   it("form state carries field errors only for 422 and echoes values", () => {

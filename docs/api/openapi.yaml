@@ -59,6 +59,7 @@ paths:
               password_confirmation: secret123
               device_name: iPhone 15
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Registered and signed in
           content:
@@ -82,6 +83,7 @@ paths:
             schema: { $ref: '#/components/schemas/LoginRequest' }
             example: { login: "+998901112233", password: secret123, device_name: Pixel 8 }
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Signed in; a new token for this device
           content:
@@ -108,6 +110,7 @@ paths:
       tags: [Auth]
       summary: Revoke the current token (other devices stay signed in)
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Logged out
           content:
@@ -122,6 +125,7 @@ paths:
       tags: [Auth]
       summary: The authenticated user's own profile
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Current user
           content:
@@ -151,6 +155,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Password changed; every other token revoked, this one stays valid
           content:
@@ -168,6 +173,7 @@ paths:
       summary: Permission catalog
       description: SUPER_ADMIN only.
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: All factory-scoped permissions
           content:
@@ -201,6 +207,7 @@ paths:
         Owners get every permission for their own factory; employees get
         exactly the permissions their owner granted (none by default).
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Tenant context
           content:
@@ -234,6 +241,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of factories
           content:
@@ -307,6 +315,7 @@ paths:
           maximum: 50
           default: 50
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Factories within the radius
           content:
@@ -350,6 +359,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/FactoryPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Public profile
           content:
@@ -402,6 +412,7 @@ paths:
         schema:
           type: integer
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of factories
           content:
@@ -448,6 +459,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateFactoryRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Factory and owner created
           content:
@@ -478,6 +490,7 @@ paths:
       parameters: &id003
       - $ref: '#/components/parameters/FactoryPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Factory
           content:
@@ -514,6 +527,7 @@ paths:
               - $ref: '#/components/schemas/FactoryProfileInput'
               - $ref: '#/components/schemas/FactorySettingsInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -551,6 +565,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Suspended
           content:
@@ -588,6 +603,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Activated
           content:
@@ -620,6 +636,7 @@ paths:
       parameters: &id004
       - $ref: '#/components/parameters/OwnerPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Owner
           content:
@@ -666,6 +683,7 @@ paths:
             schema:
               $ref: '#/components/schemas/StaffIdentityInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -715,6 +733,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Suspended
           content:
@@ -758,6 +777,7 @@ paths:
       description: SUPER_ADMIN only. Audited.
       parameters: *id004
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Activated
           content:
@@ -805,6 +825,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PasswordResetRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Password reset
           content:
@@ -825,6 +846,7 @@ paths:
       summary: The factory profile (with working hours)
       description: 'Permission: `factory.view`.'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Profile
           content:
@@ -856,6 +878,7 @@ paths:
             schema:
               $ref: '#/components/schemas/FactoryProfileInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -930,6 +953,7 @@ paths:
       summary: Order acceptance, pickup/delivery and minimum order
       description: 'Permission: `settings.view`.'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Settings
           content:
@@ -961,6 +985,7 @@ paths:
             schema:
               $ref: '#/components/schemas/FactorySettingsInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -989,6 +1014,7 @@ paths:
       summary: Weekly working hours
       description: 'Permission: `settings.view`.'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Working hours
           content:
@@ -1022,6 +1048,7 @@ paths:
             schema:
               $ref: '#/components/schemas/WorkingHoursRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Replaced
           content:
@@ -1052,6 +1079,7 @@ paths:
       summary: Permissions an owner can grant to employees
       description: 'Permission: `employees.view`. Owner-only permissions (employees.create/update/delete) are never listed.'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Grantable catalog
           content:
@@ -1101,6 +1129,7 @@ paths:
           - inactive
           - suspended
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of employees
           content:
@@ -1145,6 +1174,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateEmployeeRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Created
           content:
@@ -1175,6 +1205,7 @@ paths:
       parameters: &id008
       - $ref: '#/components/parameters/EmployeePath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Employee
           content:
@@ -1209,6 +1240,7 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateEmployeeRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -1239,6 +1271,7 @@ paths:
       description: 'Permission: `employees.delete`. Owner only (owner-only permission — never effective for an employee). Audited.'
       parameters: *id008
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Removed
           content:
@@ -1258,6 +1291,7 @@ paths:
       description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Sets employment and account active. Audited.'
       parameters: *id008
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Done
           content:
@@ -1287,6 +1321,7 @@ paths:
       description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Employment inactive → 403 on organization endpoints. Audited.'
       parameters: *id008
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Done
           content:
@@ -1316,6 +1351,7 @@ paths:
       description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Account suspended, all tokens revoked. Audited.'
       parameters: *id008
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Done
           content:
@@ -1345,6 +1381,7 @@ paths:
       description: 'Permission: `employees.update`. Owner only (owner-only permission — never effective for an employee). Audited.'
       parameters: *id008
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Sessions ended
           content:
@@ -1380,6 +1417,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PasswordResetRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Password reset
           content:
@@ -1401,6 +1439,7 @@ paths:
       description: 'Permission: `employees.view`.'
       parameters: *id008
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Permissions
           content:
@@ -1437,6 +1476,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PermissionSetRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -1492,6 +1532,7 @@ paths:
           - active
           - inactive
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of services
           content:
@@ -1536,6 +1577,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateServiceRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Created
           content:
@@ -1570,6 +1612,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReorderServicesRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Reordered
           content:
@@ -1602,6 +1645,7 @@ paths:
       parameters: &id009
       - $ref: '#/components/parameters/ServicePath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Service
           content:
@@ -1636,6 +1680,7 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateServiceRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -1667,6 +1712,7 @@ paths:
       description: 'Permission: `services.manage`. Audited.'
       parameters: *id009
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Activated
           content:
@@ -1696,6 +1742,7 @@ paths:
       description: 'Permission: `services.manage`. There is no delete. Audited.'
       parameters: *id009
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Deactivated
           content:
@@ -1733,6 +1780,7 @@ paths:
           type: string
           format: date-time
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: History
           content:
@@ -1776,6 +1824,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PriceRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Price changed
           content:
@@ -1837,6 +1886,7 @@ paths:
           enum:
           - outstanding
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of customers
           content:
@@ -1881,6 +1931,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CustomerInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Created
           content:
@@ -1912,6 +1963,7 @@ paths:
       - &id011
         $ref: '#/components/parameters/CustomerPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Customer
           content:
@@ -1946,6 +1998,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CustomerUpdateInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -1980,6 +2033,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of orders
           content:
@@ -2023,6 +2077,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of payments
           content:
@@ -2089,6 +2144,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of payments with the totals of the whole filter
           content:
@@ -2166,6 +2222,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of events
           content:
@@ -2214,6 +2271,7 @@ paths:
       - $ref: '#/components/parameters/ReportFrom'
       - $ref: '#/components/parameters/ReportTo'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Dashboard
           content:
@@ -2266,6 +2324,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of expenses (newest spent_on first) with totals of the whole filter
           content:
@@ -2389,6 +2448,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Expense
           content:
@@ -2435,6 +2495,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ExpenseInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Expense updated
           content:
@@ -2477,6 +2538,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Deleted
           content:
@@ -2564,6 +2626,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Receipt removed
           content:
@@ -2612,6 +2675,7 @@ paths:
           - week
           - month
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Trend
           content:
@@ -2650,6 +2714,7 @@ paths:
       - $ref: '#/components/parameters/ReportFrom'
       - $ref: '#/components/parameters/ReportTo'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Services
           content:
@@ -2688,6 +2753,7 @@ paths:
       - $ref: '#/components/parameters/ReportFrom'
       - $ref: '#/components/parameters/ReportTo'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Customers
           content:
@@ -2734,6 +2800,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of entries
           content:
@@ -2774,6 +2841,7 @@ paths:
       summary: Own profile
       description: CUSTOMER only; always the signed-in customer's own data (no id in the path). Created on first access for legacy accounts without a profile row.
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Profile
           content:
@@ -2807,6 +2875,7 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateCustomerProfileRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -2882,6 +2951,7 @@ paths:
       summary: Remove the avatar
       description: 'CUSTOMER only; always the signed-in customer''s own data (no id in the path). '
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Removed (or there was none)
           content:
@@ -2910,6 +2980,7 @@ paths:
       summary: Own address book (default first, then oldest)
       description: CUSTOMER only; always the signed-in customer's own data (no id in the path). At most 20 addresses, so not paginated.
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Addresses
           content:
@@ -2946,6 +3017,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CustomerAddressInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Added
           content:
@@ -2978,6 +3050,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/AddressPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Address
           content:
@@ -3015,6 +3088,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CustomerAddressUpdate'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Updated
           content:
@@ -3048,6 +3122,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/AddressPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Deleted
           content:
@@ -3083,6 +3158,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/AddressPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Default changed
           content:
@@ -3125,6 +3201,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of orders
           content:
@@ -3166,6 +3243,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/CustomerPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Statistics
           content:
@@ -3204,6 +3282,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Blocked
           content:
@@ -3238,6 +3317,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/CustomerPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Unblocked
           content:
@@ -3294,6 +3374,7 @@ paths:
               - service_id: 9
               - service_id: 10
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Estimate
           content:
@@ -3349,6 +3430,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PricingPreviewRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Calculation
           content:
@@ -3392,6 +3474,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Calculation
           content:
@@ -3437,6 +3520,7 @@ paths:
             schema:
               $ref: '#/components/schemas/OrderCalculationPreviewRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Calculation with a preview final
           content:
@@ -3472,6 +3556,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of events
           content:
@@ -3520,6 +3605,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Calculation
           content:
@@ -3630,6 +3716,7 @@ paths:
           type: string
           enum: [needs_acceptance, needs_measurement, awaiting_customer_confirmation, ready_to_wash, ready_for_delivery, ready_for_collection, outstanding_balance]
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Page of orders
           content:
@@ -3684,6 +3771,7 @@ paths:
                 contact_phone: '+998901112233'
               internal_note: Called at 10:00
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '409': { $ref: '#/components/responses/IdempotencyInProgress' }
         '201':
           description: Order created
@@ -3715,6 +3803,7 @@ paths:
       summary: 'Operational order counts: per status and per work-queue category'
       description: 'Permission: `orders.view` (no money — for staff without `reports.view`). The caller''s own factory only. Attention categories (Phase 9, same definitions as the list''s `attention` filter): `needs_acceptance` pending; `needs_measurement` received, or measuring and not finally priced; `awaiting_customer_confirmation` measuring, priced, not confirmed; `ready_to_wash` measuring, priced and confirmed; `ready_for_delivery` / `ready_for_collection` ready with / without delivery; `outstanding_balance` ready, delivering or completed with money still owed.'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Counts
           content:
@@ -3824,6 +3913,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -3868,6 +3958,7 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateOrderRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -3915,6 +4006,7 @@ paths:
             schema:
               $ref: '#/components/schemas/DiscountRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -3962,6 +4054,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AddOrderItemRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Order with the new item
           content:
@@ -4017,6 +4110,7 @@ paths:
             schema:
               $ref: '#/components/schemas/MeasurementRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4065,6 +4159,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4120,6 +4215,7 @@ paths:
             schema:
               $ref: '#/components/schemas/MeasurementRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4161,6 +4257,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4202,6 +4299,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4243,6 +4341,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4290,6 +4389,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4337,6 +4437,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4384,6 +4485,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AdvanceStatusRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order
           content:
@@ -4425,6 +4527,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Payments
           content:
@@ -4472,6 +4575,7 @@ paths:
             schema:
               $ref: '#/components/schemas/RecordPaymentRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '409': { $ref: '#/components/responses/IdempotencyInProgress' }
         '201':
           description: Payment recorded
@@ -4528,6 +4632,7 @@ paths:
               reference: null
               notes: null
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Refund recorded
           content:
@@ -4590,6 +4695,7 @@ paths:
               pickup_address_id: 3
               customer_note: Please call first
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '409': { $ref: '#/components/responses/IdempotencyInProgress' }
         '201':
           description: Order placed
@@ -4633,6 +4739,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order (customer view)
           content:
@@ -4678,6 +4785,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order (customer view)
           content:
@@ -4719,6 +4827,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Order (customer view)
           content:
@@ -4752,6 +4861,7 @@ paths:
       summary: List subscription plans
       description: 'SUPER_ADMIN only (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10, D11). Plan codes are labels only: the application checks features, never codes.'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Every plan, active and inactive, by sort_order
           content:
@@ -4808,6 +4918,7 @@ paths:
                 advanced_reports: false
                 max_employees: 5
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Plan created
           content:
@@ -4847,6 +4958,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: The plan
           content:
@@ -4891,6 +5003,7 @@ paths:
             schema:
               $ref: '#/components/schemas/SubscriptionPlanInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Plan updated
           content:
@@ -4932,6 +5045,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Plan active
           content:
@@ -4971,6 +5085,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Plan inactive
           content:
@@ -5003,6 +5118,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/FactoryPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Subscription overview
           content:
@@ -5036,6 +5152,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AssignSubscriptionRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Subscription overview after the change
           content:
@@ -5073,6 +5190,7 @@ paths:
             schema:
               $ref: '#/components/schemas/SubscriptionPaymentInput'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '409': { $ref: '#/components/responses/IdempotencyInProgress' }
         '201':
           description: Payment recorded; the overview after it
@@ -5110,6 +5228,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/FactoryPath'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Subscription overview after cancelling
           content:
@@ -5148,6 +5267,7 @@ paths:
       summary: The factory's own subscription
       description: 'Permission: `subscription.view` (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10). Renewal is arranged with the platform — there is no in-app payment. `subscription.manage` stays in the catalogue unused (D8).'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Plan, state, dates, features, limits with usage and this factory's payments (no `history`, no internal payment fields)
           content:
@@ -5197,6 +5317,7 @@ paths:
           - payment
           - refund
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `id`, `paid_at`, `order_number`, `customer`, `type`, `method`, `status`, `amount`, `reference`.'
           headers:
@@ -5247,6 +5368,7 @@ paths:
           - advertising
           - other
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `id`, `spent_on`, `category`, `amount`, `description`, `created_by`, `created_at`.'
           headers:
@@ -5280,6 +5402,7 @@ paths:
       - $ref: '#/components/parameters/ReportFrom'
       - $ref: '#/components/parameters/ReportTo'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `metric`, `value`.'
           headers:
@@ -5313,6 +5436,7 @@ paths:
       - $ref: '#/components/parameters/ReportFrom'
       - $ref: '#/components/parameters/ReportTo'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Dashboard
           content:
@@ -5373,6 +5497,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Ledger rows newest first; totals of the whole filter
           content:
@@ -5518,6 +5643,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Entries newest first
           content:
@@ -5590,6 +5716,7 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: A page of notifications and the unread count
           content:
@@ -5635,6 +5762,7 @@ paths:
       summary: My unread count (app badge)
       description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Unread count
           content:
@@ -5664,6 +5792,7 @@ paths:
       summary: Mark all mine as read
       description: 'CUSTOMER, FACTORY_OWNER or EMPLOYEE (Phase 13; docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md). Always the caller''s own; recipients are resolved server-side from the event, never sent by a client. Factory owners and employees need an active factory membership (active factory, active employment) — otherwise 403 like the organization surface; their token and devices are kept (Phase 14, D3).'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Marked
           content:
@@ -5704,6 +5833,7 @@ paths:
           type: string
           format: uuid
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Read (idempotent)
           content:
@@ -5748,6 +5878,7 @@ paths:
               platform: android
               locale: uz
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '201':
           description: Registered
           content:
@@ -5801,6 +5932,7 @@ paths:
             schema:
               $ref: '#/components/schemas/RemoveDeviceRequest'
       responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
           description: Removed (a token that is not the caller's is a no-op)
           content:
@@ -6000,6 +6132,16 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { success: false, message: Too many requests. Please try again later., errors: {} }
+    ServiceUnavailable:
+      description: 'Redis (rate limits, cache, queue) is unreachable (Phase 15, QF6): every API request depends on it. `code: service_unavailable` + Retry-After; never names a host or a connection. The request may have been refused before or after its write — idempotent writes can be retried with the same Idempotency-Key.'
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds to wait before retrying (30)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, message: The service is temporarily unavailable. Please try again shortly., errors: {}, code: service_unavailable }
     IdempotencyInProgress:
       description: 'Another request with the same Idempotency-Key is still being processed (Phase 15, QF2). Nothing was written by this one; retry after Retry-After and the first result is replayed. `code: idempotency_request_in_progress`.'
       headers:
@@ -6011,7 +6153,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { success: false, message: 'A request with this Idempotency-Key is still being processed. Please retry shortly.', errors: {}, code: idempotency_request_in_progress }
     StorageUnavailable:
-      description: 'File storage is unreachable (Phase 15, QF1). Nothing was saved — no record, no file; retry after Retry-After. `code: storage_unavailable`.'
+      description: 'File storage is unreachable (Phase 15, QF1): nothing was saved — no record, no file; `code: storage_unavailable`. Like every endpoint, also `code: service_unavailable` when Redis is unreachable (QF6). Retry after Retry-After.'
       headers:
         Retry-After:
           schema: { type: integer }

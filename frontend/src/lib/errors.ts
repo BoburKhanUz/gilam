@@ -26,6 +26,9 @@ export function describeFailure(f: ApiFailure, t: Dictionary, codes: Record<stri
       return Object.keys(f.errors).length > 0 ? { message: t.errors.validation, detail: null } : { message: t.errors.rule, detail };
     case f.status === 429:
       return { message: f.retryAfter ? fmt(t.errors.rateLimitedSeconds, { seconds: f.retryAfter }) : t.errors.rateLimited, detail: null };
+    // Phase 15 (QF6): a dependency (Redis) is down; the API says when to retry.
+    case f.status === 503:
+      return { message: f.retryAfter ? fmt(t.errors.unavailableSeconds, { seconds: f.retryAfter }) : t.errors.unavailable, detail: null };
     case f.status >= 500:
       return { message: t.errors.server, detail: null };
     default:

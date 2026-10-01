@@ -80,7 +80,7 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | 409 | an `Idempotency-Key` request is still in progress (`code: idempotency_request_in_progress`, `Retry-After`) | `A request with this Idempotency-Key is still being processed. …` | `{}` |
 | 429 | rate limit hit, including the per-account login lock (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
 | 500 | anything unexpected | `Server error.` | `{}` |
-| 503 | a required dependency is unreachable (Phase 15): `code: storage_unavailable` on uploads (nothing saved); `Retry-After` set | `File storage is temporarily unavailable. …` | `{}` |
+| 503 | a required dependency is unreachable (Phase 15): `code: storage_unavailable` on uploads (nothing saved); `code: service_unavailable` on any endpoint while Redis is down; `Retry-After` set | `File storage is temporarily unavailable. …` / `The service is temporarily unavailable. …` | `{}` |
 
 Authentication problems (401), authorization problems (403) and invalid
 input (422) are always distinguishable by status code.
@@ -171,6 +171,21 @@ Four writes accept an `Idempotency-Key` header: customer order placement
 - Without the header the endpoints behave as before (older clients).
   Other writes are not idempotent; payments and refunds stay bounded by
   the remaining amount / credit.
+
+## Dependencies and outages (Phase 15)
+
+| Dependency | Used for | When it is down |
+|---|---|---|
+| PostgreSQL | every record | API **500** `Server error.` (generic, nothing internal); `/up` 500 |
+| Redis | every API request (global and named rate limits), cache, queue (notifications, push), scheduler heartbeat | API **503** `code: service_unavailable` + `Retry-After: 30` on every endpoint, public ones included; `/up` 500; the queue worker exits and is restarted by Docker; queued jobs persist (AOF) |
+| Object storage (S3 / MinIO) | receipts, logos, avatars | uploads **503** `code: storage_unavailable` — nothing recorded, the previous file kept; everything else works (signed URLs are computed locally) |
+| Queue worker | stored notifications, push | requests unaffected; jobs wait in Redis and run when the worker is back |
+
+Only Redis connection failures become 503 (`ApiExceptionRenderer::isCacheOutage`);
+every other unexpected failure stays a generic 500. No response names a
+host, a connection string or a path. A Redis outage in the middle of a
+request can surface after its database write was committed: idempotent
+writes are safe to retry with the same `Idempotency-Key`.
 
 ## Headers
 
