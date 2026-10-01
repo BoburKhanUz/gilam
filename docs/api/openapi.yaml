@@ -896,6 +896,7 @@ paths:
                   type: string
                   format: binary
       responses:
+        '503': { $ref: '#/components/responses/StorageUnavailable' }
         '200':
           description: Logo stored
           content:
@@ -2330,6 +2331,7 @@ paths:
       summary: Record an expense
       description: 'Permission: `expenses.create` (Phase 10; docs/architecture/FINANCE_ANALYTICS.md §6.1; BUSINESS_RULES §14). Whole soʻm; `spent_on` is a business date (Asia/Tashkent), not in the future, not before 2020-01-01. The server sets factory, creator and timestamps: factory_id / created_by / updated_by / deleted_by → 422. JSON, or multipart with an optional `receipt`. Audited as `expense.created`. Rate limit `organization-uploads` (Phase 14, D11): 10 file uploads / min per user, shared by the logo, receipt and expense-with-receipt endpoints → 429 + Retry-After. Only requests carrying a `receipt` file count.'
       responses:
+        '503': { $ref: '#/components/responses/StorageUnavailable' }
         '201':
           description: Expense recorded
           content:
@@ -2506,6 +2508,7 @@ paths:
           minimum: 1
           maximum: 999999999999999999
       responses:
+        '503': { $ref: '#/components/responses/StorageUnavailable' }
         '200':
           description: Receipt saved
           content:
@@ -2846,6 +2849,7 @@ paths:
                   type: string
                   format: binary
       responses:
+        '503': { $ref: '#/components/responses/StorageUnavailable' }
         '200':
           description: Avatar stored
           content:
@@ -5978,6 +5982,16 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { success: false, message: Too many requests. Please try again later., errors: {} }
+    StorageUnavailable:
+      description: 'File storage is unreachable (Phase 15, QF1). Nothing was saved — no record, no file; retry after Retry-After. `code: storage_unavailable`.'
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds to wait before retrying (30)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { success: false, message: 'File storage is temporarily unavailable. Nothing was saved; please try again shortly.', errors: {}, code: storage_unavailable }
 
   schemas:
     SuccessEnvelope:

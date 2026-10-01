@@ -38,6 +38,8 @@ only (never their values).
 `multipart/form-data`, field `avatar`: jpg/png/webp, ≤ 2 MB, 64–4096 px.
 Stored privately; the response's `avatar_url` is a 30-minute signed URL.
 Replaces any previous avatar. **Rate limit:** 10/minute per customer.
+**503** `code: storage_unavailable` (+ `Retry-After: 30`) when object
+storage is unreachable: nothing is saved (Phase 15, QF1).
 
 ## DELETE /api/v1/customer/profile/avatar
 

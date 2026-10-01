@@ -36,6 +36,11 @@ final class ApiExceptionRenderer
             return ApiResponse::error($e->getMessage(), 403, extra: ['code' => $e->rule, ...($e->feature === null ? [] : ['feature' => $e->feature->value])]);
         }
 
+        if ($e instanceof DependencyUnavailable) {
+            return ApiResponse::error($e->getMessage(), 503, extra: ['code' => $e->rule],
+                headers: ['Retry-After' => (string) DependencyUnavailable::RETRY_AFTER_SECONDS]);
+        }
+
         if ($e instanceof ValidationException) {
             return ApiResponse::error('The given data was invalid.', 422, $e->errors());
         }

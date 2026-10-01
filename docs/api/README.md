@@ -79,6 +79,7 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | 422 | a business rule refused the change (e.g. factory already suspended, owner-only permission, invalid week) | the rule, in plain words | `{}` |
 | 429 | rate limit hit, including the per-account login lock (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
 | 500 | anything unexpected | `Server error.` | `{}` |
+| 503 | a required dependency is unreachable (Phase 15): `code: storage_unavailable` on uploads (nothing saved); `Retry-After` set | `File storage is temporarily unavailable. …` | `{}` |
 
 Authentication problems (401), authorization problems (403) and invalid
 input (422) are always distinguishable by status code.

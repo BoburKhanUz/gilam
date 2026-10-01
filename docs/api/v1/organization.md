@@ -42,6 +42,8 @@ logo. **200** `data.logo_url` (signed, 30 min).
 Rate limit `organization-uploads`: 10 file uploads per minute per user,
 shared with receipt uploads and expenses created with a receipt (429 +
 `Retry-After`; Phase 14, D11).
+**503** `code: storage_unavailable` (+ `Retry-After: 30`) when object
+storage is unreachable: nothing is saved (Phase 15, QF1).
 
 ## GET /api/v1/organization/settings
 
@@ -404,7 +406,9 @@ whole filter: `{ "amount": 3250000, "count": 3, "by_category": [ { "category":
 optional `receipt` (jpg / png / webp / pdf, ≤ 5 MB). **201** `data.expense`.
 A request carrying a receipt counts against `organization-uploads`
 (10 file uploads / min per user; JSON-only expenses are not counted).
-Audited as `expense.created`.
+Audited as `expense.created`. With a receipt and storage unreachable:
+**503** `storage_unavailable`, and the expense is **not** created either
+(one transaction; Phase 15, QF1).
 
 ## GET /api/v1/organization/expenses/{expense}
 
@@ -429,6 +433,8 @@ traceable. Audited as `expense.deleted`.
 Private object storage, one receipt per expense (the previous file is
 removed). Audited as `expense.receipt_updated` (never with the URL).
 Rate limit `organization-uploads` (10 / min per user, shared; 429).
+**503** `code: storage_unavailable` (+ `Retry-After: 30`) when object
+storage is unreachable: the current receipt is kept (Phase 15, QF1).
 
 ## DELETE /api/v1/organization/expenses/{expense}/receipt
 

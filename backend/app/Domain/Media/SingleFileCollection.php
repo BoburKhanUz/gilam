@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Media;
 
+use App\Exceptions\DependencyUnavailable;
 use App\Models\Media;
 use App\Models\User;
 use Closure;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -35,7 +37,7 @@ final class SingleFileCollection
     public function replace(Model $owner, string $collection, string $directory, UploadedFile $file, User $actor, Closure $inTransaction): Media
     {
         $disk = (string) config('filesystems.default');
-        $path = Storage::disk($disk)->putFileAs($directory, $file, Str::uuid().'.'.$file->extension());
+        $path = $this->store($disk, $directory, $file);
 
         try {
             /** @var Collection<int, Media> $previous */
@@ -58,7 +60,7 @@ final class SingleFileCollection
                 return [$media, $previous];
             });
         } catch (Throwable $e) {
-            Storage::disk($disk)->delete($path); // no orphaned upload
+            $this->deleteQuietly($disk, $path); // no orphaned upload
 
             throw $e;
         }
@@ -120,11 +122,52 @@ final class SingleFileCollection
         return Storage::build(['endpoint' => rtrim($public, '/')] + $config);
     }
 
-    /** @param Collection<int, Media> $files */
+    /**
+     * Writes the upload and returns its path, or refuses before anything is
+     * recorded (Phase 15, QF1): the disks do not throw, so a failed write
+     * comes back as `false` — never a path to store.
+     */
+    private function store(string $disk, string $directory, UploadedFile $file): string
+    {
+        $expected = trim($directory, '/').'/'.Str::uuid().'.'.$file->extension();
+
+        try {
+            $path = Storage::disk($disk)->putFileAs(dirname($expected), $file, basename($expected));
+        } catch (Throwable $e) {
+            throw DependencyUnavailable::storage($e);
+        }
+
+        if ($path !== $expected) {
+            throw DependencyUnavailable::storage();
+        }
+
+        return $path;
+    }
+
+    /**
+     * Removes replaced files after the commit. Best effort: the change is
+     * already committed, so an unreachable store leaves an orphan (logged
+     * by path only) instead of failing the request.
+     *
+     * @param  Collection<int, Media>  $files
+     */
     private function deleteFiles(Collection $files): void
     {
         foreach ($files as $file) {
-            Storage::disk($file->disk)->delete($file->path);
+            $this->deleteQuietly($file->disk, $file->path);
+        }
+    }
+
+    private function deleteQuietly(string $disk, string $path): void
+    {
+        try {
+            $deleted = Storage::disk($disk)->delete($path);
+        } catch (Throwable) {
+            $deleted = false;
+        }
+
+        if ($deleted !== true) {
+            Log::warning('media.orphaned_file', ['disk' => $disk, 'path' => $path]);
         }
     }
 }
