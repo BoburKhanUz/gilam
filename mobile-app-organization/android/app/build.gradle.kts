@@ -38,14 +38,15 @@ android {
     }
 
     // Release signing comes from android/key.properties (never committed; docs/mobile/README.md).
-    // Without it, release builds are signed with the debug key and are not publishable.
+    // Phase 15 (QF9): a release build without it fails — it is never signed with the debug key.
     val keyProperties = Properties().apply {
         val file = rootProject.file("key.properties")
         if (file.exists()) file.inputStream().use { load(it) }
     }
+    val signingProblem = releaseSigningProblem(keyProperties) { file(it) }
 
     signingConfigs {
-        if (keyProperties.containsKey("storeFile")) {
+        if (signingProblem == null) {
             create("release") {
                 storeFile = file(keyProperties.getProperty("storeFile"))
                 storePassword = keyProperties.getProperty("storePassword")
@@ -57,7 +58,22 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    // Fail before anything is compiled when a release artifact is requested
+    // without complete release signing; debug and profile builds are unaffected.
+    gradle.taskGraph.whenReady {
+        val releaseRequested = allTasks.any { task ->
+            task.project == project && task.name in setOf("assembleRelease", "bundleRelease", "packageRelease", "packageReleaseBundle")
+        }
+        if (releaseRequested && signingProblem != null) {
+            throw GradleException(
+                "Release signing is not configured: $signingProblem. Create android/key.properties " +
+                    "(storeFile, storePassword, keyAlias, keyPassword; see docs/mobile/README.md \"Release signing\"). " +
+                    "Release builds are never signed with the debug key.",
+            )
         }
     }
 }
@@ -70,4 +86,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+/** Why release signing cannot be used, or null when android/key.properties is complete. */
+fun releaseSigningProblem(properties: Properties, resolve: (String) -> File): String? {
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter { properties.getProperty(it).isNullOrBlank() }
+    if (missing.isNotEmpty()) return "android/key.properties is missing or lacks ${missing.joinToString()}"
+    val store = resolve(properties.getProperty("storeFile"))
+    return if (store.isFile) null else "the keystore ${store.name} (storeFile) does not exist"
 }

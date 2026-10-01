@@ -84,8 +84,15 @@ keyAlias=upload
 keyPassword=…
 ```
 
-Without it, release builds are signed with the debug key and must not be
-published. Application id: `uz.carpetplatform.customer`.
+<a id="release-signing"></a>**Release signing (Phase 15, QF9):** `flutter build apk --release` and
+`flutter build appbundle` **fail before compiling** when `key.properties` is
+missing, lacks one of the four values, or names a keystore that does not
+exist — a release build is never signed with the debug key. Debug and
+profile builds need no signing. A relative `storeFile` is resolved against
+`android/app/`. Never commit the keystore or the passwords (`*.jks`,
+`key.properties` are git-ignored); CI uses a throwaway keystore created per
+run. The same applies to the organization app (`uz.carpetplatform.organization`).
+Application id: `uz.carpetplatform.customer`.
 
 **Push (optional):** place the Firebase `google-services.json` at
 `android/app/google-services.json` (git-ignored) before building; without it

@@ -56,8 +56,9 @@ profile manifests for the local stack. Permissions: INTERNET only.
 
 **Signing:** `android/key.properties` (git-ignored, same format as the
 customer app: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
-Without it a release build is signed with the debug key and is not
-publishable.
+Without it (or with an incomplete one / a missing keystore) a release
+build **fails before compiling** (Phase 15, QF9) — it is never signed with
+the debug key; see [the customer app's notes](../README.md#release-signing).
 
 ## Shared code
 

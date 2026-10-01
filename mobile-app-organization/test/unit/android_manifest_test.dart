@@ -24,4 +24,19 @@ void main() {
     expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
     expect(manifest, isNot(contains('android:debuggable="true"')));
   });
+
+  test('a release build without release signing fails; it is never signed with the debug key (Phase 15, QF9)', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final release = RegExp(r'buildTypes \{\s*release \{(.*?)\}', dotAll: true).firstMatch(gradle)?.group(1) ?? '';
+    expect(release, contains('signingConfigs.findByName("release")'));
+    expect(gradle, isNot(contains('getByName("debug")')), reason: 'no debug-key fallback anywhere');
+    expect(gradle, contains('throw GradleException('));
+    expect(gradle, contains('"assembleRelease", "bundleRelease"'));
+    for (final key in ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']) {
+      expect(gradle, contains('"$key"'), reason: '$key is required');
+    }
+    final ignored = File('android/.gitignore').readAsStringSync();
+    expect(ignored, contains('key.properties'));
+    expect(ignored, contains('*.jks'));
+  });
 }
