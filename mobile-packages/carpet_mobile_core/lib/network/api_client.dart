@@ -79,8 +79,16 @@ class ApiClient {
     return ApiPage.parse(body, item);
   }
 
-  Future<Map<String, dynamic>> post(String path, {Object? body, bool anonymous = false}) =>
-      _send(() => _dio.post<dynamic>(path, data: body, options: _options(anonymous)));
+  /// [idempotencyKey]: sent as `Idempotency-Key` on the endpoints that
+  /// accept one (Phase 15) — see [IdempotentSubmission].
+  Future<Map<String, dynamic>> post(String path, {Object? body, bool anonymous = false, String? idempotencyKey}) =>
+      _send(
+        () => _dio.post<dynamic>(
+          path,
+          data: body,
+          options: _options(anonymous, headers: idempotencyKey == null ? null : {'Idempotency-Key': idempotencyKey}),
+        ),
+      );
 
   Future<Map<String, dynamic>> patch(String path, {Object? body}) => _send(() => _dio.patch<dynamic>(path, data: body));
 
@@ -145,7 +153,8 @@ class ApiClient {
     }
   }
 
-  Options _options(bool anonymous) => Options(extra: {'anonymous': anonymous});
+  Options _options(bool anonymous, {Map<String, String>? headers}) =>
+      Options(extra: {'anonymous': anonymous}, headers: headers);
 
   static Map<String, dynamic>? _clean(Map<String, dynamic>? query) =>
       query == null ? null : (Map.of(query)..removeWhere((_, v) => v == null || (v is String && v.isEmpty)));

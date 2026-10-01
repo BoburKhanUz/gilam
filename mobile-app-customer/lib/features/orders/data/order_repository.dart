@@ -1,3 +1,5 @@
+import 'package:carpet_mobile_core/network/idempotency.dart';
+
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_page.dart';
 import '../../../core/storage/local_store.dart';
@@ -45,6 +47,9 @@ class OrderRepository {
   /// Always live: an order's state decides what the customer may do.
   Future<OrderDetail> show(int id) async => _detail(await _api.get('customer/orders/$id'));
 
+  /// Places the order. With [submission] the request carries an
+  /// `Idempotency-Key` (Phase 15): a retry of the same order after a
+  /// timeout returns the first result instead of a second order.
   Future<OrderDetail> place({
     required int factoryId,
     required List<OrderLineInput> lines,
@@ -53,19 +58,27 @@ class OrderRepository {
     int? pickupAddressId,
     int? deliveryAddressId,
     String? note,
-  }) async => _detail(
-    await _api.post(
-      'customer/factories/$factoryId/orders',
-      body: {
-        'items': lines.map((l) => l.toJson()).toList(),
-        'pickup_required': pickup,
-        'delivery_required': delivery,
-        if (pickup) 'pickup_address_id': pickupAddressId,
-        if (delivery) 'delivery_address_id': deliveryAddressId,
-        if (note != null && note.trim().isNotEmpty) 'customer_note': note.trim(),
-      },
-    ),
-  );
+    IdempotentSubmission? submission,
+  }) async {
+    final body = {
+      'items': lines.map((l) => l.toJson()).toList(),
+      'pickup_required': pickup,
+      'delivery_required': delivery,
+      if (pickup) 'pickup_address_id': pickupAddressId,
+      if (delivery) 'delivery_address_id': deliveryAddressId,
+      if (note != null && note.trim().isNotEmpty) 'customer_note': note.trim(),
+    };
+    final order = _detail(
+      await _api.post(
+        'customer/factories/$factoryId/orders',
+        body: body,
+        idempotencyKey: submission?.keyFor({'factory': factoryId, ...body}),
+      ),
+    );
+    submission?.completed();
+
+    return order;
+  }
 
   /// Cancel, or decline the final price (same endpoint, reason required).
   Future<OrderDetail> cancel(int id, String reason) async =>

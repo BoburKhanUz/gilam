@@ -77,6 +77,7 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | 405 | wrong HTTP method | `Method not allowed.` | `{}` |
 | 422 | validation failed | `The given data was invalid.` | field → messages |
 | 422 | a business rule refused the change (e.g. factory already suspended, owner-only permission, invalid week) | the rule, in plain words | `{}` |
+| 409 | an `Idempotency-Key` request is still in progress (`code: idempotency_request_in_progress`, `Retry-After`) | `A request with this Idempotency-Key is still being processed. …` | `{}` |
 | 429 | rate limit hit, including the per-account login lock (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
 | 500 | anything unexpected | `Server error.` | `{}` |
 | 503 | a required dependency is unreachable (Phase 15): `code: storage_unavailable` on uploads (nothing saved); `Retry-After` set | `File storage is temporarily unavailable. …` | `{}` |
@@ -138,6 +139,38 @@ way (no account enumeration through the lock). Logged as
 The per-IP caps are deliberately looser than the per-account ones: many
 mobile users share one carrier IP (CGNAT), so throttling one attacked account
 must not lock out everyone behind the same IP (tested).
+
+## Idempotent writes (Phase 15)
+
+Four writes accept an `Idempotency-Key` header: customer order placement
+(`POST customer/factories/{factory}/orders`), staff manual orders
+(`POST organization/orders`), order payments
+(`POST organization/orders/{order}/payments`) and subscription payments
+(`POST admin/factories/{factory}/subscription/payments`).
+
+- The client generates one key per logical write (a UUID; 16–100 of
+  `A–Z a–z 0–9 - _`) and sends the **same** key on every retry of that
+  write — e.g. after a timeout, when it cannot know whether the first
+  attempt was saved.
+- Same key + same request (method, route parameters, body; key order in
+  the body does not matter): the first response is returned again, byte
+  for byte, with `Idempotent-Replayed: true`; nothing is written,
+  audited or notified a second time.
+- Same key + a different request: **422** `code: idempotency_key_reused`.
+- A second request while the first is still running waits for it and
+  then replays its result; after 10 s (`IDEMPOTENCY_LOCK_TIMEOUT_MS`) it
+  answers **409** `code: idempotency_request_in_progress` + `Retry-After: 1`.
+- A refused (4xx) or failed request stores nothing: the same key can be
+  retried once the cause is fixed.
+- The result is committed in the same transaction as the write, so a
+  request that times out on the client still leaves either a completed
+  key or nothing at all.
+- Keys are scoped to the calling user and the operation; results are
+  kept **24 hours** (`idempotency_keys`, pruned hourly by
+  `idempotency:prune`); after that the key is unknown again.
+- Without the header the endpoints behave as before (older clients).
+  Other writes are not idempotent; payments and refunds stay bounded by
+  the remaining amount / credit.
 
 ## Headers
 

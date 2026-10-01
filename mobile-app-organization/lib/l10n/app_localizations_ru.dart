@@ -1699,4 +1699,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String notifSubscriptionPaid(String amount, String date) {
     return 'Платёж за подписку зарегистрирован: $amount, до $date';
   }
+
+  @override
+  String get errorTimeoutSafeRetry =>
+      'Сервер не ответил. Данные могли сохраниться — повторная отправка безопасна: дубликата не будет.';
+
+  @override
+  String get errorStorageUnavailable =>
+      'Файловое хранилище временно недоступно. Ничего не сохранено — попробуйте чуть позже.';
+
+  @override
+  String get errorServiceUnavailable => 'Сервис временно недоступен. Попробуйте чуть позже.';
+
+  @override
+  String get errorStillProcessing => 'Запрос ещё выполняется. Повторите через несколько секунд — дубликата не будет.';
 }

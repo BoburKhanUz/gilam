@@ -59,6 +59,22 @@ orders, the signed-in user. Used only when the network fails, shown with a
 banner, never for mutations; wiped on logout / 401. Order detail and
 notifications are always live.
 
+## Retries and outages (Phase 15)
+
+- **Idempotent writes.** Order placement (`POST customer/factories/{id}/orders`) carry an `Idempotency-Key`
+  (`IdempotentSubmission`, `carpet_mobile_core/network/idempotency.dart`): one
+  UUID per write, reused unchanged while the same payload is retried and
+  replaced after success or when the payload changes. After a timeout the
+  app says that resubmitting is safe (`errorTimeoutSafeRetry`); the server
+  replays the first result, so nothing is created twice. Nothing is retried
+  automatically.
+- **503** (`ApiErrorKind.unavailable`): `storage_unavailable` → "nothing was
+  saved" (`errorStorageUnavailable`), `service_unavailable` →
+  `errorServiceUnavailable`; 409 `idempotency_request_in_progress` →
+  `errorStillProcessing`.
+- Tests: `test/journey/retry_test.dart` (a timed-out write is resent with the
+  same key and recorded once), core `test/idempotency_test.dart`.
+
 ## What the client never does
 
 Compute prices, totals, areas for billing, discounts, minimum top-ups,

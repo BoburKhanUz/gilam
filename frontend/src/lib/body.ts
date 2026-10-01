@@ -83,3 +83,13 @@ export function planBody(v: Values, formData: FormData, creating: boolean) {
     features: planFeatures(formData),
   };
 }
+
+/**
+ * The form's Idempotency-Key (Phase 15, QF2): created when the dialog
+ * opens and resent unchanged on every retry from it. Anything that is not
+ * a key the API accepts is ignored (the write then simply is not deduplicated).
+ */
+export function idempotencyKeyFrom(v: Values): string | undefined {
+  const key = v.idempotency_key;
+  return typeof key === "string" && /^[A-Za-z0-9_-]{16,100}$/.test(key) ? key : undefined;
+}

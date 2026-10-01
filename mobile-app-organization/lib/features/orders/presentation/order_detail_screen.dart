@@ -1,4 +1,5 @@
 import 'package:carpet_mobile_core/errors/api_exception.dart';
+import 'package:carpet_mobile_core/network/idempotency.dart';
 import 'package:carpet_mobile_core/utils/uz_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/errors/error_messages.dart';
 import '../../../core/permissions.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -35,8 +37,16 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   var _busy = false;
 
+  /// One key per payment being recorded: re-entering the same payment after
+  /// a timeout reuses it, so it is never recorded twice (Phase 15).
+  final _payment = IdempotentSubmission();
+
   /// One mutation at a time; the server's answer replaces the order.
-  Future<void> _run(Future<OrderDetail> Function(OrderRepository r) action, String done) async {
+  Future<void> _run(
+    Future<OrderDetail> Function(OrderRepository r) action,
+    String done, {
+    ErrorContext errorContext = ErrorContext.general,
+  }) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -44,7 +54,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       if (mounted) context.showMessage(done);
     } on Object catch (e) {
       if (!mounted) return;
-      context.showError(e);
+      context.showError(e, context: errorContext);
       if (e is ApiException && e.kind == ApiErrorKind.forbidden) {
         // Permissions may have changed: reload them and the order's actions.
         await ref.read(sessionProvider.notifier).refreshContext();
@@ -80,8 +90,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final input = await showPaymentSheet(context, remaining: order.payment.remainingAmount);
     if (input == null || !mounted) return;
     await _run(
-      (r) => r.recordPayment(widget.orderId, amount: input.amount, method: input.method, reference: input.reference),
+      (r) => r.recordPayment(
+        widget.orderId,
+        amount: input.amount,
+        method: input.method,
+        reference: input.reference,
+        submission: _payment,
+      ),
       context.l10n.paymentRecorded,
+      errorContext: ErrorContext.idempotentWrite,
     );
   }
 

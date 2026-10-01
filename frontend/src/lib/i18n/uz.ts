@@ -318,6 +318,7 @@ const uz = {
     recordTitle: "Toʻlovni qayd etasizmi?",
     recordBody: "Faqat haqiqatda qabul qilingan pulni qayd eting. Toʻlov oʻchirilmaydi va tahrirlanmaydi.",
     recorded: "Toʻlov qayd etildi.",
+    retrySafe: "API javob bermadi. Toʻlov saqlangan boʻlishi mumkin — shu oynadan qayta yuborish xavfsiz: u ikki marta yozilmaydi.",
     amount: "Summa (soʻm)",
     method: "Toʻlov usuli",
     reference: "Hujjat / tranzaksiya raqami",
@@ -337,6 +338,8 @@ const uz = {
       subscription_plan_inactive: "Bu tarif faol emas — yangi biriktirish mumkin emas.",
       no_subscription: "Korxonada hali obuna yoʻq. Avval tarif biriktiring.",
       no_live_subscription: "Amaldagi obuna davri yoʻq.",
+      idempotency_request_in_progress: "Shu toʻlov hali qayd etilmoqda. Bir necha soniyadan soʻng qayta yuboring — ikki marta yozilmaydi.",
+      idempotency_key_reused: "Maʼlumotlar oʻzgardi: oynani yopib, toʻlovni qaytadan kiriting.",
     },
   },
   plans: {

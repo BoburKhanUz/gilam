@@ -17,6 +17,10 @@ enum ApiErrorKind {
   /// 422 business-rule refusal (no field errors), maybe with a [ApiException.code].
   rule,
   rateLimited,
+
+  /// 503: a dependency (storage, cache) is down; nothing was saved
+  /// (Phase 15) — with a [ApiException.code] and a [ApiException.retryAfter].
+  unavailable,
   server,
   unknown,
 }
@@ -57,6 +61,10 @@ class ApiException implements Exception {
   static const subscriptionReadOnly = 'subscription_read_only';
   static const featureNotInPlan = 'feature_not_in_plan';
   static const planLimitReached = 'plan_limit_reached';
+  static const storageUnavailable = 'storage_unavailable';
+  static const serviceUnavailable = 'service_unavailable';
+  static const idempotencyKeyReused = 'idempotency_key_reused';
+  static const idempotencyInProgress = 'idempotency_request_in_progress';
 
   static const _detailKeys = ['feature', 'limit', 'allowed', 'used'];
 
@@ -102,6 +110,7 @@ class ApiException implements Exception {
       409 => ApiErrorKind.conflict,
       422 => errors.isEmpty ? ApiErrorKind.rule : ApiErrorKind.validation,
       429 => ApiErrorKind.rateLimited,
+      503 => ApiErrorKind.unavailable,
       >= 500 => ApiErrorKind.server,
       _ => ApiErrorKind.unknown,
     };

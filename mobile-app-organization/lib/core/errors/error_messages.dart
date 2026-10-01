@@ -3,7 +3,14 @@ import 'package:carpet_mobile_core/errors/api_exception.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Where an error happened, to pick the most helpful wording.
-enum ErrorContext { general, signIn }
+enum ErrorContext {
+  general,
+  signIn,
+
+  /// A write the server deduplicates (manual order, payment; Phase 15):
+  /// a timeout says retrying is safe.
+  idempotentWrite,
+}
 
 /// A user-facing message for any error (ORGANIZATION_MOBILE_APP.md §6). A
 /// 403 always reads "no permission" and nothing changes locally; the
@@ -20,6 +27,7 @@ class ErrorMessage {
     if (error is! ApiException) return ErrorMessage(l.errorUnknown);
 
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
+    if (error.code == ApiException.idempotencyInProgress) return ErrorMessage(l.errorStillProcessing);
     if (error.code == 'no_credit') return ErrorMessage(l.errorNoCredit);
     if (error.code == 'refund_exceeds_credit') return ErrorMessage(l.errorRefundExceedsCredit, error.message);
     // Phase 11: subscription refusals (SUBSCRIPTION_SAAS.md §9).
@@ -33,7 +41,9 @@ class ErrorMessage {
 
     return switch (error.kind) {
       ApiErrorKind.network => ErrorMessage(l.errorNetwork),
-      ApiErrorKind.timeout => ErrorMessage(l.errorTimeout),
+      ApiErrorKind.timeout => ErrorMessage(
+        context == ErrorContext.idempotentWrite ? l.errorTimeoutSafeRetry : l.errorTimeout,
+      ),
       ApiErrorKind.unauthorized => ErrorMessage(
         context == ErrorContext.signIn ? l.invalidCredentials : l.sessionExpired,
       ),
@@ -42,6 +52,9 @@ class ErrorMessage {
       ApiErrorKind.validation => ErrorMessage(l.errorValidation, error.fieldErrors.values.expand((e) => e).firstOrNull),
       ApiErrorKind.rule || ApiErrorKind.conflict => ErrorMessage(l.errorRule, error.message),
       ApiErrorKind.rateLimited => ErrorMessage(l.errorRateLimited),
+      ApiErrorKind.unavailable => ErrorMessage(
+        error.code == ApiException.storageUnavailable ? l.errorStorageUnavailable : l.errorServiceUnavailable,
+      ),
       ApiErrorKind.server => ErrorMessage(l.errorServer),
       ApiErrorKind.unknown => ErrorMessage(l.errorUnknown),
     };

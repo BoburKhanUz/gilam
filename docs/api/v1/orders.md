@@ -43,6 +43,9 @@ or rejection.
 
 ## POST /api/v1/customer/factories/{factory}/orders
 
+**Idempotent** (Phase 15): send an `Idempotency-Key` header and reuse it on
+retries — see [README › Idempotent writes](../README.md#idempotent-writes-phase-15).
+
 CUSTOMER only; rate limit `customer-orders` (10/min per customer).
 
 ```json
@@ -136,6 +139,9 @@ Attention categories — one definition, shared with the list's
 | `outstanding_balance` | ready, delivering or completed with `remaining_amount` > 0 |
 
 ## POST /api/v1/organization/orders
+
+**Idempotent** (Phase 15): send an `Idempotency-Key` header and reuse it on
+retries — see [README › Idempotent writes](../README.md#idempotent-writes-phase-15).
 
 `orders.create`. A manual order (walk-in or registered customer record
 of this factory).
@@ -277,6 +283,9 @@ completed` only without delivery. Invalid jumps → 422.
 `payments.view`. **200** `data.payments[]`.
 
 ## POST /api/v1/organization/orders/{order}/payments
+
+**Idempotent** (Phase 15): send an `Idempotency-Key` header and reuse it on
+retries — see [README › Idempotent writes](../README.md#idempotent-writes-phase-15).
 
 `payments.create`. `{ "amount": 50000, "method": "card", "reference":
 "POS-1", "notes": null }` — whole UZS, 1 … remaining amount; methods

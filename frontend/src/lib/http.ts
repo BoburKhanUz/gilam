@@ -37,7 +37,7 @@ export async function request<T>(
   baseUrl: string,
   method: "GET" | "POST" | "PATCH",
   path: string,
-  options: { token?: string; body?: unknown; query?: Query; fetchImpl?: typeof fetch; timeoutMs?: number; forwardedFor?: string | null } = {},
+  options: { token?: string; body?: unknown; query?: Query; fetchImpl?: typeof fetch; timeoutMs?: number; forwardedFor?: string | null; idempotencyKey?: string } = {},
 ): Promise<ApiResult<T>> {
   const doFetch = options.fetchImpl ?? fetch;
   let response: Response;
@@ -50,6 +50,8 @@ export async function request<T>(
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
         // The browser's address (Phase 14, D5); the API trusts it only from this server.
         ...(options.forwardedFor ? { "X-Forwarded-For": options.forwardedFor } : {}),
+        // Phase 15 (QF2): a retried write replays the first result instead of writing twice.
+        ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       cache: "no-store",

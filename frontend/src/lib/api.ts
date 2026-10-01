@@ -11,7 +11,7 @@ import { getSession } from "./session";
  * clears the cookie. Every other outcome is returned for the page to show
  * (the API is the authority: 403 / 404 / 422 … are never guessed here).
  */
-export async function api<T>(method: "GET" | "POST" | "PATCH", path: string, options: { body?: unknown; query?: Query } = {}): Promise<ApiResult<T>> {
+export async function api<T>(method: "GET" | "POST" | "PATCH", path: string, options: { body?: unknown; query?: Query; idempotencyKey?: string } = {}): Promise<ApiResult<T>> {
   const session = await getSession();
   if (!session) redirect("/login");
   const result = await request<T>(apiBaseUrl(), method, path, { ...options, token: session.token, forwardedFor: await clientAddress() });

@@ -21,6 +21,15 @@ describe("API transport", () => {
     expect(init.cache).toBe("no-store");
   });
 
+  it("sends an Idempotency-Key only when given (Phase 15)", async () => {
+    const fetchImpl = reply(201, { success: true, message: "OK", data: {} });
+    await request("http://api", "POST", "/admin/factories/1/subscription/payments", { body: { amount: 1 }, idempotencyKey: "3f2b8c1e-5a4d-4e8b-9c2f-7d1a6b0e4f93", fetchImpl });
+    await request("http://api", "POST", "/admin/factories/1/subscription/cancel", { body: {}, fetchImpl });
+    const headers = (fetchImpl.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => init.headers as Record<string, string>);
+    expect(headers[0]["Idempotency-Key"]).toBe("3f2b8c1e-5a4d-4e8b-9c2f-7d1a6b0e4f93");
+    expect(headers[1]).not.toHaveProperty("Idempotency-Key");
+  });
+
   it("maps validation errors, business codes and Retry-After", async () => {
     const v = await request("http://api", "POST", "/x", { fetchImpl: reply(422, { success: false, message: "The given data was invalid.", errors: { name: ["required"] } }) });
     expect(v).toMatchObject({ ok: false, status: 422, errors: { name: ["required"] }, code: null });

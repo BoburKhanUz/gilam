@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factoryProfileBody, paymentBody, planBody, planErrorKeys, planFeatures, positiveId } from "@/lib/body";
+import { factoryProfileBody, idempotencyKeyFrom, paymentBody, planBody, planErrorKeys, planFeatures, positiveId } from "@/lib/body";
 
 function fd(entries: [string, string][]): FormData {
   const f = new FormData();
@@ -57,5 +57,20 @@ describe("form → API bodies", () => {
     expect(positiveId("1; drop")).toBeNull();
     expect(positiveId("../1")).toBeNull();
     expect(positiveId(undefined)).toBeNull();
+  });
+
+  it("the form's Idempotency-Key is passed on only when the API would accept it (Phase 15)", () => {
+    const uuid = "3f2b8c1e-5a4d-4e8b-9c2f-7d1a6b0e4f93";
+    expect(idempotencyKeyFrom({ idempotency_key: uuid })).toBe(uuid);
+    expect(idempotencyKeyFrom({})).toBeUndefined();
+    for (const bad of ["short", "x".repeat(101), "has space 1234567890", "a\nb0123456789abcdef", "ключ-ключ-ключ-ключ"]) {
+      expect(idempotencyKeyFrom({ idempotency_key: bad })).toBeUndefined();
+    }
+  });
+
+  it("an identical resubmission produces an identical body (same fingerprint on the API)", () => {
+    const values = { amount: "199000", method: "bank_transfer", reference: "BANK-7", paid_at: "", notes: "", idempotency_key: "3f2b8c1e-5a4d-4e8b-9c2f-7d1a6b0e4f93" };
+    expect(JSON.stringify(paymentBody(values))).toBe(JSON.stringify(paymentBody({ ...values })));
+    expect(paymentBody(values)).not.toHaveProperty("idempotency_key");
   });
 });

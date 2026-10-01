@@ -47,6 +47,12 @@ return [
     | Provide via environment/secrets at provisioning time; never commit
     | values, and remove SUPER_ADMIN_PASSWORD from the environment afterwards.
     */
+    'idempotency' => [
+        // Phase 15 (QF2): how long a request waits for another one holding the
+        // same Idempotency-Key before answering 409 (milliseconds).
+        'lock_timeout_ms' => (int) env('IDEMPOTENCY_LOCK_TIMEOUT_MS', 10000),
+    ],
+
     'super_admin' => [
         'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
         'email' => env('SUPER_ADMIN_EMAIL'),

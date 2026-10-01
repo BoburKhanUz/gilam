@@ -18,10 +18,14 @@ class ErrorMessage {
 
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
     if (error.code == ApiException.factoryNotAcceptingOrders) return ErrorMessage(l.errorFactoryUnavailable);
+    if (error.code == ApiException.idempotencyInProgress) return ErrorMessage(l.errorStillProcessing);
 
     return switch (error.kind) {
       ApiErrorKind.network => ErrorMessage(l.errorNetwork),
-      ApiErrorKind.timeout => ErrorMessage(l.errorTimeout),
+      // Order placement is idempotent (Phase 15): retrying cannot create a duplicate.
+      ApiErrorKind.timeout => ErrorMessage(
+        context == ErrorContext.placeOrder ? l.errorTimeoutSafeRetry : l.errorTimeout,
+      ),
       ApiErrorKind.unauthorized => ErrorMessage(
         context == ErrorContext.signIn ? l.invalidCredentials : l.sessionExpired,
       ),
@@ -34,6 +38,9 @@ class ErrorMessage {
       ApiErrorKind.validation => ErrorMessage(l.errorValidation),
       ApiErrorKind.rule || ApiErrorKind.conflict => ErrorMessage(l.errorRule, error.message),
       ApiErrorKind.rateLimited => ErrorMessage(l.errorRateLimited),
+      ApiErrorKind.unavailable => ErrorMessage(
+        error.code == ApiException.storageUnavailable ? l.errorStorageUnavailable : l.errorServiceUnavailable,
+      ),
       ApiErrorKind.server => ErrorMessage(l.errorServer),
       ApiErrorKind.unknown => ErrorMessage(l.errorUnknown),
     };

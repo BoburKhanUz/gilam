@@ -1701,4 +1701,19 @@ class AppLocalizationsUz extends AppLocalizations {
   String notifSubscriptionPaid(String amount, String date) {
     return 'Obuna toʻlovi qayd etildi: $amount, $date gacha';
   }
+
+  @override
+  String get errorTimeoutSafeRetry =>
+      'Server javob bermadi. Maʼlumot saqlangan boʻlishi mumkin — qayta yuborish xavfsiz: u ikki marta yozilmaydi.';
+
+  @override
+  String get errorStorageUnavailable =>
+      'Fayl xizmati vaqtincha ishlamayapti. Hech narsa saqlanmadi — birozdan soʻng qayta urinib koʻring.';
+
+  @override
+  String get errorServiceUnavailable => 'Xizmat vaqtincha ishlamayapti. Birozdan soʻng qayta urinib koʻring.';
+
+  @override
+  String get errorStillProcessing =>
+      'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.';
 }

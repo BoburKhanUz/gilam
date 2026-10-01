@@ -25,5 +25,8 @@ Schedule::command('subscriptions:sync')->hourly()->withoutOverlapping();
 // Phase 13: owner reminders (7 days, 1 day, expired) after the sync persisted states.
 Schedule::command('subscriptions:remind')->hourly()->withoutOverlapping();
 
+// Phase 15 (QF2): stored idempotent results are kept 24 hours.
+Schedule::command('idempotency:prune')->hourly()->withoutOverlapping();
+
 // Phase 13 retention: 12 months of notifications, 60 idle days for device tokens.
 Schedule::command('notifications:prune')->daily()->withoutOverlapping();

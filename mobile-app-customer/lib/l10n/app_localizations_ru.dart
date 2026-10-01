@@ -881,4 +881,18 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get pushInfo =>
       'Push-уведомления показывают только номер заказа, название фабрики и статус заказа. Их можно отключить в настройках телефона; уведомления останутся в разделе «События» приложения.';
+
+  @override
+  String get errorTimeoutSafeRetry =>
+      'Сервер не ответил. Данные могли сохраниться — повторная отправка безопасна: дубликата не будет.';
+
+  @override
+  String get errorStorageUnavailable =>
+      'Файловое хранилище временно недоступно. Ничего не сохранено — попробуйте чуть позже.';
+
+  @override
+  String get errorServiceUnavailable => 'Сервис временно недоступен. Попробуйте чуть позже.';
+
+  @override
+  String get errorStillProcessing => 'Запрос ещё выполняется. Повторите через несколько секунд — дубликата не будет.';
 }

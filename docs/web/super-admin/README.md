@@ -113,6 +113,15 @@ frontend/tests/            Vitest (unit, components, route handlers, API contrac
 frontend/e2e/              Playwright specs (credentials from env / files)
 ```
 
+## Retries (Phase 15)
+
+Recording a subscription payment is idempotent: each opening of the
+payment dialog gets a hidden `idempotency_key` (`IdempotencyKeyField`), the
+server action forwards it as `Idempotency-Key`, and resubmitting the same
+dialog after a failure replays the first result instead of recording a
+second payment. When the API does not answer, the dialog says that
+resubmitting is safe (`subscription.retrySafe`).
+
 ## Scope
 
 Deferred (D5, not built): owners list, employees / customers / orders

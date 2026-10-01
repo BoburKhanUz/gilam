@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:carpet_mobile_core/errors/api_exception.dart';
+import 'package:carpet_mobile_core/network/idempotency.dart';
 import 'package:carpet_mobile_core/utils/uz_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/error_messages.dart';
 import '../../../core/permissions.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -44,6 +46,10 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
   final _deliveryAddress = TextEditingController();
   final _note = TextEditingController();
   var _busy = false;
+
+  /// One key per order being created: a retry after a timeout reuses it, so
+  /// the server never creates the order twice (Phase 15).
+  final _submission = IdempotentSubmission();
   Quote? _quote;
   Object? _quoteError;
   Timer? _quoteTimer;
@@ -134,6 +140,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
             pickupAddress: _pickupAddress.text,
             deliveryAddress: _deliveryAddress.text,
             internalNote: _note.text,
+            submission: _submission,
           );
       refreshOrderLists(ref.invalidate);
       if (!mounted) return;
@@ -142,7 +149,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.kind == ApiErrorKind.validation) setState(() => _errors = e.fieldErrors);
-      context.showError(e);
+      context.showError(e, context: ErrorContext.idempotentWrite);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

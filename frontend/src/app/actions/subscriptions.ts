@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { api } from "@/lib/api";
-import { paymentBody, positiveId } from "@/lib/body";
+import { idempotencyKeyFrom, paymentBody, positiveId } from "@/lib/body";
 import type { FormState } from "@/lib/errors";
 import { getDictionary } from "@/lib/i18n/server";
 import { paymentSchema, type Schema } from "@/lib/schemas";
@@ -34,8 +34,15 @@ export async function recordPayment(_: FormState, formData: FormData): Promise<F
   if (!factoryId) return { status: "error", message: t.errors.notFound, at: Date.now() };
   const bad = await invalid(values, paymentSchema);
   if (bad) return bad;
-  const result = await api("POST", `/admin/factories/${factoryId}/subscription/payments`, { body: paymentBody(values) });
-  if (!result.ok) return failed(result, values, t.subscription.codes);
+  const result = await api("POST", `/admin/factories/${factoryId}/subscription/payments`, {
+    body: paymentBody(values),
+    idempotencyKey: idempotencyKeyFrom(values),
+  });
+  if (!result.ok) {
+    const state = await failed(result, values, t.subscription.codes);
+    // No answer from the API: the payment may be recorded; resubmitting this form is safe (same key).
+    return result.status === 0 ? { ...state, message: t.subscription.retrySafe } : state;
+  }
   refresh();
   return ok(t.subscription.recorded);
 }

@@ -422,5 +422,21 @@
         "type": "String"
       }
     }
+  },
+  "errorTimeoutSafeRetry": "Server javob bermadi. Maʼlumot saqlangan boʻlishi mumkin — qayta yuborish xavfsiz: u ikki marta yozilmaydi.",
+  "@errorTimeoutSafeRetry": {
+    "description": "Phase 15 error message"
+  },
+  "errorStorageUnavailable": "Fayl xizmati vaqtincha ishlamayapti. Hech narsa saqlanmadi — birozdan soʻng qayta urinib koʻring.",
+  "@errorStorageUnavailable": {
+    "description": "Phase 15 error message"
+  },
+  "errorServiceUnavailable": "Xizmat vaqtincha ishlamayapti. Birozdan soʻng qayta urinib koʻring.",
+  "@errorServiceUnavailable": {
+    "description": "Phase 15 error message"
+  },
+  "errorStillProcessing": "Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.",
+  "@errorStillProcessing": {
+    "description": "Phase 15 error message"
   }
 }

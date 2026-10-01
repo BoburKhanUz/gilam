@@ -1,5 +1,6 @@
 import 'package:carpet_mobile_core/network/api_client.dart';
 import 'package:carpet_mobile_core/network/api_page.dart';
+import 'package:carpet_mobile_core/network/idempotency.dart';
 import 'package:carpet_mobile_core/storage/local_store.dart';
 import 'package:carpet_mobile_core/storage/read_through.dart';
 
@@ -146,27 +147,38 @@ class OrderRepository {
   );
 
   /// Returns the updated order (the server recalculates paid / remaining / credit).
+  /// With [submission] the request is idempotent (Phase 15): retrying the
+  /// same payment after a timeout never records it twice.
   Future<OrderDetail> recordPayment(
     int id, {
     required int amount,
     required PaymentMethod method,
     String? reference,
-  }) async => _detail(
-    await _api.post(
-      'organization/orders/$id/payments',
-      body: {
-        'amount': amount,
-        'method': method.wire,
-        if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
-      },
-    ),
-  );
+    IdempotentSubmission? submission,
+  }) async {
+    final body = {
+      'amount': amount,
+      'method': method.wire,
+      if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
+    };
+    final order = _detail(
+      await _api.post(
+        'organization/orders/$id/payments',
+        body: body,
+        idempotencyKey: submission?.keyFor({'order': id, ...body}),
+      ),
+    );
+    submission?.completed();
+
+    return order;
+  }
 
   Future<List<PaymentRecord>> orderPayments(int id) async => [
     for (final p in (await _api.get('organization/orders/$id/payments'))['payments'] as List<dynamic>)
       PaymentRecord.fromJson(p as Map<String, dynamic>),
   ];
 
+  /// A manual order; with [submission] idempotent (Phase 15).
   Future<OrderDetail> create({
     required int customerId,
     required List<OrderLineInput> lines,
@@ -175,20 +187,22 @@ class OrderRepository {
     String? pickupAddress,
     String? deliveryAddress,
     String? internalNote,
-  }) async => _detail(
-    await _api.post(
-      'organization/orders',
-      body: {
-        'factory_customer_id': customerId,
-        'items': lines.map((l) => l.toJson()).toList(),
-        'pickup_required': pickup,
-        'delivery_required': delivery,
-        if (pickup) 'pickup_address': {'address_line': pickupAddress?.trim()},
-        if (delivery) 'delivery_address': {'address_line': deliveryAddress?.trim()},
-        if (internalNote != null && internalNote.trim().isNotEmpty) 'internal_note': internalNote.trim(),
-      },
-    ),
-  );
+    IdempotentSubmission? submission,
+  }) async {
+    final body = {
+      'factory_customer_id': customerId,
+      'items': lines.map((l) => l.toJson()).toList(),
+      'pickup_required': pickup,
+      'delivery_required': delivery,
+      if (pickup) 'pickup_address': {'address_line': pickupAddress?.trim()},
+      if (delivery) 'delivery_address': {'address_line': deliveryAddress?.trim()},
+      if (internalNote != null && internalNote.trim().isNotEmpty) 'internal_note': internalNote.trim(),
+    };
+    final order = _detail(await _api.post('organization/orders', body: body, idempotencyKey: submission?.keyFor(body)));
+    submission?.completed();
+
+    return order;
+  }
 
   /// The server's quote at current prices (`pricing.view`); stores nothing.
   Future<Quote> preview(List<OrderLineInput> lines) async => Quote.fromJson(

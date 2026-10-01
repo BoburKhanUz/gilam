@@ -23,7 +23,8 @@ void main() {
       409: ApiErrorKind.conflict,
       429: ApiErrorKind.rateLimited,
       500: ApiErrorKind.server,
-      503: ApiErrorKind.server,
+      502: ApiErrorKind.server,
+      503: ApiErrorKind.unavailable,
       418: ApiErrorKind.unknown,
     };
     cases.forEach((status, kind) {
@@ -145,6 +146,40 @@ void main() {
       expect(message.title, l.errorRule);
       expect(message.detail, 'This order can no longer be cancelled.');
       expect(message.text, contains('no longer be cancelled'));
+    });
+
+    test('Phase 15: an outage says nothing was saved; a timed-out order says retrying is safe', () {
+      final storage = ApiException.fromResponse(
+        _response(
+          503,
+          {
+            'success': false,
+            'message': 'File storage is temporarily unavailable.',
+            'errors': <String, dynamic>{},
+            'code': 'storage_unavailable',
+          },
+          headers: {
+            'retry-after': ['30'],
+          },
+        ),
+      );
+      expect(storage.kind, ApiErrorKind.unavailable);
+      expect(storage.retryAfter, const Duration(seconds: 30));
+      expect(ErrorMessage.of(l, storage).title, l.errorStorageUnavailable);
+      expect(l.errorStorageUnavailable, contains('Hech narsa saqlanmadi'));
+      expect(
+        ErrorMessage.of(l, const ApiException(ApiErrorKind.unavailable, code: 'service_unavailable')).title,
+        l.errorServiceUnavailable,
+      );
+      expect(ErrorMessage.of(l, const ApiException(ApiErrorKind.timeout)).title, l.errorTimeout);
+      expect(
+        ErrorMessage.of(l, const ApiException(ApiErrorKind.timeout), context: ErrorContext.placeOrder).title,
+        l.errorTimeoutSafeRetry,
+      );
+      expect(
+        ErrorMessage.of(l, const ApiException(ApiErrorKind.conflict, code: 'idempotency_request_in_progress')).title,
+        l.errorStillProcessing,
+      );
     });
   });
 }

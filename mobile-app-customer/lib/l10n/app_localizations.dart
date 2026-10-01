@@ -1753,6 +1753,30 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.'**
   String get pushInfo;
+
+  /// Phase 15 error message
+  ///
+  /// In uz, this message translates to:
+  /// **'Server javob bermadi. Maʼlumot saqlangan boʻlishi mumkin — qayta yuborish xavfsiz: u ikki marta yozilmaydi.'**
+  String get errorTimeoutSafeRetry;
+
+  /// Phase 15 error message
+  ///
+  /// In uz, this message translates to:
+  /// **'Fayl xizmati vaqtincha ishlamayapti. Hech narsa saqlanmadi — birozdan soʻng qayta urinib koʻring.'**
+  String get errorStorageUnavailable;
+
+  /// Phase 15 error message
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmat vaqtincha ishlamayapti. Birozdan soʻng qayta urinib koʻring.'**
+  String get errorServiceUnavailable;
+
+  /// Phase 15 error message
+  ///
+  /// In uz, this message translates to:
+  /// **'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.'**
+  String get errorStillProcessing;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

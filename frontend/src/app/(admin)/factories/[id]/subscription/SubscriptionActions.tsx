@@ -5,6 +5,7 @@ import { Ban, CalendarX, Receipt, Repeat } from "lucide-react";
 import { assignPlan, cancelSubscription, recordPayment } from "@/app/actions/subscriptions";
 import { ConfirmAction } from "@/components/ConfirmAction";
 import { SelectField } from "@/components/Form";
+import { IdempotencyKeyField } from "@/components/IdempotencyKeyField";
 import { useT } from "@/components/I18nProvider";
 import { PaymentFields } from "@/components/PaymentFields";
 import { money } from "@/lib/format";
@@ -79,6 +80,7 @@ export function SubscriptionActions({ factoryId, plans, currentPlanId, running, 
           hidden={hidden}
           schema={paymentSchema}
         >
+          <IdempotencyKeyField />
           <PaymentFields />
         </ConfirmAction>
       )}

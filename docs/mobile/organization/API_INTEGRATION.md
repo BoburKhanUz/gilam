@@ -71,6 +71,22 @@ Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
   `plan_limit_reached` (+ `allowed`) → the employee limit. A context
   without `subscription` (older server) hides nothing.
 
+## Retries and outages (Phase 15)
+
+- **Idempotent writes.** Manual orders and order payments carry an `Idempotency-Key`
+  (`IdempotentSubmission`, `carpet_mobile_core/network/idempotency.dart`): one
+  UUID per write, reused unchanged while the same payload is retried and
+  replaced after success or when the payload changes. After a timeout the
+  app says that resubmitting is safe (`errorTimeoutSafeRetry`); the server
+  replays the first result, so nothing is created twice. Nothing is retried
+  automatically.
+- **503** (`ApiErrorKind.unavailable`): `storage_unavailable` → "nothing was
+  saved" (`errorStorageUnavailable`), `service_unavailable` →
+  `errorServiceUnavailable`; 409 `idempotency_request_in_progress` →
+  `errorStillProcessing`.
+- Tests: `test/journey/retry_test.dart` (a timed-out write is resent with the
+  same key and recorded once), core `test/idempotency_test.dart`.
+
 ## Offline cache (read-only)
 
 `readThrough`: network first; on a network failure the last cached copy is

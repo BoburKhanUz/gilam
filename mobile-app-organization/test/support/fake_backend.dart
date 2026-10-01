@@ -41,6 +41,10 @@ class FakeResponse {
   factory FakeResponse.error(int status, String message, {Map<String, List<String>> errors = const {}, String? code}) =>
       FakeResponse(status, {'success': false, 'message': message, 'errors': errors, 'code': ?code});
 
+  /// The server received the request but the answer never arrived
+  /// (receive timeout) — Phase 15 retry tests.
+  factory FakeResponse.timeout() => const FakeResponse(-1, {});
+
   final int status;
   final Map<String, dynamic> body;
   final Map<String, String> headers;
@@ -78,6 +82,9 @@ class FakeBackend implements HttpClientAdapter {
     }
     final handler = routes['${options.method} ${_path(options)}'];
     final response = handler == null ? FakeResponse.error(404, 'Resource not found.') : handler(options);
+    if (response.status == -1) {
+      throw DioException.receiveTimeout(timeout: const Duration(seconds: 30), requestOptions: options);
+    }
 
     if (response.text != null) {
       return ResponseBody.fromBytes(

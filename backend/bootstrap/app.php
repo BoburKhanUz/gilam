@@ -3,6 +3,7 @@
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureActiveMembership;
+use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\EnsureSubscriptionWritable;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -68,6 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'writable' => EnsureSubscriptionWritable::class,
             'feature' => RequirePlanFeature::class,
             'member' => EnsureActiveMembership::class,
+            'idempotent' => EnsureIdempotency::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

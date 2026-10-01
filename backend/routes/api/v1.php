@@ -121,7 +121,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin
     Route::prefix('factories/{factory}/subscription')->name('factories.subscription.')->controller(FactorySubscriptionController::class)->group(function () {
         Route::get('/', 'show')->name('show');
         Route::post('/', 'assign')->name('assign');
-        Route::post('payments', 'recordPayment')->name('payments.store');
+        Route::post('payments', 'recordPayment')->middleware('idempotent')->name('payments.store');
         Route::post('cancel', 'cancel')->name('cancel');
     });
 
@@ -206,7 +206,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
         // Orders (docs/architecture/ORDER_MANAGEMENT.md §4–§5: permission per action).
         Route::prefix('orders')->name('orders.')->group(function () {
             Route::get('/', [OrganizationOrderController::class, 'index'])->middleware('can:orders.view')->name('index');
-            Route::post('/', [OrganizationOrderController::class, 'store'])->middleware('can:orders.create')->name('store');
+            Route::post('/', [OrganizationOrderController::class, 'store'])->middleware(['can:orders.create', 'idempotent'])->name('store');
             Route::get('summary', [OrganizationOrderController::class, 'summary'])->middleware('can:orders.view')->name('summary');
             Route::get('{order}', [OrganizationOrderController::class, 'show'])->middleware('can:orders.view')->name('show');
             Route::patch('{order}', [OrganizationOrderController::class, 'update'])->middleware('can:orders.update')->name('update');
@@ -227,7 +227,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
             });
 
             Route::get('{order}/payments', [OrderPaymentController::class, 'index'])->middleware('can:payments.view')->name('payments.index');
-            Route::post('{order}/payments', [OrderPaymentController::class, 'store'])->middleware('can:payments.create')->name('payments.store');
+            Route::post('{order}/payments', [OrderPaymentController::class, 'store'])->middleware(['can:payments.create', 'idempotent'])->name('payments.store');
             Route::post('{order}/refunds', [OrderPaymentController::class, 'refund'])->middleware('can:payments.create')->name('refunds.store');
         });
 
@@ -286,7 +286,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
 
     Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');
     Route::post('factories/{factory}/orders', [CustomerOrderController::class, 'store'])
-        ->middleware('throttle:customer-orders')->name('orders.store');
+        ->middleware(['throttle:customer-orders', 'idempotent'])->name('orders.store');
     Route::get('orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('orders/{order}/confirm-final', [CustomerOrderController::class, 'confirmFinal'])->name('orders.confirm-final');

@@ -116,6 +116,9 @@ a database constraint). **200** the overview.
 
 ## POST /api/v1/admin/factories/{factory}/subscription/payments
 
+**Idempotent** (Phase 15): send an `Idempotency-Key` header and reuse it on
+retries — see [README › Idempotent writes](../README.md#idempotent-writes-phase-15).
+
 SUPER_ADMIN only. Records money that already arrived: `amount` (1 …
 1,000,000,000), `method` (`cash` \| `card` \| `bank_transfer` \| `online`),
 optional `reference` (≤ 100), `paid_at` (default now, not in the future),

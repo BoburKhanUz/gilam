@@ -18,11 +18,11 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Accept', 'Accept-Language', 'Authorization', 'Content-Type', 'X-Request-Id'],
+    'allowed_headers' => ['Accept', 'Accept-Language', 'Authorization', 'Content-Type', 'X-Request-Id', 'Idempotency-Key'],
 
     // Readable by allowed browser clients: request correlation, rate-limit
     // back-off and CSV export file names.
-    'exposed_headers' => ['X-Request-Id', 'Retry-After', 'Content-Disposition'],
+    'exposed_headers' => ['X-Request-Id', 'Retry-After', 'Content-Disposition', 'Idempotent-Replayed'],
 
     'max_age' => 600,
 

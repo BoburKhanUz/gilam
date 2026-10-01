@@ -1,3 +1,4 @@
+import 'package:carpet_mobile_core/network/idempotency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +40,10 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
   var _placing = false;
   ErrorMessage? _placeError;
 
+  /// One key per order being placed: a retry after a timeout reuses it, so
+  /// the server never creates the order twice (Phase 15).
+  final _submission = IdempotentSubmission();
+
   Future<void> _place(PublicFactory factory, OrderDraft draft) async {
     setState(() {
       _placing = true;
@@ -55,6 +60,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
             pickupAddressId: draft.pickupAddressId,
             deliveryAddressId: draft.deliveryAddressId,
             note: draft.note,
+            submission: _submission,
           );
       ref.read(analyticsProvider).track(AnalyticsEvent.orderCreated, {
         'factory_id': factory.id,
