@@ -47,20 +47,35 @@ and an **API contract test** against captured admin responses
 
 ## End-to-end + accessibility (Playwright + axe)
 
-Against a running stack (Docker `--profile web` or `next start`).
-Playwright is the environment's (D10); `@axe-core/playwright` is a dev
-dependency. Credentials come from the environment or files:
+**Always against a throwaway database (Phase 15, QF3)** — the suite never
+writes to the development database:
 
 ```bash
-cd frontend
-E2E_BASE_URL=http://localhost:3000 \
-E2E_ADMIN_LOGIN=admin@example.test E2E_ADMIN_PASSWORD_FILE=/path/to/file \
-E2E_OWNER_LOGIN=owner@example.test E2E_OWNER_PASSWORD_FILE=/path/to/file \
-npm run e2e
+docker compose up -d            # postgres, redis, minio, app image
+cd frontend && npm run e2e      # = bash e2e/run-isolated.sh [playwright args]
 ```
 
-18 tests (serial; they create plans `E2E_T…` / `E2E_P…` and a factory
-`E2E Wash …` — the database is never reset):
+`e2e/run-isolated.sh` creates `carpet_platform_e2e_<run>` on the Docker
+PostgreSQL, migrates and seeds it (Super Admin and demo accounts with
+passwords generated for that run only), serves the API on it from its own
+container (`127.0.0.1:8191`, own Redis prefix, synchronous queue), builds
+and serves the web app against that API (`127.0.0.1:3191`), runs
+Playwright, and — also after a failure or Ctrl-C — removes the web server,
+the container, the database and the run's Redis keys. Ports:
+`E2E_API_PORT`, `E2E_WEB_PORT`; skip the build with `E2E_SKIP_BUILD=1`.
+Running Playwright directly (`npm run e2e:playwright`) is refused unless
+`E2E_ISOLATED=1`, which only the script sets. Playwright is the
+environment's (D10); `@axe-core/playwright` is a dev dependency.
+
+The development database was cleaned once (2026-10-01) of the earlier
+runs' residue after a backup: 9 `E2E Wash …` factories with their owners,
+subscriptions, subscription payments, notifications and audit entries,
+and their 18 `E2E_T…` / `E2E_P…` plans — each verified to be a Playwright
+artifact with no order, customer, payment, service or employee depending
+on it (PHASE_15_QA_FINAL.md).
+
+18 tests (serial; in the throwaway database they create plans `E2E_T…` /
+`E2E_P…` and a factory `E2E Wash …`):
 
 - **auth** — protected page → login with `next`; empty fields refused
   before any request; wrong password; a factory owner refused with no

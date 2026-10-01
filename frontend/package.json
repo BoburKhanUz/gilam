@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "NODE_PATH=${PLAYWRIGHT_NODE_PATH:-/opt/node22/lib/node_modules} playwright test -c e2e/playwright.config.ts"
+    "e2e": "bash e2e/run-isolated.sh",
+    "e2e:playwright": "NODE_PATH=${PLAYWRIGHT_NODE_PATH:-/opt/node22/lib/node_modules} playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "lucide-react": "1.48.0",

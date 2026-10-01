@@ -5,8 +5,9 @@ import { defineConfig, devices } from "playwright/test";
  * up -d, or `next start`). Playwright comes from the environment (D10).
  * Credentials: E2E_ADMIN_LOGIN + E2E_ADMIN_PASSWORD[_FILE]; optional
  * E2E_OWNER_LOGIN + E2E_OWNER_PASSWORD[_FILE] for the non-admin refusal.
- * The tests create plans and factories prefixed "E2E" (the dev database
- * is never reset).
+ * The tests create plans and factories prefixed "E2E": run them with
+ * `npm run e2e` (e2e/run-isolated.sh), which gives every run its own
+ * throwaway database and removes it afterwards (Phase 15, QF3).
  */
 export default defineConfig({
   testDir: ".",
