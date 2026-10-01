@@ -6189,8 +6189,8 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription]
-          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API.'
+          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable]
+          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6).'
         feature:
           type: string
           enum: [analytics, exports, advanced_reports]

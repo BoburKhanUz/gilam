@@ -187,6 +187,22 @@ host, a connection string or a path. A Redis outage in the middle of a
 request can surface after its database write was committed: idempotent
 writes are safe to retry with the same `Idempotency-Key`.
 
+## Contract tests (Phase 15)
+
+`openapi.yaml` is checked against real responses, not only against the
+route list: `tests/Feature/Contract/OpenApiResponseContractTest` calls all
+136 operations (four roles, the full order / payment / subscription
+lifecycle) and validates every response with `opis/json-schema` (a
+**dev** dependency; nothing runs in production) — the status must be
+documented for the operation, the content type declared, the body must
+match its schema (required fields, types, nullability, enums, formats,
+arrays, pagination), and it may not contain fields the schema does not
+declare. Documented error responses (401, 403, 404, 422 validation and
+rule codes, 429, 503 `storage_unavailable`, idempotent replays and key
+reuse) are validated the same way. A self-test proves the validator
+rejects drift. `ApiDocumentationTest` still pins routes = operations
+(136 / 136) and the markdown references.
+
 ## Headers
 
 Every API response carries `X-Request-Id` (echoing a well-formed incoming
