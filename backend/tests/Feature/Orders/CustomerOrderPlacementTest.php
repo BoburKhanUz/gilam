@@ -109,6 +109,9 @@ class CustomerOrderPlacementTest extends TestCase
         foreach ([$foreign->id, $unpriced->id, $inactive->id, 999_999] as $serviceId) {
             $this->assertApiError($this->place($customer, $c['factory']->id, ['items' => [['service_id' => $serviceId, 'length' => '1', 'width' => '1']]]), 422);
         }
+        // Refused by the factory check itself, not only by a later layer (price lookup, composite key).
+        $this->assertApiError($this->place($customer, $c['factory']->id, ['items' => [['service_id' => $foreign->id, 'length' => '1', 'width' => '1']]]), 422)
+            ->assertJsonPath('message', 'One or more services are not offered by this factory.');
 
         // Extras only: an order needs a cleaning service.
         $this->assertApiError($this->place($customer, $c['factory']->id, ['items' => [['service_id' => $c['disinfection']->id]]]), 422);

@@ -117,6 +117,7 @@ class TrustedProxiesTest extends TestCase
         $this->assertSame(['172.31.254.2'], TrustConfiguredProxies::parse('172.31.254.2'));
         $this->assertSame(['10.0.0.0/8', '192.168.1.1', '2001:db8::/32', '::1'], TrustConfiguredProxies::parse(' 10.0.0.0/8 ,192.168.1.1,, 2001:db8::/32, ::1 '));
         $this->assertSame(['0.0.0.0/0'], TrustConfiguredProxies::parse('0.0.0.0/0'), 'explicit, if unwise, is allowed');
+        $this->assertSame(['fd00:1::/64', '2001:db8::/128'], TrustConfiguredProxies::parse('fd00:1::/64,2001:db8::/128'), 'IPv6 masks go up to 128');
 
         foreach (['*', '**', 'REMOTE_ADDR', 'proxy.local', '10.0.0.0/33', '2001:db8::/129', '10.0.0.0/', '10.0.0.0/x', '10.0.0.0/-1', '256.1.1.1', '10.0.0.1/8/8', '10.0.0.1, *'] as $bad) {
             try {

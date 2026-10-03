@@ -10,9 +10,20 @@ declare(strict_types=1);
  * fail for every mutant ("killed"); a survivor means the rule is not
  * actually tested. Format: [id, what breaks, file, search, replace, tests].
  *
- * Phase 14's equivalent mutant AU11 (attempts while locked extend the
- * lock) is left out: Laravel's limiter fixes the window at the first hit,
- * so it has no observable effect (PHASE_14_SECURITY_FINAL.md §4).
+ * Left out because they are equivalent — no test can tell them apart from
+ * the real code (PHASE_15_QA_FINAL.md §5):
+ * - P14-AU11 attempts while locked extend the lock: Laravel's limiter fixes
+ *   the window at the first hit (PHASE_14_SECURITY_FINAL.md §4).
+ * - P9-Q32 payment on a cancelled order, P9-Q35 staff_actions for
+ *   customers: documented in ORGANIZATION_MOBILE_APP.md (the generated
+ *   remaining_amount is 0 for those orders; customers have no membership).
+ * - P10-F94 open balance counting cancelled orders: the same generated
+ *   remaining_amount is 0 for cancelled / rejected orders.
+ * - P10-F17 a preset period with `from`: `to` carries the same
+ *   prohibited_if and required_with rules, so the request is refused anyway.
+ * - P6-M15 remaining_amount without GREATEST in the Phase 6 migration: the
+ *   column is dropped and redefined by 2026_10_02_000003 (Phase 7).
+ * Phase 5–13 mutants whose code was later rewritten were not carried over.
  */
 
 $phase14 = ['tests/Feature/Security', 'tests/Feature/Auth', 'tests/Unit/Support/ProductionSafetyTest.php'];
@@ -60,7 +71,6 @@ return [
     ['P6-M12', 'as-of boundary excludes the start instant', 'app/Domain/Pricing/PriceResolver.php', '->where(\'effective_from\', \'<=\', $at)', '->where(\'effective_from\', \'<\', $at)', ['tests/Feature/Pricing']],
     ['P6-M13', 'quote not factory-scoped', 'app/Domain/Pricing/QuoteCalculator.php', "->where('factory_id', \$factory->id)\n            ->where('is_active', true)", '->where(\'is_active\', true)', ['tests/Feature/Pricing']],
     ['P6-M14', 'inactive services quotable', 'app/Domain/Pricing/QuoteCalculator.php', "->where('factory_id', \$factory->id)\n            ->where('is_active', true)", '->where(\'factory_id\', $factory->id)', ['tests/Feature/Pricing']],
-    ['P6-M15', 'credit hidden as negative remaining', 'database/migrations/2026_10_01_000002_split_remaining_and_credit_on_orders_table.php', 'GENERATED ALWAYS AS (GREATEST(COALESCE(final_total, estimated_total) - paid_amount, 0)) STORED', 'GENERATED ALWAYS AS (COALESCE(final_total, estimated_total) - paid_amount) STORED', ['tests/Feature/Pricing']],
     ['P6-M16', 'payment state ignores overpayment', 'app/Enums/OrderPaymentState.php', '$paid > $payable => self::OVERPAID,', '', ['tests/Feature/Pricing']],
     ['P6-M17', 'final overwrites the estimate', 'app/Domain/Orders/FinalizeOrderPricing.php', '$order->forceFill($totals->toColumns(\'final\') + [', '$order->forceFill($totals->toColumns(\'estimated\') + $totals->toColumns(\'final\') + [', ['tests/Feature/Pricing']],
     ['P6-M18', 'estimate view built from final measurements', 'app/Domain/Pricing/PricingLine.php', '$stage === \'estimate\' => [\'estimate\', $item->estimated_length, $item->estimated_width, $item->estimated_quantity],', '$stage === \'estimate\' && ! $item->isMeasured() => [\'estimate\', $item->estimated_length, $item->estimated_width, $item->estimated_quantity],', ['tests/Feature/Pricing']],
@@ -153,16 +163,14 @@ return [
     ['P9-Q29', 'update_details ignores permission', 'app/Domain/Orders/StaffActions.php', '\'update_details\' => $can(Permission::ORDERS_UPDATE),', '\'update_details\' => true,', ['tests/Feature/OrganizationApp']],
     ['P9-Q30', 'discount without pricing.manage', 'app/Domain/Orders/StaffActions.php', ' && $can(Permission::PRICING_MANAGE)', '', ['tests/Feature/OrganizationApp']],
     ['P9-Q31', 'discount after pricing', 'app/Domain/Orders/StaffActions.php', '\'discount\' => $can(Permission::ORDERS_UPDATE) && $can(Permission::PRICING_MANAGE) && ! $order->isFinallyPriced(),', '\'discount\' => $can(Permission::ORDERS_UPDATE) && $can(Permission::PRICING_MANAGE),', ['tests/Feature/OrganizationApp']],
-    ['P9-Q32', 'payment on cancelled', 'app/Domain/Orders/StaffActions.php', "\n                && ! in_array(\$status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true) && \$order->remaining_amount > 0", "\n                && \$order->remaining_amount > 0", ['tests/Feature/OrganizationApp']],
     ['P9-Q33', 'payment when nothing owed', 'app/Domain/Orders/StaffActions.php', ' && $order->remaining_amount > 0,', ',', ['tests/Feature/OrganizationApp']],
     ['P9-Q34', 'payment ignores permission', 'app/Domain/Orders/StaffActions.php', "'record_payment' => \$can(Permission::PAYMENTS_CREATE)\n", "'record_payment' => true\n", ['tests/Feature/OrganizationApp']],
-    ['P9-Q35', 'staff_actions leak to customers', 'app/Http/Resources/OrderDetailResource.php', '\'staff_actions\' => $this->when($this->forStaff && ', '\'staff_actions\' => $this->when(', ['tests/Feature/OrganizationApp']],
     ['P9-Q36', 'activity unscoped', 'app/Http/Controllers/Api/V1/Organization/ActivityController.php', 'OrderStatusHistory::query()', 'OrderStatusHistory::query()->withoutGlobalScopes()', ['tests/Feature/OrganizationApp']],
     ['P9-Q37', 'activity actor filter ignored', 'app/Http/Controllers/Api/V1/Organization/ActivityController.php', '? $q->where(\'metadata->actor_role\', \'customer\')', '? $q', ['tests/Feature/OrganizationApp']],
     ['P9-Q38', 'activity staff filter includes customers', 'app/Http/Controllers/Api/V1/Organization/ActivityController.php', '->orWhere(\'metadata->actor_role\', \'!=\', \'customer\')', '->orWhereNotNull(\'metadata->actor_role\')', ['tests/Feature/OrganizationApp']],
     ['P9-Q39', 'activity N+1', 'app/Http/Controllers/Api/V1/Organization/ActivityController.php', '->with([\'order.factoryCustomer\', \'changedBy\'])', '', ['tests/Feature/OrganizationApp']],
     ['P9-Q40', 'activity final_total on every event', 'app/Http/Resources/ActivityResource.php', '\'final_total\' => in_array($event, self::PRICE_EVENTS, true) ? ($this->metadata[\'final_total\'] ?? null) : null,', '\'final_total\' => $this->metadata[\'final_total\'] ?? $this->order->final_total,', ['tests/Feature/OrganizationApp']],
-    ['P9-Q50', 'journal wrong timezone', 'app/Http/Requests/Api/V1/Organization/BusinessDateRange.php', 'return $from === null ? null : CarbonImmutable::createFromFormat(\'!Y-m-d\', $from, (string) config(\'platform.business_timezone\'))->utc();', 'return $from === null ? null : CarbonImmutable::createFromFormat(\'!Y-m-d\', $from, \'UTC\');', ['tests/Feature/OrganizationApp']],
+    ['P9-Q50', 'journal wrong timezone', 'app/Http/Requests/Api/V1/Organization/BusinessDateRange.php', 'return $from === null ? null : CarbonImmutable::createFromFormat(\'!Y-m-d\', $from, (string) config(\'platform.business_timezone\'))->utc();', 'return $from === null ? null : CarbonImmutable::createFromFormat(\'!Y-m-d\', $from, \'UTC\');', ['tests/Feature/OrganizationApp', 'tests/Feature/Lists']],
     ['P9-Q51', 'conditionViolation ignores confirmation', 'app/Domain/Orders/ChangeOrderStatus.php', "            \$to === OrderStatus::WASHING && ! \$order->isFinalConfirmed() => 'The customer must confirm the final price before washing.',\n", '', ['tests/Feature/Orders']],
 
     // finance, refunds, reports (Phase 10): 91
@@ -182,7 +190,6 @@ return [
     ['P10-F14', 'today in utc', 'app/Domain/Reports/ReportPeriod.php', 'return CarbonImmutable::now(self::timezone())->startOfDay();', 'return CarbonImmutable::now(\'UTC\')->startOfDay()->shiftTimezone(self::timezone());', ['tests/Feature/Finance']],
     ['P10-F15', 'inverted custom allowed', 'app/Domain/Reports/ReportPeriod.php', 'if ($to->lessThan($from)) {', 'if (false) {', ['tests/Feature/Finance']],
     ['P10-F16', 'date with range allowed', 'app/Http/Requests/Api/V1/Organization/ReportPeriodInput.php', '\'prohibits:from,to\'', '\'sometimes\'', ['tests/Feature/Finance']],
-    ['P10-F17', 'preset takes range', 'app/Http/Requests/Api/V1/Organization/ReportPeriodInput.php', '\'from\' => [\'required_if:period,custom\', \'required_with:to\', \'date_format:Y-m-d\', \'prohibited_if:period,\'.$presets],', '\'from\' => [\'required_if:period,custom\', \'required_with:to\', \'date_format:Y-m-d\'],', ['tests/Feature/Finance']],
     ['P10-F18', '367 days allowed', 'app/Http/Requests/Api/V1/Organization/ReportPeriodInput.php', '>= ReportPeriod::MAX_DAYS', '> ReportPeriod::MAX_DAYS', ['tests/Feature/Finance']],
     ['P10-F19', 'plain from/to not custom', 'app/Http/Requests/Api/V1/Organization/ReportPeriodInput.php', '($type === null && $from !== null)', 'false', ['tests/Feature/Finance']],
     ['P10-F20', 'anchor date ignored', 'app/Http/Requests/Api/V1/Organization/ReportPeriodInput.php', '$date === null ? ReportPeriod::today() : ReportPeriod::date($date)', 'ReportPeriod::today()', ['tests/Feature/Finance']],
@@ -250,7 +257,6 @@ return [
     ['P10-F91', 'orders not distinct', 'app/Domain/Reports/FactoryAnalytics.php', 'COUNT(DISTINCT order_items.order_id) AS orders', 'COUNT(order_items.order_id) AS orders', ['tests/Feature/Finance']],
     ['P10-F92', 'new uses last order', 'app/Domain/Reports/FactoryAnalytics.php', '->selectRaw(\'MIN(created_at) AS first_at\')', '->selectRaw(\'MAX(created_at) AS first_at\')', ['tests/Feature/Finance']],
     ['P10-F93', 'active only completed', 'app/Domain/Reports/FactoryAnalytics.php', '$active = (int) $orders()->where(\'created_at\'', '$active = (int) $orders()->where(\'status\', \'completed\')->where(\'created_at\'', ['tests/Feature/Finance']],
-    ['P10-F94', 'balance includes cancelled', 'app/Domain/Reports/FactoryAnalytics.php', '$withBalance = (int) $orders()->whereNotIn(\'status\', [OrderStatus::CANCELLED->value, OrderStatus::REJECTED->value])', '$withBalance = (int) $orders()', ['tests/Feature/Finance']],
     ['P10-F95', 'top without customers.view', 'app/Http/Controllers/Api/V1/Organization/AnalyticsController.php', 'withTopCustomers: $context->membership()->allows(Permission::CUSTOMERS_VIEW)', 'withTopCustomers: true', ['tests/Feature/Finance']],
     ['P10-F96', 'top limit 11', 'app/Domain/Reports/FactoryAnalytics.php', '->limit(10)', '->limit(11)', ['tests/Feature/Finance']],
     ['P10-F97', 'top ascending', 'app/Domain/Reports/FactoryAnalytics.php', '->orderByDesc(\'billed\')->orderBy(\'orders.factory_customer_id\')', '->orderBy(\'billed\')->orderBy(\'orders.factory_customer_id\')', ['tests/Feature/Finance']],
@@ -515,7 +521,7 @@ return [
     ['P14-CO2', 'credentials', 'config/cors.php', '\'supports_credentials\' => false,', '\'supports_credentials\' => true,', $phase14],
     ['P14-CO3', 'pattern any', 'config/cors.php', '\'allowed_origins_patterns\' => [],', '\'allowed_origins_patterns\' => [\'#.*#\'],', $phase14],
     ['P14-CO4', 'no trim', 'config/cors.php', 'array_map(\'trim\', explode(\',\', (string) env(\'CORS_ALLOWED_ORIGINS\', \'\')))', 'explode(\',\', (string) env(\'CORS_ALLOWED_ORIGINS\', \'\'))', $phase14],
-    ['P14-CO5', 'all headers', 'config/cors.php', '\'allowed_headers\' => [\'Accept\', \'Accept-Language\', \'Authorization\', \'Content-Type\', \'X-Request-Id\'],', '\'allowed_headers\' => [\'*\'],', $phase14],
+    ['P14-CO5', 'all headers', 'config/cors.php', '\'allowed_headers\' => [\'Accept\', \'Accept-Language\', \'Authorization\', \'Content-Type\', \'X-Request-Id\', \'Idempotency-Key\'],', '\'allowed_headers\' => [\'*\'],', $phase14],
     ['P14-BA1', 'role after binding', 'bootstrap/app.php', "        \$middleware->prependToPriorityList(ResolveFactoryContext::class, EnsureUserHasRole::class);\n", '', $phase14],
     ['P14-BA2', 'active after binding', 'bootstrap/app.php', "        \$middleware->prependToPriorityList(EnsureUserHasRole::class, EnsureUserIsActive::class);\n", '', $phase14],
 
