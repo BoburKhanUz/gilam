@@ -1,0 +1,9 @@
+# Temporary: checks that Actions can start a run in this repository (removed again).
+name: Actions probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Actions can start a run"
