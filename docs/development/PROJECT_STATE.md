@@ -19,14 +19,14 @@ Living document. Update after every completed phase / major milestone.
 - Phase 12 — Super Admin Web Application (Next.js): **COMPLETED**
 - Phase 13 — Notifications & Integrations: **COMPLETED**
 - Phase 14 — Security Audit: **COMPLETED**
-- Phase 15 — Testing & QA: **COMPLETED** (awaiting approval; GitHub Actions blocked by a repository setting)
+- Phase 15 — Testing & QA: **COMPLETED** (awaiting approval; first CI run on GitHub pending)
 - Phase 16 — Production Readiness: **NEXT**
 
 ## Phase 15 Checkpoint
 
 ```
 PHASE: 15
-STATUS: COMPLETED (one owner action: enable GitHub Actions)
+STATUS: COMPLETED (first CI run on GitHub pending)
 
 BASELINE: Phase 14 at 4a44b51 — 744 tests / 30,375 assertions, 136 API
 routes, 31 migrations. Audit at 06d32e5 (QF1–QF11); every finding
@@ -55,9 +55,9 @@ GATE:
     infra:check 5 / 5, 796 tests, smoke 16 / 16; development data
     identical afterwards
 [x] Docker: 8 / 8 healthy; /up 200
-[ ] CI on GitHub: every run ends in startup_failure (also a minimal probe
-    workflow) — repository / account setting; owner to enable Actions
-    and check billing
+[ ] CI on GitHub: runs ended in startup_failure (also a minimal probe
+    workflow) until the owner enabled Actions on 2026-10-03; first run
+    pending
 
 KNOWN ISSUES / LIMITATIONS: PHASE_15_QA_FINAL.md §6.
 

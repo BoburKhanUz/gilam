@@ -1,9 +1,9 @@
 # Phase 15 — Testing & QA: as built
 
-Status: **implemented; every approved gate passed locally** (§8). One item
-needs the repository owner: GitHub Actions does not start any run in this
-repository (§6, first item), so the new CI workflow has not yet run on
-GitHub; each of its jobs was run here step for step.
+Status: **implemented; every approved gate passed locally** (§8). GitHub
+Actions did not start runs in this repository until the owner enabled it
+on 2026-10-03 (§6, first item); the first CI run on GitHub follows that.
+Each of its jobs had been run here step for step.
 
 Audit, findings QF1–QF11 and the decisions: [`PHASE_15_QA_AUDIT.md`](PHASE_15_QA_AUDIT.md).
 This document records what was built, how it is verified and what remains.
@@ -115,8 +115,8 @@ How it works:
   a repository or account setting rather than `ci.yml`. Likely causes are
   Actions disabled for the repository, or the account's Actions
   minutes / spending limit for private repositories. The setting cannot be
-  read from this environment. **Owner action:** enable Actions (Settings →
-  Actions) and check billing; the next push then runs `ci.yml`.
+  read from this environment. The owner enabled Actions on 2026-10-03;
+  the first run of `ci.yml` follows that.
 - The mutation job is nightly / on demand (about 1 hour); pull requests
   run the full suite instead.
 - Live concurrency of idempotent writes is proven by the process-pool tests
@@ -211,4 +211,4 @@ plans were kept.
 | Mutation | 500 / 500 (6 documented equivalents) |
 | Clean environment | green; development data unchanged |
 | Docker | 8 / 8 healthy |
-| CI on GitHub | **blocked by repository / account setting** (§6) |
+| CI on GitHub | Actions enabled 2026-10-03; first run pending (§6) |
