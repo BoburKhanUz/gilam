@@ -151,9 +151,12 @@ class _Header extends StatelessWidget {
                       color: profile.phoneVerified ? AppColors.success : context.colors.onSurfaceVariant,
                     ),
                     const SizedBox(width: 2),
-                    Text(
-                      profile.phoneVerified ? l.phoneVerified : l.phoneNotVerified,
-                      style: context.theme.textTheme.bodySmall,
+                    Flexible(
+                      child: Text(
+                        profile.phoneVerified ? l.phoneVerified : l.phoneNotVerified,
+                        style: context.theme.textTheme.bodySmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),

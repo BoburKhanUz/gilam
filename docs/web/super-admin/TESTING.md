@@ -96,8 +96,19 @@ on it (PHASE_15_QA_FINAL.md).
   not-found pages.
 - **axe** WCAG 2.1 A / AA on every screen and on open dialogs — zero
   violations; any console error or CSP violation fails a test.
+- **navigation** (Phase 15, QF8; `e2e/navigation.spec.ts`) — refresh and
+  direct URLs on every protected page and a factory detail; back / forward
+  through the history; no horizontal scrolling at 390 px; logout in one
+  tab ends the session in another; a session revoked or expired **on the
+  server** (token deleted / `expires_at` in the past, in the throwaway
+  database) sends the next request to sign-in with the expired notice and
+  the cookie removed; a form submitted after the session ended creates
+  nothing; an unreachable API (the run's API container paused) shows the
+  error state, and retry recovers. The session tests sign in as a second
+  Super Admin seeded for the run (`E2E_ADMIN2_*`), so the shared session
+  of the other tests is untouched.
 
-Result (Docker stack): **18 passed**.
+Result (Docker stack, throwaway database): **26 passed** (18 + 8 navigation).
 
 ## Live verification (Phase 12 checks 1–16)
 

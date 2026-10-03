@@ -32,7 +32,8 @@ class OrderCard extends StatelessWidget {
                       style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  StatusBadge(order.status, awaitingConfirmation: order.awaitingFinalConfirmation),
+                  const SizedBox(width: Gaps.s),
+                  Flexible(child: StatusBadge(order.status, awaitingConfirmation: order.awaitingFinalConfirmation)),
                 ],
               ),
               if (order.factory != null) ...[
@@ -55,7 +56,8 @@ class OrderCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  PaymentBadge(order.paymentState),
+                  // Shrinks (ellipsis) instead of overflowing narrow screens (Phase 15).
+                  Flexible(child: PaymentBadge(order.paymentState)),
                 ],
               ),
               if (order.createdAt != null) ...[

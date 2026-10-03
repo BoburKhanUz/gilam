@@ -65,6 +65,9 @@ wait_for() { # url, seconds
 # Credentials exist for this run only.
 ADMIN_LOGIN="e2e-admin-${RUN_ID}@e2e.invalid"
 ADMIN_PASSWORD="E2e!$(openssl rand -hex 10)Aa1"
+# A second Super Admin only for the session tests (revoked / expired / other tab).
+ADMIN2_LOGIN="e2e-session-${RUN_ID}@e2e.invalid"
+ADMIN2_PASSWORD="E2s!$(openssl rand -hex 10)Bb2"
 DEMO_PASSWORD="E2eDemo$(openssl rand -hex 8)"
 
 log "database ${DB}"
@@ -74,8 +77,9 @@ log "API on 127.0.0.1:${API_PORT} (migrate + seed)"
 compose run -d --no-deps --name "$CONTAINER" -p "127.0.0.1:${API_PORT}:8000" \
   -e DB_DATABASE="$DB" -e REDIS_PREFIX="$PREFIX" -e CACHE_PREFIX="$PREFIX" -e QUEUE_CONNECTION=sync \
   -e PHP_CLI_SERVER_WORKERS=4 -e SUPER_ADMIN_EMAIL="$ADMIN_LOGIN" -e SUPER_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
-  -e DEMO_USER_PASSWORD="$DEMO_PASSWORD" \
+  -e DEMO_USER_PASSWORD="$DEMO_PASSWORD" -e ADMIN2_LOGIN="$ADMIN2_LOGIN" -e ADMIN2_PASSWORD="$ADMIN2_PASSWORD" \
   app sh -c 'php artisan migrate --force && php artisan db:seed --force && php artisan db:seed --class=DemoDataSeeder --force \
+    && SUPER_ADMIN_EMAIL="$ADMIN2_LOGIN" SUPER_ADMIN_PASSWORD="$ADMIN2_PASSWORD" php artisan db:seed --class=SuperAdminSeeder --force \
     && exec php artisan serve --no-reload --host=0.0.0.0 --port=8000' >/dev/null
 wait_for "http://127.0.0.1:${API_PORT}/up" 180
 
@@ -94,4 +98,6 @@ log "playwright"
 E2E_ISOLATED=1 E2E_BASE_URL="http://127.0.0.1:${WEB_PORT}" \
   E2E_ADMIN_LOGIN="$ADMIN_LOGIN" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   E2E_OWNER_LOGIN="owner@demo.local" E2E_OWNER_PASSWORD="$DEMO_PASSWORD" \
+  E2E_ADMIN2_LOGIN="$ADMIN2_LOGIN" E2E_ADMIN2_PASSWORD="$ADMIN2_PASSWORD" \
+  E2E_DB="$DB" E2E_PG_USER="$PG_USER" E2E_COMPOSE_FILE="$ROOT/docker-compose.yml" E2E_API_CONTAINER="$CONTAINER" \
   npm run --silent e2e:playwright -- "$@"

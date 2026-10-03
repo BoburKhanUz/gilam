@@ -85,6 +85,7 @@ Future<TestHarness> pumpApp(
   String? language,
   LocationService? location,
   FakePushMessaging? push,
+  Size size = const Size(1080, 2400),
 }) async {
   final b = backend ?? FakeBackend.withFixtures();
   final tokens = signedIn ? signedInTokens() : MemoryTokenStorage();
@@ -99,7 +100,7 @@ Future<TestHarness> pumpApp(
     location: location,
   );
   final prefs = await SharedPreferences.getInstance();
-  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
 

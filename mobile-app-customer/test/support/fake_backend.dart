@@ -51,6 +51,9 @@ class FakeBackend implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   var offline = false;
 
+  /// Simulated server time per request (loading states; Phase 15).
+  var latency = Duration.zero;
+
   void on(String route, FakeHandler handler) => routes[route] = handler;
 
   void json(String route, Map<String, dynamic> body, {int status = 200}) =>
@@ -67,6 +70,7 @@ class FakeBackend implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (offline) {
       throw DioException.connectionError(requestOptions: options, reason: 'offline (fake)');
     }

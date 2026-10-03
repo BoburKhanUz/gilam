@@ -30,5 +30,7 @@ export default defineConfig({
   projects: [
     { name: "auth", testMatch: /auth\.spec\.ts/ },
     { name: "admin", testMatch: /admin\.spec\.ts/, use: { storageState: "e2e/.auth/admin.json" }, dependencies: ["auth"] },
+    // Phase 15 (QF8): navigation, sessions and outages — after the others (it pauses the API once).
+    { name: "navigation", testMatch: /navigation\.spec\.ts/, use: { storageState: "e2e/.auth/admin.json" }, dependencies: ["admin"] },
   ],
 });
