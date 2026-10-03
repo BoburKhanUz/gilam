@@ -11,6 +11,7 @@ use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Models\UserNotification;
 use Carbon\CarbonImmutable;
+use Database\Factories\FactoryCustomerFactory;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -224,7 +225,7 @@ class IdempotencyTest extends TestCase
     public function test_a_retried_manual_order_is_created_once(): void
     {
         $c = $this->factoryWithCatalog();
-        $customer = \Database\Factories\FactoryCustomerFactory::new()->for($c['factory'])->create();
+        $customer = FactoryCustomerFactory::new()->for($c['factory'])->create();
         $key = $this->key();
         $body = ['factory_customer_id' => $customer->id, 'items' => $this->referenceItems($c), 'internal_note' => 'walk-in'];
 
@@ -260,13 +261,16 @@ class IdempotencyTest extends TestCase
 
     public function test_a_stored_result_answers_for_24_hours_then_the_key_is_new(): void
     {
+        // expires_at is stored to the second: start on a whole second so
+        // "24 h minus 1 s" is never past it because the clock ran on.
+        $this->freezeSecond();
         $c = $this->factoryWithCatalog();
         $customer = $this->customer();
         $key = $this->key();
         $body = ['items' => $this->referenceItems($c)];
         $this->place($customer, $c['factory']->id, $body, $key)->assertStatus(201);
 
-        $this->travel(EnsureIdempotency::KEEP_HOURS)->hours();
+        $this->travel(24)->hours(); // the documented retention (API README)
         $this->travel(-1)->seconds();
         $this->place($customer, $c['factory']->id, $body, $key)->assertHeader('Idempotent-Replayed', 'true');
         $this->assertSame(1, $this->orders());

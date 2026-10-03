@@ -193,6 +193,25 @@ docker compose down                # stop everything
 docker compose down -v             # stop and wipe volumes (destroys DB/MinIO data)
 ```
 
+### Continuous integration
+
+`.github/workflows/ci.yml` (Phase 15) runs on every push and pull request,
+with no secrets:
+
+| Job | What |
+|---|---|
+| Backend | the Docker image and services of this compose file; Pint; migrations + seeders on a fresh database; the full PHPUnit suite (security matrix, OpenAPI document and real-response contract, docs sync, idempotency concurrency, storage / Redis outages, transaction rollback, list edge cases); the security, contract and idempotency tests again in random order |
+| Web | ESLint, TypeScript, Vitest, `next build` |
+| Web end-to-end | `npm run e2e` — Playwright against a throwaway database (`frontend/e2e/run-isolated.sh`) |
+| Flutter | `flutter analyze`, `dart format`, `flutter test` for `carpet_mobile_core` and both apps |
+| Android | debug APK of both apps; the release build must **refuse** to run without release signing |
+| Security mutation | nightly and on demand: `php backend/tests/Mutation/run.php` — every mutant of the security-critical code (Phase 14 controls, idempotency, storage / dependency outages) must make its tests fail |
+
+Run the mutation check locally on a clean checkout with
+`docker compose exec app php tests/Mutation/run.php [ID ...]` (it restores
+every file, also after an interrupted run; the container user must be able
+to write the checkout — see `HOST_UID` below).
+
 ### Notes
 
 - The backend source in `backend/` is bind-mounted into the `app`, `queue`,

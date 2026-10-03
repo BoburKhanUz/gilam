@@ -11,7 +11,6 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
-use Predis\Connection\ConnectionException as PredisConnectionException;
 use RedisException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -82,12 +81,13 @@ final class ApiExceptionRenderer
      * Redis (rate limits, cache, queue) is unreachable (Phase 15, QF6):
      * every API request depends on it, nothing degrades gracefully, so the
      * client gets 503 `service_unavailable` instead of a generic 500. Only
-     * connection-level Redis errors qualify; every other failure stays 500.
+     * phpredis errors (the configured client) qualify; every other failure
+     * stays 500.
      */
     public static function isCacheOutage(Throwable $e): bool
     {
         for ($current = $e; $current !== null; $current = $current->getPrevious()) {
-            if ($current instanceof RedisException || $current instanceof PredisConnectionException) {
+            if ($current instanceof RedisException) {
                 return true;
             }
         }

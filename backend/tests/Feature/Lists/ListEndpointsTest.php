@@ -13,7 +13,7 @@ use Database\Factories\ExpenseFactory;
 use Database\Factories\FactoryCustomerFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
+use Illuminate\Support\Str;
 use Tests\Concerns\ActsInOrganization;
 use Tests\Concerns\BuildsCustomers;
 use Tests\Concerns\BuildsOrders;
@@ -65,7 +65,7 @@ class ListEndpointsTest extends TestCase
             $lifecycle->recordPayment($this->admin, $tenant['factory'], ['amount' => 199_000, 'method' => 'bank_transfer']);
         }
         foreach (range(1, 3) as $i) {
-            DB::table('notifications')->insert(['id' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'order.accepted', 'notifiable_type' => 'user',
+            DB::table('notifications')->insert(['id' => (string) Str::uuid(), 'type' => 'order.accepted', 'notifiable_type' => 'user',
                 'notifiable_id' => $this->customerUser->id, 'factory_id' => $this->a['factory']->id, 'source_key' => "qa:{$i}", 'data' => '{"order_id": 1}',
                 'created_at' => now(), 'updated_at' => now()]);
         }
@@ -257,9 +257,9 @@ class ListEndpointsTest extends TestCase
         $guarded = [
             [fn () => $this->asOwnerOf($this->a['factory']), '/api/v1/organization/employees?per_page=100', fn () => $this->employeeOf($this->a['factory'])],
             [fn () => $this->asOwnerOf($this->a['factory']), '/api/v1/organization/audit-logs?per_page=100', fn () => $this->payOnce($this->manualOrder($this->a))],
-            [fn () => $this->signedInAs($this->customerUser), '/api/v1/notifications?per_page=100', fn () => DB::table('notifications')->insert(['id' => (string) \Illuminate\Support\Str::uuid(),
+            [fn () => $this->signedInAs($this->customerUser), '/api/v1/notifications?per_page=100', fn () => DB::table('notifications')->insert(['id' => (string) Str::uuid(),
                 'type' => 'order.ready', 'notifiable_type' => 'user', 'notifiable_id' => $this->customerUser->id, 'factory_id' => $this->a['factory']->id,
-                'source_key' => 'qa:'.\Illuminate\Support\Str::random(8), 'data' => '{"order_id": 1}', 'created_at' => now(), 'updated_at' => now()])],
+                'source_key' => 'qa:'.Str::random(8), 'data' => '{"order_id": 1}', 'created_at' => now(), 'updated_at' => now()])],
             [fn () => $this->signedInAs($this->admin), '/api/v1/admin/factories?per_page=100', fn () => Factory::factory()->create()],
             [fn () => $this->signedInAs($this->admin), '/api/v1/admin/subscription-payments?per_page=100',
                 fn () => $this->app->make(SubscriptionLifecycle::class)->recordPayment($this->admin, $this->a['factory'], ['amount' => 1_000, 'method' => 'cash'])],

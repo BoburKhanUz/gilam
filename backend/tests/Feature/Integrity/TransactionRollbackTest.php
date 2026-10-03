@@ -4,6 +4,8 @@ namespace Tests\Feature\Integrity;
 
 use App\Models\Factory;
 use App\Models\User;
+use Database\Factories\FactoryCustomerFactory;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
@@ -90,7 +92,7 @@ class TransactionRollbackTest extends TestCase
     {
         config(['app.debug' => false]);
         $c = $this->factoryWithCatalog();
-        $record = \Database\Factories\FactoryCustomerFactory::new()->for($c['factory'])->create();
+        $record = FactoryCustomerFactory::new()->for($c['factory'])->create();
         $before = $this->snapshot();
 
         $this->failOn('audit_logs');
@@ -254,7 +256,7 @@ class TransactionRollbackTest extends TestCase
         try {
             DB::transaction(fn () => $job->fire());
             $this->fail('The injected failure did not reach the job.');
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             $this->assertStringContainsString('QA injected failure', $e->getMessage());
         }
         $this->stopFailing('notifications');

@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\AssertionFailedError;
 use Tests\Concerns\ActsInOrganization;
 use Tests\Concerns\BuildsCustomers;
 use Tests\Concerns\BuildsOrders;
@@ -79,7 +80,7 @@ class OpenApiResponseContractTest extends TestCase
 
         try {
             $this->assertMatchesOpenApi($drifted, 'GET', $uri);
-        } catch (\PHPUnit\Framework\AssertionFailedError $e) {
+        } catch (AssertionFailedError $e) {
             $this->assertStringContainsString('does not match openapi.yaml', $e->getMessage());
         }
 
@@ -88,7 +89,7 @@ class OpenApiResponseContractTest extends TestCase
         $this->assertMatchesOpenApi(TestResponse::fromBaseResponse(new JsonResponse(['success' => true, 'message' => 'OK', 'data' => ['unread_count' => 3]])), 'GET', $count);
         try {
             $this->assertMatchesOpenApi(TestResponse::fromBaseResponse(new JsonResponse(['success' => true, 'message' => 'OK', 'data' => ['unread_count' => 3, 'leaked' => 'x']])), 'GET', $count);
-        } catch (\PHPUnit\Framework\AssertionFailedError $e) {
+        } catch (AssertionFailedError $e) {
             $this->assertStringContainsString('does not declare', $e->getMessage());
             $this->assertStringContainsString('data.leaked', $e->getMessage());
 

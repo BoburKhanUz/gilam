@@ -101,7 +101,7 @@ trait ValidatesOpenApi
         if ($type === 'application/json' && isset($documented->content->{'application/json'}->schema)) {
             $undocumented = [];
             self::collectUndocumented(json_decode((string) $response->getContent(), false), $documented->content->{'application/json'}->schema, '', $undocumented);
-            $this->assertSame([], $undocumented, "{$method} {$path} {$status} returns fields openapi.yaml does not declare: ".implode(", ", $undocumented));
+            $this->assertSame([], $undocumented, "{$method} {$path} {$status} returns fields openapi.yaml does not declare: ".implode(', ', $undocumented));
         }
 
         self::$validatedResponses["{$method} {$path} {$status}"] = true;

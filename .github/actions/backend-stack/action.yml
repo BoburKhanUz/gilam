@@ -1,0 +1,32 @@
+name: Backend stack
+description: >-
+  Builds the backend image, starts PostgreSQL (with the carpet_platform_test
+  database), Redis and MinIO from docker-compose.yml, installs Composer
+  dependencies and generates a per-run application key. No secrets.
+runs:
+  using: composite
+  steps:
+    - name: Match the container user to the runner
+      shell: bash
+      run: |
+        echo "HOST_UID=$(id -u)" >> "$GITHUB_ENV"
+        echo "HOST_GID=$(id -g)" >> "$GITHUB_ENV"
+        cp backend/.env.example backend/.env
+
+    - name: Build the backend image
+      shell: bash
+      run: docker compose build app
+
+    - name: Start services
+      shell: bash
+      run: docker compose up -d --wait postgres redis minio
+
+    - name: Composer dependencies
+      shell: bash
+      run: >-
+        docker compose run --rm --no-deps -e COMPOSER_HOME=/tmp/composer app
+        composer install --no-interaction --no-progress --prefer-dist
+
+    - name: Application key
+      shell: bash
+      run: docker compose run --rm --no-deps app php artisan key:generate --force
