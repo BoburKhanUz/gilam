@@ -417,11 +417,27 @@ implementation). As built: `docs/architecture/PHASE_14_SECURITY_FINAL.md`.
 - Deferred: registration enumeration (until OTP), 2FA, production proxies /
   TLS / HSTS (Phase 16).
 
-## PHASE 15 — Testing & QA
+## PHASE 15 — Testing & QA — STATUS: COMPLETED
 
 Tasks: full unit/feature/API/integration test run across backend; Flutter
 build + widget tests; Next.js type-check/lint/build. Fix all critical
 failures before proceeding — no disabling failing tests.
+
+**Status: COMPLETED** (one owner action: GitHub Actions does not start
+runs in the repository). Audit: `docs/architecture/PHASE_15_QA_AUDIT.md`
+(QF1–QF11). As built: `docs/architecture/PHASE_15_QA_FINAL.md`.
+- Uploads refused with 503 `storage_unavailable` when storage fails (no
+  bogus path); idempotency keys for order placement, staff orders, order
+  payments and subscription payments; Redis outage → 503
+  `service_unavailable`; release builds refuse to run without signing.
+- Playwright only on a throwaway database; real responses validated
+  against OpenAPI (136 / 136); injected-failure rollback tests (one
+  orphan defect fixed); list edge cases; browser navigation / session
+  tests; customer-app screen tour (two overflows fixed).
+- CI workflow (backend, web, e2e, Flutter, Android, nightly mutation);
+  committed mutation tool, 500 / 500 killed over Phases 5–15.
+- Clean environment from a fresh clone verified; development data
+  unchanged.
 
 ## PHASE 16 — Production Readiness
 

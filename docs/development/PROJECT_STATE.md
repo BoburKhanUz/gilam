@@ -18,8 +18,52 @@ Living document. Update after every completed phase / major milestone.
 - Phase 11 — Subscription / SaaS: **COMPLETED**
 - Phase 12 — Super Admin Web Application (Next.js): **COMPLETED**
 - Phase 13 — Notifications & Integrations: **COMPLETED**
-- Phase 14 — Security Audit: **COMPLETED** (awaiting approval)
-- Phase 15 — Testing & QA: **NEXT** (not started)
+- Phase 14 — Security Audit: **COMPLETED**
+- Phase 15 — Testing & QA: **COMPLETED** (awaiting approval; GitHub Actions blocked by a repository setting)
+- Phase 16 — Production Readiness: **NEXT**
+
+## Phase 15 Checkpoint
+
+```
+PHASE: 15
+STATUS: COMPLETED (one owner action: enable GitHub Actions)
+
+BASELINE: Phase 14 at 4a44b51 — 744 tests / 30,375 assertions, 136 API
+routes, 31 migrations. Audit at 06d32e5 (QF1–QF11); every finding
+approved for implementation.
+
+GATE:
+[x] QF1 storage failure → 503 storage_unavailable, nothing recorded, no
+    orphan · QF2 idempotency keys (4 writes only; 24 h; concurrent
+    duplicates wait or 409) · QF3 Playwright on a throwaway database,
+    old residue removed after a backup · QF4 real responses validated
+    against OpenAPI · QF5 injected-failure rollback (orphan factory
+    customer fixed) · QF6 Redis outage → 503 service_unavailable · QF7
+    list edge cases · QF8 browser navigation / sessions + customer screen
+    tour (2 overflows fixed) · QF9 release signing guard · QF10 CI
+[x] Backend 796 tests / 35,697 assertions; 5 full runs (3 + 2 random)
+    green; one test-timing flake root-caused and fixed; Pint clean;
+    32 migrations (idempotency_keys), none pending; 136 routes = 136
+    OpenAPI operations
+[x] Mutation: committed tool, 500 / 500 killed (Phases 5–15; 6
+    documented equivalents); 5 real gaps closed with tests
+[x] Web: Vitest 84 / 84, tsc, eslint; Playwright 26 / 26 (throwaway DB)
+[x] Mobile: core 19, customer 99, organization 94; analyze clean; debug
+    APKs of both apps; release builds refused without signing
+[x] Live: Phase 14 probes 67 / 67 and 56 / 56
+[x] Clean environment (fresh clone, new volumes): 8 / 8 healthy,
+    infra:check 5 / 5, 796 tests, smoke 16 / 16; development data
+    identical afterwards
+[x] Docker: 8 / 8 healthy; /up 200
+[ ] CI on GitHub: every run ends in startup_failure (also a minimal probe
+    workflow) — repository / account setting; owner to enable Actions
+    and check billing
+
+KNOWN ISSUES / LIMITATIONS: PHASE_15_QA_FINAL.md §6.
+
+NEXT PHASE:
+PHASE 16 — Production Readiness
+```
 
 ## Phase 14 Checkpoint
 

@@ -1,6 +1,7 @@
 # Phase 15 — QA Audit (read-only)
 
-Status: **audit — awaiting approval.** No application code was changed.
+Status: **audit (approved; implemented — see [`PHASE_15_QA_FINAL.md`](PHASE_15_QA_FINAL.md)).**
+At the time of the audit no application code was changed.
 Every statement was verified at `4a44b51` by reading the code and tests,
 by running every existing suite, and, where marked *live*, by probing
 running systems. The live probes that write data ran against a
