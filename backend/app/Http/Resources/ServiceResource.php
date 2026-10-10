@@ -15,6 +15,16 @@ class ServiceResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'category_id' => $this->category_id,
+            // Both names: the organization app shows a mapping even after the category is deactivated.
+            'category' => $this->category === null ? null : [
+                'id' => $this->category->id,
+                'code' => $this->category->code,
+                'name_uz' => $this->category->name_uz,
+                'name_ru' => $this->category->name_ru,
+                'icon_key' => $this->category->icon_key,
+                'is_active' => $this->category->is_active,
+            ],
             'name' => $this->name,
             'description' => $this->description,
             'kind' => $this->kind->value,

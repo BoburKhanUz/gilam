@@ -25,7 +25,7 @@ use Tests\TestCase;
  * response is validated against docs/api/openapi.yaml — success bodies
  * (required fields, types, nullable fields, enums, dates, money integers,
  * arrays, pagination) and the main error responses. The last assertion
- * proves all 136 operations were covered with a 2xx.
+ * proves all 143 operations were covered with a 2xx.
  */
 class OpenApiResponseContractTest extends TestCase
 {
@@ -188,6 +188,22 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($owner, 'GET', "{$s}/prices");
         $this->hit($owner, 'POST', "{$s}/prices", ['amount' => 27_000], 201);
 
+        // ---- Service catalogue: the Super Admin's catalogue, a factory's mapping, the public catalogue and filters.
+        $this->hit($asAdmin, 'GET', '/admin/service-categories');
+        $category = $this->hit($asAdmin, 'POST', '/admin/service-categories', ['code' => 'carpet', 'name_uz' => 'Gilam yuvish', 'name_ru' => 'Стирка ковров',
+            'icon_key' => 'carpet'], 201)['category'];
+        $sc = "/admin/service-categories/{$category['id']}";
+        $this->hit($asAdmin, 'GET', $sc);
+        $this->hit($asAdmin, 'PATCH', $sc, ['sort_order' => 1]);
+        $this->hit($asAdmin, 'POST', "{$sc}/deactivate");
+        $this->hit($asAdmin, 'POST', "{$sc}/activate");
+        $this->assertSame($category['id'], $this->hit($owner, 'PATCH', "/organization/services/{$c['wash']->id}", ['category_id' => $category['id']])['service']['category']['id']);
+        $this->assertSame(1, $this->hit($anon, 'GET', '/service-categories', headers: ['Accept-Language' => 'ru'])['categories'][0]['factories_count']);
+        $this->assertNotEmpty($this->hit($anon, 'GET', "/factories?category_id={$category['id']}")['items'][0]['category_offer']);
+        $this->hit($anon, 'GET', "/factories/nearby?latitude=41.31&longitude=69.28&radius_km=50&category_id={$category['id']}");
+        $this->hit($anon, 'GET', "/factories/{$factory->id}");
+        $this->hit($anon, 'GET', '/factories?category_id=999999', status: 422);
+
         // ---- Factory customers.
         $this->hit($owner, 'GET', '/organization/customers');
         $walkIn = $this->hit($owner, 'POST', '/organization/customers', ['name' => 'Walk-in Nodira', 'phone' => '+998 90 123 45 67'], 201)['customer'];
@@ -345,6 +361,6 @@ class OpenApiResponseContractTest extends TestCase
         // ---- Every documented operation was exercised with a success.
         $missing = array_values(array_diff(self::documentedOperations(), array_keys(self::$validatedSuccess)));
         $this->assertSame([], $missing, 'operations never validated with a 2xx');
-        $this->assertCount(136, self::documentedOperations());
+        $this->assertCount(143, self::documentedOperations());
     }
 }

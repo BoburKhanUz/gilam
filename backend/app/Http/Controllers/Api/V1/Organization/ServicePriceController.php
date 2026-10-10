@@ -38,6 +38,6 @@ class ServicePriceController extends Controller
     {
         $action->changePrice($request->user(), $service, $request->amount());
 
-        return ApiResponse::success(['service' => new ServiceResource($service->load('currentPrice'))], 'Price changed.', 201);
+        return ApiResponse::success(['service' => new ServiceResource($service->load(['currentPrice', 'category']))], 'Price changed.', 201);
     }
 }

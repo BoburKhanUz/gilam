@@ -65,6 +65,12 @@ enum AuditAction: string
     case SUBSCRIPTION_PLAN_ACTIVATED = 'subscription_plan.activated';
     case SUBSCRIPTION_PLAN_DEACTIVATED = 'subscription_plan.deactivated';
 
+    // The platform service catalogue (Super Admin; factory_id null).
+    case SERVICE_CATEGORY_CREATED = 'service_category.created';
+    case SERVICE_CATEGORY_UPDATED = 'service_category.updated';
+    case SERVICE_CATEGORY_ACTIVATED = 'service_category.activated';
+    case SERVICE_CATEGORY_DEACTIVATED = 'service_category.deactivated';
+
     case CUSTOMER_CREATED = 'customer.created';
     case CUSTOMER_UPDATED = 'customer.updated';
     case CUSTOMER_BLOCKED = 'customer.blocked';

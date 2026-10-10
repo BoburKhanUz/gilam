@@ -30,6 +30,7 @@ class FactoryDirectoryController extends Controller
                 ->orWhere('city', 'ilike', $pattern)
                 ->orWhere('district', 'ilike', $pattern)))
             ->when($request->city(), fn (Builder $q, string $city) => $q->where('city', 'ilike', $city))
+            ->when($request->categoryId(), fn (Builder $q, int $category) => $this->directory->offering($q, $category))
             ->orderBy('display_name')->orderBy('id')
             ->paginate($request->perPage());
 
@@ -39,17 +40,20 @@ class FactoryDirectoryController extends Controller
     public function nearby(NearbyFactoriesRequest $request): JsonResponse
     {
         $factories = $this->directory
-            ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit())
+            ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit(), $request->categoryId())
             ->load(['workingHours', 'media', 'currentSubscription.plan']);
 
-        return ApiResponse::success([
-            'factories' => PublicFactoryResource::collection($factories),
-            'search' => [
-                'latitude' => $request->latitude(),
-                'longitude' => $request->longitude(),
-                'radius_km' => $request->radiusKm(),
-            ],
-        ]);
+        $search = [
+            'latitude' => $request->latitude(),
+            'longitude' => $request->longitude(),
+            'radius_km' => $request->radiusKm(),
+        ];
+
+        if ($request->categoryId() !== null) {
+            $search['category_id'] = $request->categoryId();
+        }
+
+        return ApiResponse::success(['factories' => PublicFactoryResource::collection($factories), 'search' => $search]);
     }
 
     public function show(int $factory): JsonResponse

@@ -22,6 +22,26 @@ Living document. Update after every completed phase / major milestone.
 - Phase 15 — Testing & QA: **COMPLETED** (awaiting approval; first CI run on GitHub pending)
 - Phase 16 — Production Readiness: **NEXT**
 
+## Addition: service catalogue — backend (2026-10-10)
+
+The customer app's "Xizmatlar" tab (backend half; the Flutter UI, the
+organization app's category picker and the Super Admin web screens are
+separate tasks). Contract: `docs/api/v1/service-catalogue.md`.
+
+- `service_categories` (code, name_uz, name_ru, icon_key, sort_order,
+  is_active) + nullable `services.category_id`; migration 33, additive.
+- `GET /service-categories` (public, uz/ru, `factories_count`, cached 60 s);
+  `?category_id=` on `GET /factories` and `/factories/nearby` with
+  `category_offer` (cheapest current price + unit); factories map services
+  via `category_id` on `POST` / `PATCH organization/services`; Super Admin
+  CRUD under `/admin/service-categories` (6 routes, audited
+  `service_category.*`, platform scope). 143 routes = 143 operations.
+- Unfiltered directory responses are unchanged; `category_id` was added to
+  the service objects (additive). Starter catalogue seeded by
+  `ServiceCategorySeeder` (idempotent; in `DatabaseSeeder`).
+- Tests: `ServiceCategoryCatalogueTest`, route matrix / conventions /
+  OpenAPI contract updated; mutants SC1–SC11 killed.
+
 ## Phase 15 Checkpoint
 
 ```

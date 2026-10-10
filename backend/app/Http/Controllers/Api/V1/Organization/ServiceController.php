@@ -26,7 +26,7 @@ class ServiceController extends Controller
     public function index(ListServicesRequest $request): JsonResponse
     {
         $page = Service::query()
-            ->with('currentPrice')
+            ->with(['currentPrice', 'category'])
             ->when($request->likePattern(), fn (Builder $q, string $p) => $q->where('name', 'ilike', $p))
             ->when($request->validated('status'), fn (Builder $q, string $s) => $q->where('is_active', $s === 'active'))
             ->orderBy('sort_order')->orderBy('id')
@@ -45,40 +45,40 @@ class ServiceController extends Controller
 
         $service = $this->services->create($request->user(), $request->safe()->except('price'), $price);
 
-        return ApiResponse::success(['service' => new ServiceResource($service->load('currentPrice'))], 'Service created.', 201);
+        return ApiResponse::success(['service' => new ServiceResource($service->load(['currentPrice', 'category']))], 'Service created.', 201);
     }
 
     public function show(Service $service): JsonResponse
     {
-        return ApiResponse::success(['service' => new ServiceResource($service->load('currentPrice'))]);
+        return ApiResponse::success(['service' => new ServiceResource($service->load(['currentPrice', 'category']))]);
     }
 
     public function update(UpdateServiceRequest $request, Service $service): JsonResponse
     {
         $service = $this->services->update($request->user(), $service, $request->validated());
 
-        return ApiResponse::success(['service' => new ServiceResource($service->load('currentPrice'))], 'Service updated.');
+        return ApiResponse::success(['service' => new ServiceResource($service->load(['currentPrice', 'category']))], 'Service updated.');
     }
 
     public function activate(Request $request, Service $service): JsonResponse
     {
         $service = $this->services->setActive($request->user(), $service, true);
 
-        return ApiResponse::success(['service' => new ServiceResource($service->load('currentPrice'))], 'Service activated.');
+        return ApiResponse::success(['service' => new ServiceResource($service->load(['currentPrice', 'category']))], 'Service activated.');
     }
 
     public function deactivate(Request $request, Service $service): JsonResponse
     {
         $service = $this->services->setActive($request->user(), $service, false);
 
-        return ApiResponse::success(['service' => new ServiceResource($service->load('currentPrice'))], 'Service deactivated.');
+        return ApiResponse::success(['service' => new ServiceResource($service->load(['currentPrice', 'category']))], 'Service deactivated.');
     }
 
     public function reorder(ReorderServicesRequest $request): JsonResponse
     {
         $this->services->reorder($request->user(), $request->serviceIds());
 
-        $services = Service::query()->with('currentPrice')->orderBy('sort_order')->orderBy('id')->get();
+        $services = Service::query()->with(['currentPrice', 'category'])->orderBy('sort_order')->orderBy('id')->get();
 
         return ApiResponse::success(['services' => ServiceResource::collection($services)], 'Services reordered.');
     }

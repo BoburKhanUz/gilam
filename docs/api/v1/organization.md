@@ -180,13 +180,18 @@ Pricing models: `pricing_unit` `sqm` (per m²), `piece` (per item/unit),
 ## GET /api/v1/organization/services
 
 `services.view`. Display order. Query: `search`, `status` (`active` | `inactive`).
-Each item has `current_price` (or `null`).
+Each item has `current_price` (or `null`), `category_id` and `category`
+(the platform catalogue entry it is listed under — `id`, `code`, `name_uz`,
+`name_ru`, `icon_key`, `is_active` — or `null`; see
+[service-catalogue.md](service-catalogue.md)).
 
 ## POST /api/v1/organization/services
 
 `services.manage`. `name` (2–120), `description`, `kind`, `pricing_unit`,
-`is_active`, optional `price` (integer UZS ≥ 0 — **also requires
-`pricing.manage`**, 403 otherwise). Added at the end of the display order.
+`is_active`, optional `category_id` (an active catalogue category from
+`GET /api/v1/service-categories`; unknown or inactive → 422), optional
+`price` (integer UZS ≥ 0 — **also requires `pricing.manage`**, 403
+otherwise). Added at the end of the display order.
 
 ## PUT /api/v1/organization/services/order
 
@@ -199,8 +204,12 @@ Unknown, duplicate or other factories' ids → 422.
 
 ## PATCH /api/v1/organization/services/{service}
 
-`services.manage`. `name`, `description` only; `kind`, `pricing_unit`,
-`price`, `is_active`, `sort_order` → 422.
+`services.manage`. `name`, `description`, `category_id` only; `kind`,
+`pricing_unit`, `price`, `is_active`, `sort_order` → 422. `category_id`:
+an active catalogue category, `null` to unlist the service, or the current
+value even if that category was deactivated since (so resending an
+unchanged form works). Once the service is active and priced, customers
+find the factory under that category.
 
 ## POST /api/v1/organization/services/{service}/activate
 

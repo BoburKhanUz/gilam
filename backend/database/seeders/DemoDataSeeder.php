@@ -25,6 +25,7 @@ use App\Models\Factory;
 use App\Models\FactoryCustomer;
 use App\Models\Permission as PermissionRecord;
 use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\ServicePrice;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
@@ -63,7 +64,7 @@ class DemoDataSeeder extends Seeder
             return;
         }
 
-        $this->call([RoleSeeder::class, PermissionSeeder::class]);
+        $this->call([RoleSeeder::class, PermissionSeeder::class, ServiceCategorySeeder::class]);
 
         DB::transaction(function () use ($password) {
             $plans = $this->plans();
@@ -87,10 +88,10 @@ class DemoDataSeeder extends Seeder
             $this->employee($factory, 'Employee C', 'employee.c@demo.local', '+998900000013', $password, [Permission::CUSTOMERS_VIEW, Permission::CUSTOMERS_UPDATE]);
 
             $services = [
-                'carpet' => $this->service($factory, 'Carpet washing', ServiceKind::MAIN, PricingUnit::SQM, 12_000),
-                'shaggy' => $this->service($factory, 'Shaggy carpet washing', ServiceKind::MAIN, PricingUnit::SQM, 18_000),
-                'blanket' => $this->service($factory, 'Blanket washing', ServiceKind::MAIN, PricingUnit::PIECE, 35_000),
-                'disinfection' => $this->service($factory, 'Disinfection', ServiceKind::ADDITIONAL, PricingUnit::FIXED, 20_000),
+                'carpet' => $this->service($factory, 'Carpet washing', ServiceKind::MAIN, PricingUnit::SQM, 12_000, 'carpet'),
+                'shaggy' => $this->service($factory, 'Shaggy carpet washing', ServiceKind::MAIN, PricingUnit::SQM, 18_000, 'carpet'),
+                'blanket' => $this->service($factory, 'Blanket washing', ServiceKind::MAIN, PricingUnit::PIECE, 35_000, 'blanket'),
+                'disinfection' => $this->service($factory, 'Disinfection', ServiceKind::ADDITIONAL, PricingUnit::FIXED, 20_000, 'disinfection'),
                 'delivery' => $this->service($factory, 'Delivery', ServiceKind::DELIVERY, PricingUnit::FIXED, 15_000),
             ];
 
@@ -171,10 +172,12 @@ class DemoDataSeeder extends Seeder
         );
     }
 
-    private function service(Factory $factory, string $name, ServiceKind $kind, PricingUnit $unit, int $price): Service
+    private function service(Factory $factory, string $name, ServiceKind $kind, PricingUnit $unit, int $price, ?string $category = null): Service
     {
-        $service = (new Service(['name' => $name, 'kind' => $kind, 'pricing_unit' => $unit]))
-            ->forceFill(['factory_id' => $factory->id, 'created_by' => $factory->owner_id]);
+        $service = (new Service(['name' => $name, 'kind' => $kind, 'pricing_unit' => $unit]))->forceFill([
+            'factory_id' => $factory->id, 'created_by' => $factory->owner_id,
+            'category_id' => $category === null ? null : ServiceCategory::query()->where('code', $category)->value('id'),
+        ]);
         $service->save();
 
         (new ServicePrice)->forceFill([

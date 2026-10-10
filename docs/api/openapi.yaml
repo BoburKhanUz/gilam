@@ -32,7 +32,7 @@ tags:
   - name: Notifications
     description: Stored notifications with read state, and push devices (Phase 13)
   - name: Directory
-    description: Public factory directory (no login).
+    description: Public factory directory and service catalogue (no login).
 
 paths:
   /auth/register:
@@ -227,7 +227,7 @@ paths:
       tags:
       - Directory
       summary: Browse and search active factories (no coordinates needed)
-      description: Public (no login). Only active, non-deleted factories with coordinates, ordered by name. `search` matches display name, city or district (case-insensitive; `%` and `_` are literal); `city` filters by city. For customers who do not share their location (Phase 8).
+      description: Public (no login). Only active, non-deleted factories with coordinates, ordered by name. `search` matches display name, city or district (case-insensitive; `%` and `_` are literal); `city` filters by city. For customers who do not share their location (Phase 8). With `category_id`, only factories offering that catalogue category, each with `category_offer` (docs/api/v1/service-catalogue.md).
       security: []
       parameters:
       - $ref: '#/components/parameters/Search'
@@ -238,6 +238,7 @@ paths:
         schema:
           type: string
           maxLength: 100
+      - $ref: '#/components/parameters/CategoryFilter'
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
@@ -281,7 +282,7 @@ paths:
       tags:
       - Directory
       summary: Active factories near a point, nearest first
-      description: 'Public (no login). Only active, non-deleted factories with coordinates. Distance: great-circle (Haversine, R = 6371.0088 km) after an indexed bounding-box prefilter. Each item has `distance_km` (2 decimals).'
+      description: 'Public (no login). Only active, non-deleted factories with coordinates. Distance: great-circle (Haversine, R = 6371.0088 km) after an indexed bounding-box prefilter. Each item has `distance_km` (2 decimals). With `category_id`, only factories offering that catalogue category, each with `category_offer`, and `search.category_id` echoes it.'
       security: []
       parameters:
       - name: latitude
@@ -314,6 +315,7 @@ paths:
           minimum: 1
           maximum: 50
           default: 50
+      - $ref: '#/components/parameters/CategoryFilter'
       responses:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
@@ -344,6 +346,9 @@ paths:
                               type: number
                             radius_km:
                               type: number
+                            category_id:
+                              type: integer
+                              description: Only when the request filtered by category
         '422':
           $ref: '#/components/responses/ValidationError'
         '429':
@@ -382,6 +387,64 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '404':
           $ref: '#/components/responses/NotFound'
+  /service-categories:
+    get:
+      operationId: listServiceCategories
+      tags:
+      - Directory
+      summary: The public service catalogue ("Xizmatlar")
+      description: 'Public (no login). Active categories in display order, each named in the caller''s language (`Accept-Language`: `uz` or `ru`; anything else → `uz`) with `factories_count`: active, located factories offering it (an active service mapped to it with a current price — the same rule as `GET /factories?category_id=`). Categories nobody offers yet are listed with 0. Cached per language for up to 60 s (catalogue and mapping changes show at once). The response carries `Content-Language` and `Vary: Accept-Language`. docs/api/v1/service-catalogue.md.'
+      security: []
+      parameters:
+      - name: Accept-Language
+        in: header
+        required: false
+        description: Preferred language; `uz` (default) or `ru`
+        schema:
+          type: string
+          example: ru-RU,ru;q=0.9
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Active categories
+          headers:
+            Content-Language:
+              description: The language the names are in (`uz` or `ru`)
+              schema:
+                type: string
+                enum: [uz, ru]
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - categories
+                      - locale
+                      properties:
+                        categories:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/ServiceCategory'
+                        locale:
+                          type: string
+                          enum: [uz, ru]
+              example:
+                success: true
+                message: OK
+                data:
+                  categories:
+                  - { id: 1, code: carpet, name: Gilam yuvish, icon_key: carpet, factories_count: 12 }
+                  - { id: 2, code: blanket, name: Adyol yuvish, icon_key: blanket, factories_count: 7 }
+                  locale: uz
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /admin/factories:
     get:
       operationId: adminListFactories
@@ -1569,7 +1632,7 @@ paths:
       tags:
       - Organization
       summary: Create a service
-      description: 'Permission: `services.manage`. An initial `price` additionally requires `pricing.manage` (403 otherwise). New services go to the end of the list. Audited.'
+      description: 'Permission: `services.manage`. An initial `price` additionally requires `pricing.manage` (403 otherwise). Optional `category_id`: an active catalogue category (GET /service-categories). New services go to the end of the list. Audited.'
       requestBody:
         required: true
         content:
@@ -1670,8 +1733,8 @@ paths:
       operationId: updateService
       tags:
       - Organization
-      summary: Rename or describe a service
-      description: 'Permission: `services.manage`. `kind` and `pricing_unit` are fixed (they define what the price means) → 422, as are `price`, `is_active`, `sort_order`. Audited.'
+      summary: Rename, describe or list a service in the catalogue
+      description: 'Permission: `services.manage`. `category_id` lists the service under a platform catalogue category (an active one; null unlists it; the current one is accepted even if deactivated since) — the customer app finds the factory under that category once the service is active and priced. `kind` and `pricing_unit` are fixed (they define what the price means) → 422, as are `price`, `is_active`, `sort_order`. Audited.'
       parameters: *id009
       requestBody:
         required: true
@@ -4853,6 +4916,218 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /admin/service-categories:
+    get:
+      operationId: adminListServiceCategories
+      tags:
+      - Admin
+      summary: List the service catalogue
+      description: 'SUPER_ADMIN only. Every category, active and inactive, by sort_order, with `services_count` (non-deleted services mapped to it, any factory). docs/api/v1/service-catalogue.md.'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Every category
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - categories
+                      properties:
+                        categories:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/AdminServiceCategory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: adminCreateServiceCategory
+      tags:
+      - Admin
+      summary: Add a catalogue category
+      description: 'SUPER_ADMIN only. `code` is unique and fixed once created. New categories are active. Audited `service_category.created` (no factory).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCategoryInput'
+            example:
+              code: carpet
+              name_uz: Gilam yuvish
+              name_ru: Стирка ковров
+              icon_key: carpet
+              sort_order: 1
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - category
+                      properties:
+                        category:
+                          $ref: '#/components/schemas/AdminServiceCategory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/service-categories/{category}:
+    get:
+      operationId: adminGetServiceCategory
+      tags:
+      - Admin
+      summary: Show a catalogue category
+      description: 'SUPER_ADMIN only.'
+      parameters:
+      - $ref: '#/components/parameters/ServiceCategoryPath'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The category
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - category
+                      properties:
+                        category:
+                          $ref: '#/components/schemas/AdminServiceCategory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: adminUpdateServiceCategory
+      tags:
+      - Admin
+      summary: Rename, re-icon or reorder a catalogue category
+      description: 'SUPER_ADMIN only. Any of name_uz, name_ru, icon_key, sort_order; `code` and `is_active` are refused (422). Audited `service_category.updated` (only when something changed). Categories are never deleted.'
+      parameters:
+      - $ref: '#/components/parameters/ServiceCategoryPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCategoryInput'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - category
+                      properties:
+                        category:
+                          $ref: '#/components/schemas/AdminServiceCategory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/service-categories/{category}/activate:
+    post:
+      operationId: adminActivateServiceCategory
+      tags:
+      - Admin
+      summary: List a category again
+      description: 'SUPER_ADMIN only. Idempotent. Audited `service_category.activated`.'
+      parameters:
+      - $ref: '#/components/parameters/ServiceCategoryPath'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Category active
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - category
+                      properties:
+                        category:
+                          $ref: '#/components/schemas/AdminServiceCategory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/service-categories/{category}/deactivate:
+    post:
+      operationId: adminDeactivateServiceCategory
+      tags:
+      - Admin
+      summary: Hide a category from the customer catalogue
+      description: 'SUPER_ADMIN only. Idempotent. The category leaves `GET /service-categories`, `?category_id=` refuses it (422) and factories can no longer map new services to it; existing mappings are kept. Audited `service_category.deactivated`.'
+      parameters:
+      - $ref: '#/components/parameters/ServiceCategoryPath'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Category inactive
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - category
+                      properties:
+                        category:
+                          $ref: '#/components/schemas/AdminServiceCategory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/subscription-plans:
     get:
       operationId: adminListSubscriptionPlans
@@ -5998,6 +6273,23 @@ components:
         type: integer
         minimum: 1
         maximum: 999999999999999999
+    ServiceCategoryPath:
+      name: category
+      in: path
+      required: true
+      description: Service catalogue category id
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 999999999999999999
+    CategoryFilter:
+      name: category_id
+      in: query
+      required: false
+      description: 'Only factories offering this active catalogue category (an active service mapped to it with a current price); each item then has `category_offer`. Unknown or deactivated → 422.'
+      schema:
+        type: integer
+        minimum: 1
     ServicePath:
       name: service
       in: path
@@ -6874,7 +7166,7 @@ components:
             - 'null'
     PlatformAuditLog:
       type: object
-      description: Platform actions (factory.*, owner.*, subscription*, subscription_plan.*) carry metadata and the actor name; factory-internal actions have metadata and actor name withheld (D2).
+      description: Platform actions (factory.*, owner.*, subscription*, subscription_plan.*, service_category.*) carry metadata and the actor name; factory-internal actions have metadata and actor name withheld (D2).
       required:
       - id
       - action
@@ -7218,6 +7510,11 @@ components:
       properties:
         id:
           type: integer
+        category_id:
+          type:
+          - integer
+          - 'null'
+          description: Service catalogue category; null when the factory has not listed it
         name:
           type: string
         description:
@@ -7309,9 +7606,141 @@ components:
           items:
             $ref: '#/components/schemas/PublicService'
           description: Profile endpoint only
+        category_offer:
+          $ref: '#/components/schemas/CategoryOffer'
         rating:
           type: 'null'
           description: Reviews arrive in a later phase
+    CategoryOffer:
+      type: object
+      description: 'Only in directory lists filtered by `category_id`: the factory''s cheapest current offer in that category (ties: its display order). Compare `from_price` only together with `pricing_unit`.'
+      required:
+      - category_id
+      - from_price
+      - pricing_unit
+      properties:
+        category_id:
+          type: integer
+        from_price:
+          type: integer
+          description: Whole UZS
+        pricing_unit:
+          type: string
+          enum:
+          - sqm
+          - piece
+          - fixed
+    ServiceCategory:
+      type: object
+      description: A public catalogue entry, named in the request's language.
+      required:
+      - id
+      - code
+      - name
+      - icon_key
+      - factories_count
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          description: Stable key (lower-case latin); never changes
+        name:
+          type: string
+        icon_key:
+          type:
+          - string
+          - 'null'
+          description: An icon bundled in the apps; unknown keys fall back to a generic icon
+        factories_count:
+          type: integer
+          minimum: 0
+    AdminServiceCategory:
+      type: object
+      required:
+      - id
+      - code
+      - name_uz
+      - name_ru
+      - icon_key
+      - sort_order
+      - is_active
+      - services_count
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name_uz:
+          type: string
+        name_ru:
+          type: string
+        icon_key:
+          type:
+          - string
+          - 'null'
+        sort_order:
+          type: integer
+        is_active:
+          type: boolean
+        services_count:
+          type: integer
+          description: Non-deleted services mapped to it (any factory)
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ServiceCategoryInput:
+      type: object
+      description: 'Create: code, name_uz, name_ru required. Update (PATCH): any subset of name_uz, name_ru, icon_key, sort_order; `code` is fixed (422). `is_active` is refused (422) — use activate / deactivate.'
+      properties:
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        name_uz:
+          type: string
+          minLength: 2
+          maxLength: 120
+        name_ru:
+          type: string
+          minLength: 2
+          maxLength: 120
+        icon_key:
+          type:
+          - string
+          - 'null'
+          pattern: ^[a-z][a-z0-9_-]{0,59}$
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 10000
+    ServiceCategoryRef:
+      type: object
+      description: The catalogue category a factory's service is listed under (both names; it may have been deactivated since)
+      required:
+      - id
+      - code
+      - name_uz
+      - name_ru
+      - icon_key
+      - is_active
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name_uz:
+          type: string
+        name_ru:
+          type: string
+        icon_key:
+          type:
+          - string
+          - 'null'
+        is_active:
+          type: boolean
     Staff:
       type: object
       properties:
@@ -7414,6 +7843,15 @@ components:
       properties:
         id:
           type: integer
+        category_id:
+          type:
+          - integer
+          - 'null'
+          description: Service catalogue category; null = not listed in the customer catalogue
+        category:
+          oneOf:
+          - $ref: '#/components/schemas/ServiceCategoryRef'
+          - type: 'null'
         name:
           type: string
         description:
@@ -8014,6 +8452,11 @@ components:
           - fixed
         is_active:
           type: boolean
+        category_id:
+          type:
+          - integer
+          - 'null'
+          description: An active catalogue category (GET /service-categories), or null / absent to leave it unlisted
         price:
           type:
           - integer
@@ -8032,6 +8475,11 @@ components:
           - string
           - 'null'
           maxLength: 2000
+        category_id:
+          type:
+          - integer
+          - 'null'
+          description: An active catalogue category, or null to unlist; the current one is accepted even if deactivated since
     ReorderServicesRequest:
       type: object
       required:

@@ -8,7 +8,8 @@ Only **active, non-deleted** factories are visible. Exposed fields are an
 explicit allow-list (`App\Http\Resources\PublicFactoryResource`): display
 name, description, logo URL (signed, 30 min), phones, email, address, city,
 district, coordinates, working hours, `open_now`, order/pickup/delivery
-flags, minimum order, active services with current prices, `rating: null`.
+flags, minimum order, active services with current prices (each with its
+catalogue `category_id`), `rating: null`.
 Never: legal name, owner, employees, finances, permissions, audit log,
 subscription (tested).
 
@@ -22,10 +23,13 @@ paginated (`data.items` + `meta.pagination`).
 |---|---|
 | `search` | optional, ≤ 100 — display name, city or district, case-insensitive; `%` / `_` are literal |
 | `city` | optional, ≤ 100 — city, case-insensitive exact match |
+| `category_id` | optional — an active service catalogue category ([service-catalogue.md](service-catalogue.md)); unknown / inactive → 422 |
 | `per_page`, `page` | 1–100 (default 20), ≥ 1 |
 
 Items: the same public fields as below (without `services` and
-`distance_km`). **Errors:** 422 (invalid paging / too long filters), 429.
+`distance_km`). With `category_id`, only factories offering that category,
+each with `category_offer: { category_id, from_price, pricing_unit }`.
+**Errors:** 422 (invalid paging / too long filters / unknown category), 429.
 
 ## GET /api/v1/factories/nearby
 
@@ -37,6 +41,7 @@ Factories within `radius_km` of a point, nearest first.
 | `longitude` | required, −180…180 |
 | `radius_km` | optional, 0.1…50, default 10 |
 | `limit` | optional, 1…50, default 50 |
+| `category_id` | optional — as on `GET /factories`; items get `category_offer`, `search.category_id` echoes it |
 
 Distance = great-circle (Haversine, Earth radius 6371.0088 km) computed in
 PostgreSQL after an indexed latitude/longitude bounding-box prefilter.
@@ -54,12 +59,14 @@ when the factory has not set working hours.
   "search": { "latitude": 41.311081, "longitude": 69.279737, "radius_km": 10 } } }
 ```
 
-- **Errors:** 422 (missing/invalid coordinates, radius out of range), 429.
+- **Errors:** 422 (missing/invalid coordinates, radius out of range, unknown
+  or inactive category), 429.
 
 ## GET /api/v1/factories/{factory}
 
 Public profile, including `services` (active only, display order, each with
-its current `price` in whole UZS, `null` if not priced yet).
+its current `price` in whole UZS, `null` if not priced yet, and its
+catalogue `category_id`, `null` when not listed).
 
 - **Errors:** 404 for unknown, suspended or deleted factories and non-numeric
   ids; 429.

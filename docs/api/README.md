@@ -3,7 +3,7 @@
 - Machine-readable contract: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1).
 - Endpoint reference: [`v1/auth.md`](v1/auth.md), [`v1/authorization.md`](v1/authorization.md),
   [`v1/admin-factories.md`](v1/admin-factories.md), [`v1/organization.md`](v1/organization.md),
-  [`v1/public.md`](v1/public.md), [`v1/customer.md`](v1/customer.md), [`v1/pricing.md`](v1/pricing.md),
+  [`v1/public.md`](v1/public.md), [`v1/service-catalogue.md`](v1/service-catalogue.md), [`v1/customer.md`](v1/customer.md), [`v1/pricing.md`](v1/pricing.md),
   [`v1/orders.md`](v1/orders.md), [`v1/subscriptions.md`](v1/subscriptions.md), [`v1/admin-platform.md`](v1/admin-platform.md), [`v1/notifications.md`](v1/notifications.md).
 - Every `/api/v1` route must appear in `openapi.yaml`;
   `backend/tests/Feature/Docs/ApiDocumentationTest.php` fails otherwise.
@@ -21,6 +21,7 @@ working. Additive changes (new optional fields, new endpoints) stay in v1.
 |---|---|---|
 | `/auth/*` | public (`register`, `login`), then any signed-in user | `auth:sanctum`, `active` |
 | `/factories/*` | public factory directory and estimates (no login; estimates compute and store nothing) | throttle only |
+| `/service-categories` | public service catalogue (no login) | throttle only |
 | `/admin/*` | SUPER_ADMIN | `role:super_admin` |
 | `/organization/*` | FACTORY_OWNER, EMPLOYEE | `role:factory_owner,employee`, `tenant`, then per-endpoint `can:<permission>` |
 | `/customer/*` | CUSTOMER — own profile, addresses and orders only (place, view, cancel, confirm the final price) | `role:customer` (no ids of other customers are reachable) |
@@ -191,7 +192,7 @@ writes are safe to retry with the same `Idempotency-Key`.
 
 `openapi.yaml` is checked against real responses, not only against the
 route list: `tests/Feature/Contract/OpenApiResponseContractTest` calls all
-136 operations (four roles, the full order / payment / subscription
+143 operations (four roles, the full order / payment / subscription
 lifecycle) and validates every response with `opis/json-schema` (a
 **dev** dependency; nothing runs in production) — the status must be
 documented for the operation, the content type declared, the body must
@@ -201,7 +202,7 @@ declare. Documented error responses (401, 403, 404, 422 validation and
 rule codes, 429, 503 `storage_unavailable`, idempotent replays and key
 reuse) are validated the same way. A self-test proves the validator
 rejects drift. `ApiDocumentationTest` still pins routes = operations
-(136 / 136) and the markdown references.
+(143 / 143) and the markdown references.
 
 ## Headers
 

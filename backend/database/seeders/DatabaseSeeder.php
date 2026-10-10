@@ -13,6 +13,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             PermissionSeeder::class,
+            // Starter catalogue; never overwrites the Super Admin's edits.
+            ServiceCategorySeeder::class,
         ]);
 
         if (filled(config('platform.super_admin.email'))) {

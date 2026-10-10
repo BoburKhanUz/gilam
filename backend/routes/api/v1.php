@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\FactorySubscriptionController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\PlatformController;
+use App\Http\Controllers\Api\V1\Admin\ServiceCategoryController as AdminServiceCategoryController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\V1\Organization\SettingsController;
 use App\Http\Controllers\Api\V1\Organization\SubscriptionController;
 use App\Http\Controllers\Api\V1\Public\EstimateController;
 use App\Http\Controllers\Api\V1\Public\FactoryDirectoryController;
+use App\Http\Controllers\Api\V1\Public\ServiceCategoryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -47,6 +49,7 @@ use Illuminate\Support\Facades\Route;
 | Surfaces:
 |   auth/*          public + any authenticated user
 |   factories/*     public factory directory (no login)
+|   service-categories  public service catalogue (no login)
 |   admin/*         SUPER_ADMIN only
 |   organization/*  FACTORY_OWNER / EMPLOYEE, inside their resolved factory;
 |                   each route names its permission (can:...), see
@@ -73,6 +76,10 @@ Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryContr
     Route::get('nearby', 'nearby')->name('nearby');
     Route::get('{factory}', 'show')->name('show');
 });
+
+// Public service catalogue: the customer app's "Xizmatlar" tab
+// (docs/api/v1/service-catalogue.md); filter the directory with ?category_id=.
+Route::get('service-categories', ServiceCategoryController::class)->name('service-categories.index');
 
 // Public estimate: computes, stores nothing (docs/architecture/PRICING_ENGINE.md).
 Route::post('factories/{factory}/estimate', EstimateController::class)
@@ -123,6 +130,16 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin
         Route::post('/', 'assign')->name('assign');
         Route::post('payments', 'recordPayment')->middleware('idempotent')->name('payments.store');
         Route::post('cancel', 'cancel')->name('cancel');
+    });
+
+    // The platform service catalogue factories map their services to.
+    Route::prefix('service-categories')->name('service-categories.')->controller(AdminServiceCategoryController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{category}', 'show')->name('show');
+        Route::patch('{category}', 'update')->name('update');
+        Route::post('{category}/activate', 'activate')->name('activate');
+        Route::post('{category}/deactivate', 'deactivate')->name('deactivate');
     });
 
     Route::prefix('factory-owners/{owner}')->name('factory-owners.')->controller(FactoryOwnerController::class)->group(function () {

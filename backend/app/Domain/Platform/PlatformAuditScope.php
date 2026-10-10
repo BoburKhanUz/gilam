@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Which audit entries the platform audit log shows in full (Phase 12, D2).
  * Platform actions — what the Super Admin manages: factories, owners,
- * subscriptions, subscription payments and plans — are shown with their
+ * subscriptions, subscription payments and plans, the service catalogue — are shown with their
  * details. Everything else happens inside a factory (orders, customers,
  * employees, services, payments, expenses, the customer app) and may carry
  * personal data: listed without metadata or the actor's name.
@@ -21,7 +21,7 @@ final class PlatformAuditScope
     public const FACTORY = 'factory';
 
     /** Action prefixes of platform actions (the part before the first dot). */
-    public const PLATFORM_PREFIXES = ['factory', 'owner', 'subscription', 'subscription_payment', 'subscription_plan'];
+    public const PLATFORM_PREFIXES = ['factory', 'owner', 'subscription', 'subscription_payment', 'subscription_plan', 'service_category'];
 
     public static function of(string $action): string
     {

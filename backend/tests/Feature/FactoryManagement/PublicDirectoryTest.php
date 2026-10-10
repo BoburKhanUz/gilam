@@ -91,7 +91,7 @@ class PublicDirectoryTest extends TestCase
         $data = $this->assertApiSuccess($this->getJson("/api/v1/factories/{$factory->id}"))['factory'];
 
         $this->assertSame('Public Name', $data['display_name']);
-        $this->assertSame([['id' => $data['services'][0]['id'], 'name' => 'Carpet washing', 'description' => null, 'kind' => 'main', 'pricing_unit' => 'sqm', 'price' => 12_000]], $data['services']);
+        $this->assertSame([['id' => $data['services'][0]['id'], 'category_id' => null, 'name' => 'Carpet washing', 'description' => null, 'kind' => 'main', 'pricing_unit' => 'sqm', 'price' => 12_000]], $data['services']);
         $this->assertNull($data['rating']);
         $this->assertNull($data['open_now'], 'no schedule yet');
 

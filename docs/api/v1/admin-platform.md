@@ -46,7 +46,7 @@ Every factory's and the platform's audit trail, newest first. Query:
 period (optional, on `created_at`), `per_page`, `page`.
 
 - **Platform actions** (`factory.*`, `owner.*`, `subscription.*`,
-  `subscription_payment.*`, `subscription_plan.*`): full entry — actor name,
+  `subscription_payment.*`, `subscription_plan.*`, `service_category.*`): full entry — actor name,
   metadata (field diffs, reasons, amounts), subject, request id.
 - **Factory-internal actions** (orders, customers, employees, services,
   payments, expenses, the customer app): `metadata: null`,

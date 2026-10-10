@@ -15,7 +15,7 @@ final class RouteIds
     public const PATTERN = '[1-9][0-9]{0,17}';
 
     /** Every numeric id parameter used by the API routes. */
-    public const PARAMETERS = ['address', 'customer', 'employee', 'expense', 'factory', 'item', 'order', 'owner', 'plan', 'service'];
+    public const PARAMETERS = ['address', 'category', 'customer', 'employee', 'expense', 'factory', 'item', 'order', 'owner', 'plan', 'service'];
 
     /** @return array<string, string> */
     public static function patterns(): array

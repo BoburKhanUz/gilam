@@ -31,6 +31,7 @@ $idempotency = ['tests/Feature/Idempotency'];
 $storage = ['tests/Feature/Storage', 'tests/Feature/Integrity/TransactionRollbackTest.php', 'tests/Feature/FactoryManagement/FactoryProfileTest.php',
     'tests/Feature/CustomerManagement/CustomerProfileTest.php'];
 $outage = ['tests/Feature/Storage', 'tests/Feature/Infrastructure/RedisOutageTest.php'];
+$catalogue = ['tests/Feature/FactoryManagement/ServiceCategoryCatalogueTest.php'];
 
 return [
     // customer management, tenant scope (Phase 5): 21
@@ -377,7 +378,7 @@ return [
     ['P12-P7', 'unknown plan accepted', 'app/Http/Requests/Api/V1/Admin/ListSubscriptionPaymentsRequest.php', '&& ! SubscriptionPlan::query()->whereKey((int) $plan)->exists()', '&& false', ['tests/Feature/Platform']],
     ['P12-P8', 'plan_recorded always', 'app/Http/Resources/PlatformSubscriptionPaymentResource.php', '\'plan_recorded\' => $this->subscription_plan_id !== null,', '\'plan_recorded\' => true,', ['tests/Feature/Platform']],
     ['P12-A1', 'scope inverted', 'app/Domain/Platform/PlatformAuditScope.php', 'self::PLATFORM_PREFIXES, true) ? self::PLATFORM : self::FACTORY;', 'self::PLATFORM_PREFIXES, true) ? self::FACTORY : self::PLATFORM;', ['tests/Feature/Platform']],
-    ['P12-A2', 'customers are platform', 'app/Domain/Platform/PlatformAuditScope.php', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\'];', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\', \'customer\'];', ['tests/Feature/Platform']],
+    ['P12-A2', 'customers are platform', 'app/Domain/Platform/PlatformAuditScope.php', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\', \'service_category\'];', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\', \'service_category\', \'customer\'];', ['tests/Feature/Platform']],
     ['P12-A3', 'metadata always', 'app/Http/Resources/PlatformAuditLogResource.php', '\'metadata\' => $platform ? (object) ($this->metadata ?? []) : null,', '\'metadata\' => (object) ($this->metadata ?? []),', ['tests/Feature/Platform']],
     ['P12-A4', 'actor name always', 'app/Http/Resources/PlatformAuditLogResource.php', '\'name\' => $platform ? $this->actor->name : null,', '\'name\' => $this->actor->name,', ['tests/Feature/Platform']],
     ['P12-A5', 'platform scope AND', 'app/Domain/Platform/PlatformAuditScope.php', '                    $q->orWhere(\'action\', \'like\', $pattern);', '                    $q->where(\'action\', \'like\', $pattern);', ['tests/Feature/Platform']],
@@ -555,4 +556,17 @@ return [
     ['DU3', 'no stable code', 'app/Exceptions/ApiExceptionRenderer.php', 'return ApiResponse::error($e->getMessage(), 503, extra: [\'code\' => $e->rule],', 'return ApiResponse::error($e->getMessage(), 503,', $outage],
     ['RO1', 'Redis outage not recognised', 'app/Exceptions/ApiExceptionRenderer.php', '        if (self::isCacheOutage($e)) {', '        if (false) {', $outage],
     ['RO2', 'cause chain not walked', 'app/Exceptions/ApiExceptionRenderer.php', '$current = $current->getPrevious()', '$current = null', $outage],
+
+    // Service catalogue (customer "Xizmatlar" tab; docs/api/v1/service-catalogue.md)
+    ['SC1', 'directory filter accepts an inactive category', 'app/Http/Requests/Api/V1/Concerns/ServiceCategoryFilter.php', 'Rule::exists(\'service_categories\', \'id\')->where(\'is_active\', true)', 'Rule::exists(\'service_categories\', \'id\')', $catalogue],
+    ['SC2', 'inactive services count as offers', 'app/Domain/Directory/FactoryDirectory.php', "            ->where('services.is_active', true)\n", '', $catalogue],
+    ['SC3', 'unpriced services count as offers', 'app/Domain/Directory/FactoryDirectory.php', "            ->join('service_prices', fn (JoinClause \$join) => \$join", "            ->leftJoin('service_prices', fn (JoinClause \$join) => \$join", $catalogue],
+    ['SC4', 'deleted services count as offers', 'app/Domain/Directory/FactoryDirectory.php', "            ->whereNull('services.deleted_at')\n", '', $catalogue],
+    ['SC5', 'hidden factories counted in the catalogue', 'app/Domain/Directory/FactoryDirectory.php', "            ->whereIn('services.factory_id', \$this->visible()->select('factories.id'))\n", '', $catalogue],
+    ['SC6', 'new service mapped to an inactive category', 'app/Http/Requests/Api/V1/Organization/StoreServiceRequest.php', 'Rule::exists(\'service_categories\', \'id\')->where(\'is_active\', true)', 'Rule::exists(\'service_categories\', \'id\')', $catalogue],
+    ['SC7', 'service moved to any inactive category', 'app/Http/Requests/Api/V1/Organization/UpdateServiceRequest.php', '->orWhere(\'id\', $this->currentCategoryId())', '->orWhere(\'is_active\', false)', $catalogue],
+    ['SC8', 'category code changeable', 'app/Http/Requests/Api/V1/Admin/ServiceCategoryRequest.php', ": ['prohibited'],", ": ['sometimes', 'string'],", $catalogue],
+    ['SC9', 'category creation not audited', 'app/Domain/Services/ManageServiceCategories.php', '$this->audit->record($admin, AuditAction::SERVICE_CATEGORY_CREATED', 'if (false) $this->audit->record($admin, AuditAction::SERVICE_CATEGORY_CREATED', $catalogue],
+    ['SC10', 'mapping change leaves a stale catalogue', 'app/Domain/Services/ManageService.php', 'if ($service->category_id !== $previousCategory) {', 'if (false) {', $catalogue],
+    ['SC11', 'catalogue actions withheld from the platform log', 'app/Domain/Platform/PlatformAuditScope.php', ', \'subscription_plan\', \'service_category\'];', ', \'subscription_plan\'];', $catalogue],
 ];

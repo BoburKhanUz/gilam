@@ -42,6 +42,12 @@ class PublicFactoryResource extends JsonResource
             'open_now' => OpeningHours::isOpenAt($this->resource),
             'working_hours' => WorkingHourResource::collection($this->whenLoaded('workingHours')),
             'services' => PublicServiceResource::collection($this->whenLoaded('services')),
+            // Only when the directory is filtered by ?category_id= (FactoryDirectory::offering).
+            'category_offer' => $this->when(array_key_exists('category_offer_id', $this->resource->getAttributes()), fn () => [
+                'category_id' => (int) $this->category_offer_id,
+                'from_price' => (int) $this->category_from_price,
+                'pricing_unit' => $this->category_pricing_unit,
+            ]),
             'rating' => null,
         ];
     }

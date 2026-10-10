@@ -24,6 +24,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
@@ -92,6 +93,7 @@ class AppServiceProvider extends ServiceProvider
             'order_item' => OrderItem::class,
             'payment' => Payment::class,
             'service' => Service::class,
+            'service_category' => ServiceCategory::class,
             'subscription' => Subscription::class,
             'subscription_payment' => SubscriptionPayment::class,
             'subscription_plan' => SubscriptionPlan::class,

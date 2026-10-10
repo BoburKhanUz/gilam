@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationPublisher;
 use App\Domain\Notifications\NotificationType;
 use App\Enums\Permission;
 use App\Models\Factory;
+use App\Models\ServiceCategory;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\UserNotification;
@@ -41,7 +42,7 @@ class RouteMatrixTest extends TestCase
     ];
 
     private const PUBLIC = ['POST api/v1/auth/login', 'POST api/v1/auth/register', 'GET api/v1/factories', 'GET api/v1/factories/nearby',
-        'GET api/v1/factories/{factory}', 'POST api/v1/factories/{factory}/estimate'];
+        'GET api/v1/factories/{factory}', 'POST api/v1/factories/{factory}/estimate', 'GET api/v1/service-categories'];
 
     /** Valid bodies where a Form Request validates before the controller resolves the record by hand. */
     private const BODIES = ['POST api/v1/customer/orders/{order}/cancel' => ['reason' => 'Changed my mind']];
@@ -49,7 +50,7 @@ class RouteMatrixTest extends TestCase
     /** Well-formed ids that exist nowhere (refusals must not differ from existing ids). */
     private const UNKNOWN = ['order' => 999999999, 'item' => 999999999, 'customer' => 999999999, 'service' => 999999999,
         'employee' => 999999999, 'expense' => 999999999, 'address' => 999999999, 'notification' => '00000000-0000-4000-8000-000000000000',
-        'factory' => 999999999, 'owner' => 999999999, 'plan' => 999999999];
+        'factory' => 999999999, 'owner' => 999999999, 'plan' => 999999999, 'category' => 999999999];
 
     /** Tables snapshotted around cross-tenant attempts (everything a write could touch). */
     private const EXCLUDED_TABLES = ['migrations', 'personal_access_tokens', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'sessions', 'password_reset_tokens'];
@@ -89,6 +90,7 @@ class RouteMatrixTest extends TestCase
             'factory' => $this->theirs->id,
             'owner' => $this->theirs->owner_id,
             'plan' => SubscriptionPlan::query()->value('id'),
+            'category' => ServiceCategory::factory()->create()->id,
         ];
     }
 
@@ -145,7 +147,7 @@ class RouteMatrixTest extends TestCase
     public function test_every_route_belongs_to_a_surface_and_declares_its_guards(): void
     {
         $routes = $this->apiRoutes();
-        $this->assertCount(136, $routes, 'a route was added or removed: classify it here and in the audit');
+        $this->assertCount(143, $routes, 'a route was added or removed: classify it here and in the audit');
 
         foreach ($routes as $route) {
             $surface = $this->surface($route);
