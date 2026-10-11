@@ -1801,6 +1801,12 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Korxonalarni koʻrish'**
   String get servicesBrowseCompanies;
+
+  /// Profile section heading for app settings (notifications, language, privacy)
+  ///
+  /// In uz, this message translates to:
+  /// **'Ilova'**
+  String get appSection;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

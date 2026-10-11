@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/errors/api_exception.dart';
+import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../application/profile_providers.dart';
@@ -22,6 +24,16 @@ class _AvatarSheet extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<_AvatarSheet> createState() => _AvatarSheetState();
+}
+
+/// What to tell the customer about a failed upload or removal: the server's
+/// own message for the photo (e.g. too large, not an image) when it gave
+/// one, otherwise the app's wording for the kind of error. Never raw
+/// exception text.
+String avatarErrorText(BuildContext context, Object error) {
+  final fieldMessage = error is ApiException ? error.firstFieldError('avatar') : null;
+
+  return fieldMessage ?? ErrorMessage.of(context.l10n, error).text;
 }
 
 class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
@@ -86,25 +98,55 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.l),
+        padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (uploading) ...[
-              Text(l.avatarUploading('${(_progress! * 100).round()}')),
-              const SizedBox(height: Gaps.s),
-              LinearProgressIndicator(value: _progress),
-            ] else ...[
-              if (_error != null) ...[
-                Text(
-                  l.avatarFailed,
-                  style: TextStyle(color: context.colors.error, fontWeight: FontWeight.w600),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gaps.s, vertical: Gaps.m),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.avatarUploading('${(_progress! * 100).round()}'), style: context.theme.textTheme.bodyLarge),
+                    const SizedBox(height: Gaps.m),
+                    LinearProgressIndicator(value: _progress, borderRadius: BorderRadius.circular(Radii.tag)),
+                  ],
                 ),
-                Text(context.l10n.errorValidation, style: TextStyle(color: context.colors.error)),
-                if (_file != null)
-                  TextButton.icon(onPressed: _upload, icon: const Icon(Icons.refresh_rounded), label: Text(l.retry)),
-              ],
+              ),
+            ] else ...[
+              if (_error != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: Gaps.s),
+                  padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.m, Gaps.s, Gaps.xs),
+                  decoration: BoxDecoration(
+                    color: context.colors.errorContainer,
+                    borderRadius: BorderRadius.circular(Radii.control),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.avatarFailed,
+                        style: TextStyle(color: context.colors.onErrorContainer, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: Gaps.xs),
+                      Text(
+                        avatarErrorText(context, _error!),
+                        key: const Key('avatar-error'),
+                        style: TextStyle(color: context.colors.onErrorContainer),
+                      ),
+                      if (_file != null)
+                        TextButton.icon(
+                          onPressed: _upload,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(l.retry),
+                        ),
+                      if (_file == null) const SizedBox(height: Gaps.s),
+                    ],
+                  ),
+                ),
               ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
                 title: Text(l.avatarCamera),

@@ -120,6 +120,7 @@ void main() {
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Chiqish'), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chiqish'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Chiqish'));

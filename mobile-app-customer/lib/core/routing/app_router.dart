@@ -112,7 +112,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.factories,
-                builder: (_, s) => FactoryDirectoryScreen(initialQuery: s.uri.queryParameters['q']),
+                builder: (_, s) => FactoryDirectoryScreen(
+                  initialQuery: s.uri.queryParameters['q'],
+                  searchRequest: s.extra is DirectorySearchRequest ? s.extra! as DirectorySearchRequest : null,
+                ),
                 routes: [
                   GoRoute(
                     path: ':id',

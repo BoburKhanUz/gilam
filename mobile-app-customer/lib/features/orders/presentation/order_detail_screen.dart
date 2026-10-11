@@ -161,40 +161,45 @@ class _Header extends StatelessWidget {
 
   final OrderDetail order;
 
+  /// An open header on the page background (no card): status, the amount
+  /// that matters now, then who and when.
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(Gaps.l),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StatusBadge(order.status, awaitingConfirmation: order.awaitingFinalConfirmation),
-          const SizedBox(height: Gaps.m),
-          Text(
-            order.factory.displayName,
-            style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Gaps.xs, Gaps.s, Gaps.xs, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StatusBadge(order.status, awaitingConfirmation: order.awaitingFinalConfirmation),
+        const SizedBox(height: Gaps.l),
+        Text(
+          order.finalTotals == null ? context.l10n.estimatedPrice : context.l10n.finalPrice,
+          key: const Key('order-price-label'),
+          style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+        Text(
+          context.money(order.finalTotals?.total ?? order.estimated.total),
+          style: context.theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-          Text(
-            context.l10n.createdAtLabel(context.dateTime(order.createdAt)),
-            style: TextStyle(color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: Gaps.m),
-          Text(
-            order.finalTotals == null ? context.l10n.estimatedPrice : context.l10n.finalPrice,
-            style: context.theme.textTheme.bodySmall,
-          ),
-          Text(
-            context.money(order.finalTotals?.total ?? order.estimated.total),
-            style: context.theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (order.status == OrderStatus.cancelled || order.status == OrderStatus.rejected)
-            if (order.cancellationReason != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Gaps.s),
-                child: Text(context.l10n.cancellationReason(order.cancellationReason!)),
-              ),
-        ],
-      ),
+        ),
+        const SizedBox(height: Gaps.m),
+        Text(
+          order.factory.displayName,
+          style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          context.l10n.createdAtLabel(context.dateTime(order.createdAt)),
+          style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+        if (order.status == OrderStatus.cancelled || order.status == OrderStatus.rejected)
+          if (order.cancellationReason != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Gaps.s),
+              child: Text(context.l10n.cancellationReason(order.cancellationReason!)),
+            ),
+      ],
     ),
   );
 }
@@ -262,7 +267,7 @@ class _Items extends StatelessWidget {
             label: l.minimumTopUp,
             caption: '${l.minimumOrderLabel}: ${context.money(order.minimumOrderAmount)}',
             amount: context.money(totals.minimumOrderAdjustment),
-            color: AppColors.attention,
+            color: StatusColors.of(context).onAttentionContainer,
           ),
         if (order.finalTotals != null) ...[
           AmountRow(label: l.estimatedPrice, amount: context.money(order.estimated.total)),
@@ -300,7 +305,7 @@ class _Payment extends StatelessWidget {
             label: l.creditAmount,
             amount: context.money(payment.creditAmount),
             emphasize: true,
-            color: AppColors.success,
+            color: StatusColors.of(context).success,
           ),
         const SizedBox(height: Gaps.s),
         // Gateway methods (Click, Payme, Uzum…) appear here only once the backend offers them (D3).

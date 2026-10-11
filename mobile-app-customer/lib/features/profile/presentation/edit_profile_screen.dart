@@ -99,7 +99,7 @@ class _FormState extends ConsumerState<_Form> {
     return Form(
       key: _form,
       child: ListView(
-        padding: const EdgeInsets.all(Gaps.l),
+        padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xl),
         children: [
           TextFormField(
             controller: _name,
@@ -107,16 +107,19 @@ class _FormState extends ConsumerState<_Form> {
             decoration: InputDecoration(labelText: l.displayName, errorText: field('name')),
             validator: (v) => (v ?? '').trim().length < 2 ? l.nameRequired : null,
           ),
+          const SizedBox(height: Gaps.s),
           TextFormField(
             controller: _first,
             maxLength: 60,
             decoration: InputDecoration(labelText: l.firstName, errorText: field('first_name')),
           ),
+          const SizedBox(height: Gaps.s),
           TextFormField(
             controller: _last,
             maxLength: 60,
             decoration: InputDecoration(labelText: l.lastName, errorText: field('last_name')),
           ),
+          const SizedBox(height: Gaps.s),
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,

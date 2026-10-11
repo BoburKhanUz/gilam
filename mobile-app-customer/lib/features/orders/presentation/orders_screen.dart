@@ -66,7 +66,7 @@ class _OrderList extends ConsumerWidget {
                   if (page.staleSince != null) const StaleBanner(),
                   Expanded(
                     child: ListView.separated(
-                      padding: const EdgeInsets.all(Gaps.l),
+                      padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xl),
                       itemCount: page.items.length + (page.hasMore ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: Gaps.m),
                       itemBuilder: (context, i) => i == page.items.length

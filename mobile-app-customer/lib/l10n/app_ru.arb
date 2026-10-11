@@ -284,5 +284,6 @@
   "errorStillProcessing": "Запрос ещё выполняется. Повторите через несколько секунд — дубликата не будет.",
   "servicesComingSoonTitle": "Каталог услуг скоро появится",
   "servicesComingSoonBody": "Пока услуги и цены можно посмотреть на странице каждой компании.",
-  "servicesBrowseCompanies": "Смотреть компании"
+  "servicesBrowseCompanies": "Смотреть компании",
+  "appSection": "Приложение"
 }

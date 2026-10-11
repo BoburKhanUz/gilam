@@ -912,4 +912,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get servicesBrowseCompanies => 'Korxonalarni koʻrish';
+
+  @override
+  String get appSection => 'Ilova';
 }

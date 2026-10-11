@@ -165,6 +165,9 @@ class _TabButton extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       label: tab.label,
+      // The child's own tap action is excluded with its semantics, so the
+      // tab announces and performs it itself (screen-reader double-tap).
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,

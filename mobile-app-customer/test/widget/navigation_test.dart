@@ -7,6 +7,7 @@ import 'package:carpet_customer/features/profile/presentation/profile_screen.dar
 import 'package:carpet_customer/features/services/presentation/services_screen.dart';
 import 'package:carpet_customer/shared/widgets/badges.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -53,6 +54,29 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('every tab can be activated by a screen reader and opens its destination', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester);
+
+    for (final (label, location) in [
+      ('Korxonalar', Routes.factories),
+      ('Xizmatlar', Routes.services),
+      ('Buyurtmalar', Routes.orders),
+      ('Profil', Routes.profile),
+      ('Bosh sahifa', Routes.home),
+    ]) {
+      final tab = find.semantics.byPredicate(
+        (node) => node.label == label && node.getSemanticsData().hasAction(SemanticsAction.tap),
+      );
+      expect(tab, findsOne, reason: '$label exposes a tap action');
+      tester.semantics.tap(tab);
+      await tester.pumpAndSettle();
+      expect(routerOf(tester).state.uri.toString(), location, reason: '$label opens $location');
+      expect(tester.getSemantics(find.bySemanticsLabel(label).last), isSemantics(isButton: true, isSelected: true));
+    }
+    semantics.dispose();
+  });
+
   testWidgets('Xizmatlar is an honest placeholder that leads to Korxonalar', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('Xizmatlar'));
@@ -93,6 +117,31 @@ void main() {
 
     expect(directoryText(), 'Chilonzor');
     expect(h.backend.sent('GET factories').last.queryParameters['search'], 'Chilonzor');
+  });
+
+  testWidgets('repeating a Home search restores it after the directory field was edited', (tester) async {
+    final h = await pumpApp(tester);
+    final directoryField = find.descendant(of: find.byType(FactoryDirectoryScreen), matching: find.byType(TextField));
+    Future<void> searchFromHome(String text) async {
+      await tester.tap(find.text('Bosh sahifa'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.descendant(of: find.byType(HomeScreen), matching: find.byType(TextField)), text);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+    }
+
+    await searchFromHome('Toza Gilam');
+    expect(h.backend.sent('GET factories').last.queryParameters['search'], 'Toza Gilam');
+
+    await tester.enterText(directoryField, 'Chilonzor');
+    await tester.pump(const Duration(milliseconds: 500)); // the directory's search debounce
+    await tester.pumpAndSettle();
+    expect(h.backend.sent('GET factories').last.queryParameters['search'], 'Chilonzor');
+
+    await searchFromHome('Toza Gilam');
+    expect(tester.widget<TextField>(directoryField).controller!.text, 'Toza Gilam');
+    expect(h.backend.sent('GET factories').last.queryParameters['search'], 'Toza Gilam');
+    expect(routerOf(tester).state.uri.toString(), '/factories?q=Toza+Gilam', reason: 'no extra URL parameters');
   });
 
   testWidgets('the Home bell shows the server unread count and opens notifications; back returns Home', (tester) async {

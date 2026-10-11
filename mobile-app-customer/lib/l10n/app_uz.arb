@@ -445,5 +445,9 @@
     "description": "Services tab placeholder until a service catalogue API exists"
   },
   "servicesComingSoonBody": "Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.",
-  "servicesBrowseCompanies": "Korxonalarni koʻrish"
+  "servicesBrowseCompanies": "Korxonalarni koʻrish",
+  "appSection": "Ilova",
+  "@appSection": {
+    "description": "Profile section heading for app settings (notifications, language, privacy)"
+  }
 }

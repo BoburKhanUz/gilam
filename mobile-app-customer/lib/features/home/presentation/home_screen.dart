@@ -13,6 +13,7 @@ import '../../factories/application/factory_providers.dart';
 import '../../factories/application/location_service.dart';
 import '../../factories/data/factory_models.dart';
 import '../../factories/presentation/factory_card.dart';
+import '../../factories/presentation/factory_directory_screen.dart';
 import '../../notifications/application/notification_providers.dart';
 import '../../orders/application/order_providers.dart';
 import '../../orders/data/order_models.dart';
@@ -281,7 +282,7 @@ class _HomeSearchState extends State<_HomeSearch> {
     final query = text.trim();
     if (query.isEmpty) return;
     _controller.clear();
-    context.go(Routes.factoriesSearch(query));
+    context.go(Routes.factoriesSearch(query), extra: DirectorySearchRequest(query));
   }
 
   @override

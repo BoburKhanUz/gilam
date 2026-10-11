@@ -907,4 +907,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get servicesBrowseCompanies => 'Смотреть компании';
+
+  @override
+  String get appSection => 'Приложение';
 }

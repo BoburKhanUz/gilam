@@ -46,12 +46,11 @@ class _StepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final negative = step.status == OrderStatus.cancelled || step.status == OrderStatus.rejected;
+    final status = StatusColors.of(context);
     final color = switch (step.state) {
-      TimelineState.done => AppColors.success,
+      TimelineState.done => status.success,
       TimelineState.current =>
-        negative
-            ? context.colors.error
-            : (order.awaitingFinalConfirmation ? AppColors.attention : context.colors.primary),
+        negative ? context.colors.error : (order.awaitingFinalConfirmation ? status.attention : context.colors.primary),
       TimelineState.upcoming => context.colors.outline,
     };
     final icon = switch (step.state) {
@@ -77,7 +76,7 @@ class _StepRow extends StatelessWidget {
                     Expanded(
                       child: Container(
                         width: 2,
-                        color: step.state == TimelineState.done ? AppColors.success : context.colors.outlineVariant,
+                        color: step.state == TimelineState.done ? status.success : context.colors.outlineVariant,
                       ),
                     ),
                 ],
