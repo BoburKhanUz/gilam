@@ -31,12 +31,13 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final attention = awaitingConfirmation;
     final negative = status == OrderStatus.cancelled || status == OrderStatus.rejected;
+    final semantic = StatusColors.of(context);
     final color = attention
-        ? AppColors.attention
+        ? semantic.attention
         : negative
         ? context.colors.error
         : status == OrderStatus.completed
-        ? AppColors.success
+        ? semantic.success
         : context.colors.primary;
     final label = attention ? context.l10n.awaitingConfirmation : context.statusLabel(status);
 
@@ -52,9 +53,10 @@ class PaymentBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state == PaymentState.unknown) return const SizedBox.shrink();
+    final semantic = StatusColors.of(context);
     final (icon, color) = switch (state) {
-      PaymentState.paid => (Icons.check_rounded, AppColors.success),
-      PaymentState.overpaid => (Icons.undo_rounded, AppColors.attention),
+      PaymentState.paid => (Icons.check_rounded, semantic.success),
+      PaymentState.overpaid => (Icons.undo_rounded, semantic.attention),
       PaymentState.partiallyPaid => (Icons.timelapse_rounded, context.colors.primary),
       _ => (Icons.payments_outlined, context.colors.onSurfaceVariant),
     };
@@ -72,17 +74,17 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20)),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(color: color.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(Radii.tag)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: color),
+        Icon(icon, size: 15, color: color),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
             label,
-            style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13),
+            style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13, height: 18 / 13),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -99,13 +101,21 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.xl, Gaps.l, Gaps.s),
+    padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.xl + Gaps.xs, Gaps.l, Gaps.s),
     child: Row(
       children: [
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(text, style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            child: Text(
+              text,
+              style: context.theme.textTheme.titleMedium?.copyWith(
+                fontSize: 18,
+                height: 24 / 18,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
+              ),
+            ),
           ),
         ),
         ?trailing,
@@ -136,9 +146,14 @@ class AmountRow extends StatelessWidget {
     final style = emphasize
         ? context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: color)
         : context.theme.textTheme.bodyLarge?.copyWith(color: color);
+    // Amounts line up in columns.
+    final amountStyle = style?.copyWith(
+      fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -156,7 +171,7 @@ class AmountRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Gaps.m),
-          Text(amount, style: style, textAlign: TextAlign.end),
+          Text(amount, style: amountStyle, textAlign: TextAlign.end),
         ],
       ),
     );

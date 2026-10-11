@@ -70,22 +70,34 @@ class MessageView extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(Gaps.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: context.colors.primary),
-          const SizedBox(height: Gaps.l),
-          Text(title, textAlign: TextAlign.center, style: context.theme.textTheme.titleMedium),
-          if (message != null) ...[
-            const SizedBox(height: Gaps.s),
-            Text(
-              message!,
-              textAlign: TextAlign.center,
-              style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // A quiet tile instead of a large coloured icon.
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: context.colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(Radii.container),
+              ),
+              child: Icon(icon, size: 28, color: context.colors.onSurfaceVariant),
             ),
+            const SizedBox(height: Gaps.l),
+            Text(title, textAlign: TextAlign.center, style: context.theme.textTheme.titleMedium),
+            if (message != null) ...[
+              const SizedBox(height: Gaps.s),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ],
+            if (action != null) ...[const SizedBox(height: Gaps.xl), action!],
           ],
-          if (action != null) ...[const SizedBox(height: Gaps.l), action!],
-        ],
+        ),
       ),
     ),
   );
@@ -146,8 +158,8 @@ class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStat
         height: widget.height,
         width: widget.width,
         decoration: BoxDecoration(
-          color: context.colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
+          color: context.colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(Radii.container),
         ),
       ),
     ),
@@ -162,13 +174,19 @@ class StaleBanner extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: context.colors.tertiaryContainer,
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.s),
+      padding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.m),
       child: Row(
         children: [
           Icon(Icons.cloud_off_rounded, size: 18, color: context.colors.onTertiaryContainer),
-          const SizedBox(width: Gaps.s),
+          const SizedBox(width: Gaps.m),
           Expanded(
-            child: Text(context.l10n.offlineBanner, style: TextStyle(color: context.colors.onTertiaryContainer)),
+            child: Text(
+              context.l10n.offlineBanner,
+              style: context.theme.textTheme.bodyMedium?.copyWith(
+                color: context.colors.onTertiaryContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),
@@ -189,7 +207,7 @@ class LoadMoreFooter extends StatelessWidget {
     if (loading) {
       return const Padding(
         padding: EdgeInsets.all(Gaps.l),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
       );
     }
 

@@ -26,7 +26,7 @@ class UzPhoneField extends StatelessWidget {
       prefixText: '${UzPhone.countryCode} ',
       hintText: context.l10n.phoneHint,
       errorText: errorText,
-      prefixIcon: const Icon(Icons.phone_iphone_rounded),
+      prefixIcon: const Icon(Icons.phone_iphone_rounded, size: 20),
     ),
     validator: (value) => UzPhone.nationalDigits(value ?? '') == null ? context.l10n.phoneInvalid : null,
   );
@@ -70,10 +70,10 @@ class _PasswordFieldState extends State<PasswordField> {
     decoration: InputDecoration(
       labelText: widget.label,
       errorText: widget.errorText,
-      prefixIcon: const Icon(Icons.lock_outline_rounded),
+      prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
       suffixIcon: IconButton(
         tooltip: widget.label,
-        icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+        icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
         onPressed: () => setState(() => _hidden = !_hidden),
       ),
     ),
@@ -93,7 +93,10 @@ class BusyButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton(
     onPressed: busy ? null : onPressed,
     child: busy
-        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+        ? SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.primary),
+          )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [

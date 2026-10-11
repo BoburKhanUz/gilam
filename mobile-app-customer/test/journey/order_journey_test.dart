@@ -199,6 +199,8 @@ void main() {
 
       return FakeResponse.ok(confirmed);
     });
+    await tester.ensureVisible(find.byKey(const Key('confirm-final')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-final')));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -211,7 +213,7 @@ void main() {
     expect(find.text('Narx tasdiqlandi. Yuvish tez orada boshlanadi.'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Narx tasdiqlandi'),
-      300,
+      -300,
       scrollable: find.byType(Scrollable).hitTestable().first,
     );
     expect(find.text('Narx tasdiqlandi'), findsOneWidget, reason: 'timeline sub-state from the history event');
