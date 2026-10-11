@@ -25,6 +25,15 @@ class NotificationsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        // Opened with push (Home bell, Profile): the back arrow. Opened
+        // directly with nothing underneath: a way home instead of a dead end.
+        leading: context.canPop()
+            ? null
+            : IconButton(
+                tooltip: l.navHome,
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => context.go(Routes.home),
+              ),
         title: Text(l.navNotifications),
         actions: [
           if (unread > 0)

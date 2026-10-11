@@ -180,7 +180,7 @@ class _Offer extends StatelessWidget {
     avatar: Icon(
       offered ? Icons.check_circle_rounded : Icons.remove_circle_outline_rounded,
       size: 18,
-      color: offered ? AppColors.success : context.colors.onSurfaceVariant,
+      color: offered ? StatusColors.of(context).success : context.colors.onSurfaceVariant,
     ),
     label: Text(label, style: TextStyle(decoration: offered ? null : TextDecoration.lineThrough)),
   );

@@ -8,11 +8,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/routing/app_router.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../notifications/application/notification_providers.dart';
 import '../../orders/application/order_providers.dart';
 
-/// Five tabs (CUSTOMER_MOBILE_APP.md §5, decision C3), each with its own stack.
+/// Five tabs — Bosh sahifa · Xizmatlar · Korxonalar · Buyurtmalar · Profil —
+/// each with its own stack. Notifications open from the Home bell and Profile.
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key, required this.shell});
 
@@ -81,47 +83,129 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final unread = ref.watch(unreadCountProvider).value ?? 0;
+    // Kept alive here so push and resume refresh the Home bell's badge
+    // whichever tab is open.
+    ref.watch(unreadCountProvider);
 
     return Scaffold(
       body: widget.shell,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _TabBar(
         selectedIndex: widget.shell.currentIndex,
-        onDestinationSelected: (index) {
-          if (index == 3) ref.invalidate(notificationsProvider); // fresh feed on every visit
-          widget.shell.goBranch(index, initialLocation: index == widget.shell.currentIndex);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: l.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.storefront_outlined),
-            selectedIcon: const Icon(Icons.storefront_rounded),
-            label: l.navFactories,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long_rounded),
-            label: l.navOrders,
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              label: Text('$unread'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-            selectedIcon: const Icon(Icons.notifications_rounded),
-            label: l.navNotificationsTab,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline_rounded),
-            selectedIcon: const Icon(Icons.person_rounded),
-            label: l.navProfile,
-          ),
+        onSelected: (index) => widget.shell.goBranch(index, initialLocation: index == widget.shell.currentIndex),
+        tabs: [
+          _Tab(Icons.home_outlined, Icons.home_rounded, l.navHome),
+          _Tab(Icons.cleaning_services_outlined, Icons.cleaning_services_rounded, l.navServices),
+          _Tab(Icons.storefront_outlined, Icons.storefront_rounded, l.navFactories),
+          _Tab(Icons.receipt_long_outlined, Icons.receipt_long_rounded, l.navOrders),
+          _Tab(Icons.person_outline_rounded, Icons.person_rounded, l.navProfile),
         ],
+      ),
+    );
+  }
+}
+
+class _Tab {
+  const _Tab(this.icon, this.selectedIcon, this.label);
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+/// Five equal tabs whose labels always stay on one line: a label that does
+/// not fit (narrow 320 dp phones, Russian, large text) shrinks instead of
+/// wrapping. Each tab is a selectable button for screen readers.
+class _TabBar extends StatelessWidget {
+  const _TabBar({required this.selectedIndex, required this.onSelected, required this.tabs});
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<_Tab> tabs;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.surface,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.colors.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gaps.xs, vertical: Gaps.s),
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: _TabButton(tab: tabs[i], selected: i == selectedIndex, onTap: () => onSelected(i)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({required this.tab, required this.selected, required this.onTap});
+
+  final _Tab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? context.colors.primary : context.colors.onSurfaceVariant;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: tab.label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.control),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: animate ? const Duration(milliseconds: 150) : Duration.zero,
+                width: 52,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? context.colors.primaryContainer : Colors.transparent,
+                  borderRadius: BorderRadius.circular(Radii.control),
+                ),
+                child: Icon(selected ? tab.selectedIcon : tab.icon, size: 24, color: color),
+              ),
+              const SizedBox(height: Gaps.xs),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tab.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 16 / 12,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

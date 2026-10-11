@@ -22,7 +22,7 @@ void main() {
     for (final push in [FakePushMessaging(allowed: false), FakePushMessaging(available: false)]) {
       final h = await pumpApp(tester, push: push);
       expect(h.backend.sent('POST devices'), isEmpty);
-      expect(find.text('Xabarlar'), findsOneWidget);
+      expect(find.byTooltip('Bildirishnomalar'), findsOneWidget);
     }
   });
 

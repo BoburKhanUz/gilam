@@ -216,7 +216,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get navHome => 'Bosh sahifa';
 
   @override
-  String get navFactories => 'Xizmatlar';
+  String get navFactories => 'Korxonalar';
+
+  @override
+  String get navServices => 'Xizmatlar';
 
   @override
   String get navOrders => 'Buyurtmalar';
@@ -245,10 +248,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get placeOrder => 'Buyurtma berish';
 
   @override
-  String get nearbyServices => 'Yaqin atrofdagi xizmatlar';
+  String get nearbyServices => 'Yaqin atrofdagi korxonalar';
 
   @override
-  String get popularServices => 'Xizmatlar';
+  String get popularServices => 'Korxonalar';
 
   @override
   String get activeOrder => 'Faol buyurtma';
@@ -257,7 +260,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get viewOrder => 'Buyurtmani koʻrish';
 
   @override
-  String get recentOrders => 'Oxirgi buyurtmalar';
+  String get recentOrders => 'Soʻnggi buyurtmalar';
 
   @override
   String finalPriceBanner(String number) {
@@ -277,7 +280,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get nearby => 'Yaqin atrofda';
 
   @override
-  String get allFactories => 'Barcha xizmatlar';
+  String get allFactories => 'Barcha korxonalar';
 
   @override
   String get listView => 'Roʻyxat';
@@ -883,7 +886,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get pushInfo =>
-      'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.';
+      'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Bildirishnomalar” boʻlimida saqlanib qoladi.';
 
   @override
   String get errorTimeoutSafeRetry =>
@@ -899,4 +902,14 @@ class AppLocalizationsUz extends AppLocalizations {
   @override
   String get errorStillProcessing =>
       'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.';
+
+  @override
+  String get servicesComingSoonTitle => 'Xizmatlar katalogi tez orada';
+
+  @override
+  String get servicesComingSoonBody =>
+      'Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.';
+
+  @override
+  String get servicesBrowseCompanies => 'Korxonalarni koʻrish';
 }

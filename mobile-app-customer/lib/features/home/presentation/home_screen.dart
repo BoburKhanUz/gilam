@@ -13,6 +13,7 @@ import '../../factories/application/factory_providers.dart';
 import '../../factories/application/location_service.dart';
 import '../../factories/data/factory_models.dart';
 import '../../factories/presentation/factory_card.dart';
+import '../../notifications/application/notification_providers.dart';
 import '../../orders/application/order_providers.dart';
 import '../../orders/data/order_models.dart';
 import '../../orders/data/order_repository.dart';
@@ -35,26 +36,45 @@ class HomeScreen extends ConsumerWidget {
             refreshOrders(ref.invalidate);
             ref.invalidate(nearbyProvider);
             ref.invalidate(factoryBrowseProvider);
+            ref.invalidate(unreadCountProvider);
           },
           child: ListView(
             padding: const EdgeInsets.only(bottom: Gaps.xl),
             children: [
               if (open.value?.staleSince != null) const StaleBanner(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.xl, Gaps.l, 0),
+                padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.xs, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: Gaps.s),
+                        child: Text(
+                          firstName.isEmpty ? l.appName : l.homeGreeting(firstName),
+                          style: context.theme.textTheme.titleMedium?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const _NotificationBell(),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.xs, Gaps.l, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      firstName.isEmpty ? l.appName : l.homeGreeting(firstName),
-                      style: context.theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: Gaps.xs),
                     Text(
                       l.homeHeadline,
                       style: context.theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: Gaps.l),
+                    const _HomeSearch(),
+                    const SizedBox(height: Gaps.m),
                     FilledButton.icon(
                       onPressed: () => context.go(Routes.factories),
                       icon: const Icon(Icons.add_rounded),
@@ -80,9 +100,9 @@ class HomeScreen extends ConsumerWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, 0),
         child: Card(
-          color: AppColors.attention.withValues(alpha: 0.12),
+          color: StatusColors.of(context).attentionContainer,
           child: ListTile(
-            leading: const Icon(Icons.price_check_rounded, color: AppColors.attention),
+            leading: Icon(Icons.price_check_rounded, color: StatusColors.of(context).attention),
             title: Text(
               context.l10n.finalPriceBanner(order.orderNumber),
               style: const TextStyle(fontWeight: FontWeight.w600),
@@ -208,7 +228,10 @@ class _RecentOrders extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(context.l10n.recentOrders),
+        SectionTitle(
+          context.l10n.recentOrders,
+          trailing: TextButton(onPressed: () => context.go(Routes.orders), child: Text(context.l10n.seeAll)),
+        ),
         for (final order in items)
           Padding(
             padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.m),
@@ -217,4 +240,58 @@ class _RecentOrders extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The bell with the server's unread count; notifications open on top of
+/// the tabs so back returns here.
+class _NotificationBell extends ConsumerWidget {
+  const _NotificationBell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
+
+    return IconButton(
+      tooltip: context.l10n.navNotifications,
+      onPressed: () => context.push(Routes.notifications),
+      icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+    );
+  }
+}
+
+/// Company search: the text is handed to the directory (`/factories?q=…`),
+/// which runs the existing `GET factories?search=` query.
+class _HomeSearch extends StatefulWidget {
+  const _HomeSearch();
+
+  @override
+  State<_HomeSearch> createState() => _HomeSearchState();
+}
+
+class _HomeSearchState extends State<_HomeSearch> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit(String text) {
+    final query = text.trim();
+    if (query.isEmpty) return;
+    _controller.clear();
+    context.go(Routes.factoriesSearch(query));
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controller,
+    textInputAction: TextInputAction.search,
+    onSubmitted: _submit,
+    decoration: InputDecoration(
+      hintText: context.l10n.searchFactories,
+      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+    ),
+  );
 }

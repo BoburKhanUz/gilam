@@ -83,7 +83,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
 
     // 2. Find the factory and open its profile.
-    await tester.tap(find.text('Xizmatlar').last);
+    await tester.tap(find.text('Korxonalar').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Toza Gilam').first);
     await tester.pumpAndSettle();
@@ -368,7 +368,7 @@ void main() {
 
     await pumpApp(tester, backend: backend);
     expect(find.text('$unread'), findsOneWidget, reason: 'the badge is the server unread count');
-    await tester.tap(find.text('Xabarlar'));
+    await tester.tap(find.byTooltip('Bildirishnomalar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Yakuniy narx aniqlandi:'), findsWidgets);
     expect(find.textContaining('Toʻlov qabul qilindi: 50'), findsWidgets);
@@ -378,7 +378,9 @@ void main() {
     expect(backend.sent('POST notifications/${priced['id']}/read'), hasLength(1));
     expect(find.byType(OrderDetailScreen), findsOneWidget);
 
-    await tester.tap(find.text('Xabarlar'));
+    await tester.tap(find.text('Bosh sahifa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bildirishnomalar'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Hammasini oʻqilgan deb belgilash'));
     unread = 0;

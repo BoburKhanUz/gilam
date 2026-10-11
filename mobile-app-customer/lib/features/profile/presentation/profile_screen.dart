@@ -50,7 +50,7 @@ class ProfileScreen extends ConsumerWidget {
                 leading: const Icon(Icons.notifications_outlined),
                 title: Text(l.navNotifications),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.go(Routes.notifications),
+                onTap: () => context.push(Routes.notifications),
               ),
               ListTile(
                 leading: const Icon(Icons.language_rounded),

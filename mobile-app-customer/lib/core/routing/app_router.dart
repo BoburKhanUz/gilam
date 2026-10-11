@@ -23,6 +23,7 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/language_screen.dart';
 import '../../features/profile/presentation/privacy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/services/presentation/services_screen.dart';
 
 /// Paths (CUSTOMER_MOBILE_APP.md §5); deep links map 1:1.
 abstract final class Routes {
@@ -31,6 +32,7 @@ abstract final class Routes {
   static const login = '/login';
   static const register = '/register';
   static const home = '/home';
+  static const services = '/services';
   static const factories = '/factories';
   static const orders = '/orders';
   static const notifications = '/notifications';
@@ -38,6 +40,10 @@ abstract final class Routes {
   static const addresses = '/profile/addresses';
 
   static String factory(int id) => '/factories/$id';
+
+  /// The company directory with a search already entered (Home search).
+  static String factoriesSearch(String query) => Uri(path: factories, queryParameters: {'q': query}).toString();
+
   static String order(int id) => '/orders/$id';
   static String newOrder(int factoryId) => '/new-order/$factoryId';
   static String orderPlaced(int orderId) => '/order-placed/$orderId';
@@ -90,6 +96,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/address/:id',
         builder: (_, s) => AddressFormScreen(addressId: idOf(s)),
       ),
+      // Full screen above the tabs (Home bell, Profile): opened with push so
+      // back returns where the customer was.
+      GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(shell: shell),
         branches: [
@@ -97,10 +106,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())],
           ),
           StatefulShellBranch(
+            routes: [GoRoute(path: Routes.services, builder: (_, _) => const ServicesScreen())],
+          ),
+          StatefulShellBranch(
             routes: [
               GoRoute(
                 path: Routes.factories,
-                builder: (_, _) => const FactoryDirectoryScreen(),
+                builder: (_, s) => FactoryDirectoryScreen(initialQuery: s.uri.queryParameters['q']),
                 routes: [
                   GoRoute(
                     path: ':id',
@@ -123,9 +135,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ],
               ),
             ],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen())],
           ),
           StatefulShellBranch(
             routes: [

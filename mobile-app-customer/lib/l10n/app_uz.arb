@@ -106,7 +106,8 @@
   "noAccount": "Hisobingiz yoʻqmi? Roʻyxatdan oʻting",
   "phoneVerificationLater": "Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.",
   "navHome": "Bosh sahifa",
-  "navFactories": "Xizmatlar",
+  "navFactories": "Korxonalar",
+  "navServices": "Xizmatlar",
   "navOrders": "Buyurtmalar",
   "navNotifications": "Bildirishnomalar",
   "navNotificationsTab": "Xabarlar",
@@ -122,11 +123,11 @@
   },
   "homeHeadline": "Gilamlaringizni tozalashning qulay usuli",
   "placeOrder": "Buyurtma berish",
-  "nearbyServices": "Yaqin atrofdagi xizmatlar",
-  "popularServices": "Xizmatlar",
+  "nearbyServices": "Yaqin atrofdagi korxonalar",
+  "popularServices": "Korxonalar",
   "activeOrder": "Faol buyurtma",
   "viewOrder": "Buyurtmani koʻrish",
-  "recentOrders": "Oxirgi buyurtmalar",
+  "recentOrders": "Soʻnggi buyurtmalar",
   "finalPriceBanner": "{number}: yakuniy narx tayyor — tasdiqlang",
   "@finalPriceBanner": {
     "placeholders": {
@@ -139,7 +140,7 @@
   "noOrdersHint": "Birinchi buyurtmangizni bering — gilamlaringizni oʻzimiz olib ketamiz.",
   "searchFactories": "Nomi, shahar yoki tuman",
   "nearby": "Yaqin atrofda",
-  "allFactories": "Barcha xizmatlar",
+  "allFactories": "Barcha korxonalar",
   "listView": "Roʻyxat",
   "mapView": "Xarita",
   "useMyLocation": "Joylashuvimni aniqlash",
@@ -415,7 +416,7 @@
   "notifPaymentReceived": "Toʻlov qabul qilindi: {amount}",
   "notifUnknown": "Yangi xabar",
   "notificationsMarkAllRead": "Hammasini oʻqilgan deb belgilash",
-  "pushInfo": "Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.",
+  "pushInfo": "Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Bildirishnomalar” boʻlimida saqlanib qoladi.",
   "@notifPaymentReceived": {
     "placeholders": {
       "amount": {
@@ -438,5 +439,11 @@
   "errorStillProcessing": "Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.",
   "@errorStillProcessing": {
     "description": "Phase 15 error message"
-  }
+  },
+  "servicesComingSoonTitle": "Xizmatlar katalogi tez orada",
+  "@servicesComingSoonTitle": {
+    "description": "Services tab placeholder until a service catalogue API exists"
+  },
+  "servicesComingSoonBody": "Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.",
+  "servicesBrowseCompanies": "Korxonalarni koʻrish"
 }

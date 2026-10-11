@@ -485,8 +485,14 @@ abstract class AppLocalizations {
   /// No description provided for @navFactories.
   ///
   /// In uz, this message translates to:
-  /// **'Xizmatlar'**
+  /// **'Korxonalar'**
   String get navFactories;
+
+  /// No description provided for @navServices.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmatlar'**
+  String get navServices;
 
   /// No description provided for @navOrders.
   ///
@@ -539,13 +545,13 @@ abstract class AppLocalizations {
   /// No description provided for @nearbyServices.
   ///
   /// In uz, this message translates to:
-  /// **'Yaqin atrofdagi xizmatlar'**
+  /// **'Yaqin atrofdagi korxonalar'**
   String get nearbyServices;
 
   /// No description provided for @popularServices.
   ///
   /// In uz, this message translates to:
-  /// **'Xizmatlar'**
+  /// **'Korxonalar'**
   String get popularServices;
 
   /// No description provided for @activeOrder.
@@ -563,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @recentOrders.
   ///
   /// In uz, this message translates to:
-  /// **'Oxirgi buyurtmalar'**
+  /// **'Soʻnggi buyurtmalar'**
   String get recentOrders;
 
   /// No description provided for @finalPriceBanner.
@@ -599,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @allFactories.
   ///
   /// In uz, this message translates to:
-  /// **'Barcha xizmatlar'**
+  /// **'Barcha korxonalar'**
   String get allFactories;
 
   /// No description provided for @listView.
@@ -1751,7 +1757,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushInfo.
   ///
   /// In uz, this message translates to:
-  /// **'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.'**
+  /// **'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Bildirishnomalar” boʻlimida saqlanib qoladi.'**
   String get pushInfo;
 
   /// Phase 15 error message
@@ -1777,6 +1783,24 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.'**
   String get errorStillProcessing;
+
+  /// Services tab placeholder until a service catalogue API exists
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmatlar katalogi tez orada'**
+  String get servicesComingSoonTitle;
+
+  /// No description provided for @servicesComingSoonBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.'**
+  String get servicesComingSoonBody;
+
+  /// No description provided for @servicesBrowseCompanies.
+  ///
+  /// In uz, this message translates to:
+  /// **'Korxonalarni koʻrish'**
+  String get servicesBrowseCompanies;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

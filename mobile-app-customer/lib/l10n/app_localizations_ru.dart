@@ -215,7 +215,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get navHome => 'Главная';
 
   @override
-  String get navFactories => 'Услуги';
+  String get navFactories => 'Компании';
+
+  @override
+  String get navServices => 'Услуги';
 
   @override
   String get navOrders => 'Заказы';
@@ -244,10 +247,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get placeOrder => 'Оформить заказ';
 
   @override
-  String get nearbyServices => 'Услуги рядом';
+  String get nearbyServices => 'Компании рядом';
 
   @override
-  String get popularServices => 'Услуги';
+  String get popularServices => 'Компании';
 
   @override
   String get activeOrder => 'Активный заказ';
@@ -276,7 +279,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nearby => 'Рядом';
 
   @override
-  String get allFactories => 'Все услуги';
+  String get allFactories => 'Все компании';
 
   @override
   String get listView => 'Список';
@@ -880,7 +883,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pushInfo =>
-      'Push-уведомления показывают только номер заказа, название фабрики и статус заказа. Их можно отключить в настройках телефона; уведомления останутся в разделе «События» приложения.';
+      'Push-уведомления показывают только номер заказа, название фабрики и статус заказа. Их можно отключить в настройках телефона; уведомления останутся в разделе «Уведомления» приложения.';
 
   @override
   String get errorTimeoutSafeRetry =>
@@ -895,4 +898,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get errorStillProcessing => 'Запрос ещё выполняется. Повторите через несколько секунд — дубликата не будет.';
+
+  @override
+  String get servicesComingSoonTitle => 'Каталог услуг скоро появится';
+
+  @override
+  String get servicesComingSoonBody => 'Пока услуги и цены можно посмотреть на странице каждой компании.';
+
+  @override
+  String get servicesBrowseCompanies => 'Смотреть компании';
 }

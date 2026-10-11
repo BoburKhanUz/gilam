@@ -102,7 +102,10 @@ class FactoryLogo extends StatelessWidget {
     final fallback = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: context.colors.primaryContainer,
+        borderRadius: BorderRadius.circular(Radii.control),
+      ),
       alignment: Alignment.center,
       child: Text(
         factory.displayName.isEmpty ? '?' : factory.displayName.substring(0, 1).toUpperCase(),
@@ -113,7 +116,7 @@ class FactoryLogo extends StatelessWidget {
     if (url == null) return ExcludeSemantics(child: fallback);
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(Radii.control),
       child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
     );
   }
@@ -128,7 +131,7 @@ class OpenNowChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final (icon, text, color) = switch (openNow) {
-      true => (Icons.schedule_rounded, l.openNow, AppColors.success),
+      true => (Icons.schedule_rounded, l.openNow, StatusColors.of(context).success),
       false => (Icons.schedule_rounded, l.closedNow, context.colors.error),
       null => (Icons.schedule_outlined, l.hoursUnknown, context.colors.onSurfaceVariant),
     };

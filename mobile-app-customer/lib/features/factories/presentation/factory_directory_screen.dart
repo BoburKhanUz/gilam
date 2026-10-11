@@ -19,7 +19,10 @@ import 'factory_card.dart';
 enum _Mode { all, nearby }
 
 class FactoryDirectoryScreen extends ConsumerStatefulWidget {
-  const FactoryDirectoryScreen({super.key});
+  const FactoryDirectoryScreen({super.key, this.initialQuery});
+
+  /// Search text handed over by Home (`/factories?q=…`).
+  final String? initialQuery;
 
   @override
   ConsumerState<FactoryDirectoryScreen> createState() => _FactoryDirectoryScreenState();
@@ -31,6 +34,29 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
   var _query = '';
   var _mode = _Mode.all;
   var _map = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _applyQuery(widget.initialQuery);
+  }
+
+  /// The tab stays alive between visits: a new search from Home replaces
+  /// the current one (and shows all companies, where the search runs).
+  @override
+  void didUpdateWidget(FactoryDirectoryScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.initialQuery != old.initialQuery) setState(() => _applyQuery(widget.initialQuery));
+  }
+
+  void _applyQuery(String? query) {
+    final text = query?.trim() ?? '';
+    if (text.isEmpty) return;
+    _debounce?.cancel();
+    _search.text = text;
+    _query = text;
+    _mode = _Mode.all;
+  }
 
   @override
   void dispose() {
@@ -227,7 +253,7 @@ class _FactoryMapState extends State<_FactoryMap> {
                     child: Icon(
                       Icons.location_on_rounded,
                       size: 44,
-                      color: _selected == f ? AppColors.attention : context.colors.primary,
+                      color: _selected == f ? StatusColors.of(context).attention : context.colors.primary,
                     ),
                   ),
                 ),
