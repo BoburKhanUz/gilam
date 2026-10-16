@@ -289,5 +289,11 @@
   "invalidCredentialsEmail": "Неверный e-mail или пароль.",
   "passwordRuleLength": "Не менее 8 символов",
   "passwordRuleLetter": "Хотя бы одна буква",
-  "passwordRuleDigit": "Хотя бы одна цифра"
+  "passwordRuleDigit": "Хотя бы одна цифра",
+  "notificationsToday": "Сегодня",
+  "notificationsYesterday": "Вчера",
+  "notificationsEarlier": "Ранее",
+  "loadMore": "Загрузить ещё",
+  "loading": "Загрузка",
+  "pinNotMoved": "Метка ещё не сдвинута. Передвиньте карту, чтобы метка встала на ваш адрес."
 }

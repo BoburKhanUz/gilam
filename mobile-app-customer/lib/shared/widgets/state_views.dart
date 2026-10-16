@@ -151,7 +151,7 @@ class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: context.l10n.estimateUpdating,
+    label: context.l10n.loading,
     child: FadeTransition(
       opacity: Tween(begin: 0.45, end: 1.0).animate(_controller),
       child: Container(
@@ -215,7 +215,7 @@ class LoadMoreFooter extends StatelessWidget {
       padding: const EdgeInsets.all(Gaps.s),
       child: TextButton(
         onPressed: onLoadMore,
-        child: Text(error == null ? context.l10n.seeAll : ErrorMessage.of(context.l10n, error!).title),
+        child: Text(error == null ? context.l10n.loadMore : ErrorMessage.of(context.l10n, error!).title),
       ),
     );
   }

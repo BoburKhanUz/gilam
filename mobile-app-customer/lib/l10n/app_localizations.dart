@@ -1831,6 +1831,42 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Kamida bitta raqam'**
   String get passwordRuleDigit;
+
+  /// Notifications list group headings, by Tashkent calendar day
+  ///
+  /// In uz, this message translates to:
+  /// **'Bugun'**
+  String get notificationsToday;
+
+  /// No description provided for @notificationsYesterday.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kecha'**
+  String get notificationsYesterday;
+
+  /// No description provided for @notificationsEarlier.
+  ///
+  /// In uz, this message translates to:
+  /// **'Avvalroq'**
+  String get notificationsEarlier;
+
+  /// Footer button of paged lists
+  ///
+  /// In uz, this message translates to:
+  /// **'Yana yuklash'**
+  String get loadMore;
+
+  /// Screen-reader label of loading placeholders
+  ///
+  /// In uz, this message translates to:
+  /// **'Yuklanmoqda'**
+  String get loading;
+
+  /// New address: the map pin is still at the default centre (a warning; saving is still allowed)
+  ///
+  /// In uz, this message translates to:
+  /// **'Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.'**
+  String get pinNotMoved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -459,5 +459,23 @@
     "description": "Live password checklist on registration (the rule itself is unchanged)"
   },
   "passwordRuleLetter": "Kamida bitta harf",
-  "passwordRuleDigit": "Kamida bitta raqam"
+  "passwordRuleDigit": "Kamida bitta raqam",
+  "notificationsToday": "Bugun",
+  "@notificationsToday": {
+    "description": "Notifications list group headings, by Tashkent calendar day"
+  },
+  "notificationsYesterday": "Kecha",
+  "notificationsEarlier": "Avvalroq",
+  "loadMore": "Yana yuklash",
+  "@loadMore": {
+    "description": "Footer button of paged lists"
+  },
+  "loading": "Yuklanmoqda",
+  "@loading": {
+    "description": "Screen-reader label of loading placeholders"
+  },
+  "pinNotMoved": "Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.",
+  "@pinNotMoved": {
+    "description": "New address: the map pin is still at the default centre (a warning; saving is still allowed)"
+  }
 }

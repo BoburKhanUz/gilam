@@ -922,4 +922,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get passwordRuleDigit => 'Хотя бы одна цифра';
+
+  @override
+  String get notificationsToday => 'Сегодня';
+
+  @override
+  String get notificationsYesterday => 'Вчера';
+
+  @override
+  String get notificationsEarlier => 'Ранее';
+
+  @override
+  String get loadMore => 'Загрузить ещё';
+
+  @override
+  String get loading => 'Загрузка';
+
+  @override
+  String get pinNotMoved => 'Метка ещё не сдвинута. Передвиньте карту, чтобы метка встала на ваш адрес.';
 }

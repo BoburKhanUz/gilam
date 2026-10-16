@@ -927,4 +927,22 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get passwordRuleDigit => 'Kamida bitta raqam';
+
+  @override
+  String get notificationsToday => 'Bugun';
+
+  @override
+  String get notificationsYesterday => 'Kecha';
+
+  @override
+  String get notificationsEarlier => 'Avvalroq';
+
+  @override
+  String get loadMore => 'Yana yuklash';
+
+  @override
+  String get loading => 'Yuklanmoqda';
+
+  @override
+  String get pinNotMoved => 'Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.';
 }
