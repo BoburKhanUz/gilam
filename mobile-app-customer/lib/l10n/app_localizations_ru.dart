@@ -940,4 +940,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pinNotMoved => 'Метка ещё не сдвинута. Передвиньте карту, чтобы метка встала на ваш адрес.';
+
+  @override
+  String get wizardLeaveTitle => 'Выйти из заказа?';
+
+  @override
+  String get wizardLeaveMessage => 'Выбранные услуги и введённые размеры не сохранятся.';
+
+  @override
+  String get wizardLeave => 'Выйти';
+
+  @override
+  String get wizardStay => 'Остаться';
 }

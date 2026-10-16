@@ -1867,6 +1867,30 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.'**
   String get pinNotMoved;
+
+  /// Confirmation before leaving the order wizard with something entered
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtmadan chiqasizmi?'**
+  String get wizardLeaveTitle;
+
+  /// No description provided for @wizardLeaveMessage.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlangan xizmatlar va kiritilgan oʻlchamlar saqlanmaydi.'**
+  String get wizardLeaveMessage;
+
+  /// No description provided for @wizardLeave.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chiqish'**
+  String get wizardLeave;
+
+  /// No description provided for @wizardStay.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qolish'**
+  String get wizardStay;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

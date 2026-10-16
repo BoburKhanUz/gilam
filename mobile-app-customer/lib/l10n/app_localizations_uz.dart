@@ -945,4 +945,16 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get pinNotMoved => 'Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.';
+
+  @override
+  String get wizardLeaveTitle => 'Buyurtmadan chiqasizmi?';
+
+  @override
+  String get wizardLeaveMessage => 'Tanlangan xizmatlar va kiritilgan oʻlchamlar saqlanmaydi.';
+
+  @override
+  String get wizardLeave => 'Chiqish';
+
+  @override
+  String get wizardStay => 'Qolish';
 }

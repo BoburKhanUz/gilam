@@ -477,5 +477,12 @@
   "pinNotMoved": "Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.",
   "@pinNotMoved": {
     "description": "New address: the map pin is still at the default centre (a warning; saving is still allowed)"
-  }
+  },
+  "wizardLeaveTitle": "Buyurtmadan chiqasizmi?",
+  "@wizardLeaveTitle": {
+    "description": "Confirmation before leaving the order wizard with something entered"
+  },
+  "wizardLeaveMessage": "Tanlangan xizmatlar va kiritilgan oʻlchamlar saqlanmaydi.",
+  "wizardLeave": "Chiqish",
+  "wizardStay": "Qolish"
 }
