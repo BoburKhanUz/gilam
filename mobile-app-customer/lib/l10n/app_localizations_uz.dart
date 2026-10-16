@@ -915,4 +915,16 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get appSection => 'Ilova';
+
+  @override
+  String get invalidCredentialsEmail => 'E-mail yoki parol notoʻgʻri.';
+
+  @override
+  String get passwordRuleLength => 'Kamida 8 ta belgi';
+
+  @override
+  String get passwordRuleLetter => 'Kamida bitta harf';
+
+  @override
+  String get passwordRuleDigit => 'Kamida bitta raqam';
 }

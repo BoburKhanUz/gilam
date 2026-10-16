@@ -1807,6 +1807,30 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Ilova'**
   String get appSection;
+
+  /// Sign-in refused while signing in with e-mail
+  ///
+  /// In uz, this message translates to:
+  /// **'E-mail yoki parol notoʻgʻri.'**
+  String get invalidCredentialsEmail;
+
+  /// Live password checklist on registration (the rule itself is unchanged)
+  ///
+  /// In uz, this message translates to:
+  /// **'Kamida 8 ta belgi'**
+  String get passwordRuleLength;
+
+  /// No description provided for @passwordRuleLetter.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kamida bitta harf'**
+  String get passwordRuleLetter;
+
+  /// No description provided for @passwordRuleDigit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kamida bitta raqam'**
+  String get passwordRuleDigit;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

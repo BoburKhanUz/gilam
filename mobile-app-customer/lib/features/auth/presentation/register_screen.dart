@@ -79,7 +79,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               children: [
                 Text(
                   l.signUpTitle,
-                  style: context.theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: context.theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: Gaps.xl),
                 TextFormField(
@@ -123,6 +123,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   validator: (v) => _passwordShape.hasMatch(v ?? '') ? null : l.passwordRules,
                 ),
+                const SizedBox(height: Gaps.s),
+                // The same rule as the validator, shown while typing (Q8).
+                ListenableBuilder(
+                  listenable: _password,
+                  builder: (context, _) => PasswordChecklist(password: _password.text),
+                ),
                 const SizedBox(height: Gaps.l),
                 PasswordField(
                   controller: _confirm,
@@ -143,6 +149,58 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The registration password rule, item by item: 8+ characters, a letter,
+/// a digit. Display only; the form validator still decides.
+class PasswordChecklist extends StatelessWidget {
+  const PasswordChecklist({super.key, required this.password});
+
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final rules = [
+      (l.passwordRuleLength, password.length >= 8),
+      (l.passwordRuleLetter, RegExp('[A-Za-z]').hasMatch(password)),
+      (l.passwordRuleDigit, RegExp(r'\d').hasMatch(password)),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(left: Gaps.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (text, met) in rules)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Semantics(
+                checked: met,
+                child: Row(
+                  children: [
+                    Icon(
+                      met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      size: 16,
+                      color: met ? StatusColors.of(context).success : context.colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: Gaps.s),
+                    Flexible(
+                      child: Text(
+                        text,
+                        style: context.theme.textTheme.bodySmall?.copyWith(
+                          color: met ? StatusColors.of(context).success : context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

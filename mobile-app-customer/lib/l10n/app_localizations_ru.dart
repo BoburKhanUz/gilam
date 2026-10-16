@@ -910,4 +910,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get appSection => 'Приложение';
+
+  @override
+  String get invalidCredentialsEmail => 'Неверный e-mail или пароль.';
+
+  @override
+  String get passwordRuleLength => 'Не менее 8 символов';
+
+  @override
+  String get passwordRuleLetter => 'Хотя бы одна буква';
+
+  @override
+  String get passwordRuleDigit => 'Хотя бы одна цифра';
 }

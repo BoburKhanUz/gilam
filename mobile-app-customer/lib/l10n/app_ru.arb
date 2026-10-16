@@ -285,5 +285,9 @@
   "servicesComingSoonTitle": "Каталог услуг скоро появится",
   "servicesComingSoonBody": "Пока услуги и цены можно посмотреть на странице каждой компании.",
   "servicesBrowseCompanies": "Смотреть компании",
-  "appSection": "Приложение"
+  "appSection": "Приложение",
+  "invalidCredentialsEmail": "Неверный e-mail или пароль.",
+  "passwordRuleLength": "Не менее 8 символов",
+  "passwordRuleLetter": "Хотя бы одна буква",
+  "passwordRuleDigit": "Хотя бы одна цифра"
 }

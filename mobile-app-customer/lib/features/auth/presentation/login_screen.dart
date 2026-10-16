@@ -46,7 +46,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .read(sessionProvider.notifier)
           .signIn(login: _byEmail ? _email.text : UzPhone.toE164(_phone.text)!, password: _password.text);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = ErrorMessage.of(context.l10n, e, context: ErrorContext.signIn).title);
+      if (!mounted) return;
+      final l = context.l10n;
+      // Wrong credentials name what the customer actually typed (Q6).
+      setState(
+        () => _error = _byEmail && e.kind == ApiErrorKind.unauthorized
+            ? l.invalidCredentialsEmail
+            : ErrorMessage.of(l, e, context: ErrorContext.signIn).title,
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -67,9 +74,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 Text(
                   l.signInTitle,
-                  style: context.theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: context.theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: Gaps.xl),
+                // Phone or e-mail: one visible choice instead of a small link.
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, label: Text(l.phone), icon: const Icon(Icons.phone_iphone_rounded)),
+                    ButtonSegment(value: true, label: Text(l.email), icon: const Icon(Icons.alternate_email_rounded)),
+                  ],
+                  selected: {_byEmail},
+                  onSelectionChanged: (s) => setState(() {
+                    _byEmail = s.first;
+                    _error = null;
+                  }),
+                ),
+                const SizedBox(height: Gaps.l),
                 if (_byEmail)
                   TextFormField(
                     controller: _email,
@@ -84,13 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   )
                 else
                   UzPhoneField(controller: _phone, textInputAction: TextInputAction.next),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => setState(() => _byEmail = !_byEmail),
-                    child: Text(_byEmail ? l.loginWithPhone : l.loginWithEmail),
-                  ),
-                ),
+                const SizedBox(height: Gaps.l),
                 PasswordField(
                   controller: _password,
                   label: l.password,
@@ -100,11 +115,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   validator: (v) => (v ?? '').isEmpty ? l.requiredField : null,
                 ),
                 if (_error != null) ...[
-                  const SizedBox(height: Gaps.m),
-                  Text(
-                    _error!,
-                    style: TextStyle(color: context.colors.error),
-                    key: const Key('login-error'),
+                  const SizedBox(height: Gaps.l),
+                  Container(
+                    padding: const EdgeInsets.all(Gaps.m),
+                    decoration: BoxDecoration(
+                      color: context.colors.errorContainer,
+                      borderRadius: BorderRadius.circular(Radii.control),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.error_outline_rounded, size: 20, color: context.colors.onErrorContainer),
+                        const SizedBox(width: Gaps.s),
+                        Expanded(
+                          child: Text(
+                            _error!,
+                            style: TextStyle(color: context.colors.onErrorContainer, fontWeight: FontWeight.w500),
+                            key: const Key('login-error'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
                 const SizedBox(height: Gaps.xl),

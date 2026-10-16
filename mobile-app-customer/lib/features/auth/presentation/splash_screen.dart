@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
 
 /// While the stored session is restored (the router leaves automatically).
@@ -8,27 +9,45 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.colors.primary,
+    // The same canvas as the screen that follows: no colour flash on the way out.
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.local_laundry_service_rounded, size: 72, color: context.colors.onPrimary),
-          const SizedBox(height: 16),
+          const BrandMark(size: 72),
+          const SizedBox(height: Gaps.l),
           Text(
             context.l10n.appName,
-            style: context.theme.textTheme.headlineSmall?.copyWith(
-              color: context.colors.onPrimary,
-              fontWeight: FontWeight.w700,
-            ),
+            style: context.theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 24),
-          SizedBox.square(
-            dimension: 28,
-            child: CircularProgressIndicator(color: context.colors.onPrimary, strokeWidth: 3),
+          const SizedBox(height: Gaps.xl),
+          SizedBox(
+            width: 120,
+            child: LinearProgressIndicator(minHeight: 3, borderRadius: BorderRadius.circular(Radii.tag)),
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// The app's mark until a brand asset exists: the laundry symbol on a soft
+/// primary tile.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 56});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: context.colors.primaryContainer,
+        borderRadius: BorderRadius.circular(Radii.container),
+      ),
+      child: Icon(Icons.local_laundry_service_rounded, size: size * 0.55, color: context.colors.primary),
     ),
   );
 }

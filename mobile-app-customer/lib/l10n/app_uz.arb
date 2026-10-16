@@ -449,5 +449,15 @@
   "appSection": "Ilova",
   "@appSection": {
     "description": "Profile section heading for app settings (notifications, language, privacy)"
-  }
+  },
+  "invalidCredentialsEmail": "E-mail yoki parol notoʻgʻri.",
+  "@invalidCredentialsEmail": {
+    "description": "Sign-in refused while signing in with e-mail"
+  },
+  "passwordRuleLength": "Kamida 8 ta belgi",
+  "@passwordRuleLength": {
+    "description": "Live password checklist on registration (the rule itself is unchanged)"
+  },
+  "passwordRuleLetter": "Kamida bitta harf",
+  "passwordRuleDigit": "Kamida bitta raqam"
 }
