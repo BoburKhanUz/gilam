@@ -57,6 +57,19 @@ export const ownerSchema: Schema = {
   email: [r.email(), r.length(0, 255)],
 };
 
+/** The exact phone or e-mail a customer signs in with (Phase 16b). */
+export const customerLookupSchema: Schema = { login: [r.required(), r.length(3, 255)] };
+
+/** Two-factor authentication of the signed-in Super Admin (Phase 16b; docs/api/v1/auth.md). */
+export const twoFactorPasswordSchema: Schema = { password: [r.required()] };
+export const twoFactorCodeSchema: Schema = { code: [r.required(), r.totp()] };
+export const recoveryCodesSchema: Schema = { password: [r.required()], code: [r.required(), r.totp()] };
+export const disableTwoFactorSchema: Schema = {
+  password: [r.required()],
+  code: [r.orElse("recovery_code"), r.totp()],
+  recovery_code: [r.length(0, 32)],
+};
+
 export const passwordSchema: Schema = {
   password: [r.required(), r.password()],
   password_confirmation: [r.required(), r.sameAs("password")],

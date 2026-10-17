@@ -4,7 +4,7 @@ import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { getDictionary } from "@/lib/i18n/server";
 import { LOGIN_ERRORS, type LoginError } from "@/lib/login";
 import { safeNext } from "@/lib/origin";
-import { getSession } from "@/lib/session";
+import { getPendingChallenge, getSession } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 import styles from "./login.module.css";
 
@@ -24,6 +24,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const error = LOGIN_ERRORS.find((e) => e === params.error) as LoginError | undefined;
   const seconds = typeof params.seconds === "string" ? Number(params.seconds) || null : null;
   const notice = params.expired ? t.login.expired : params.loggedOut ? t.login.loggedOut : null;
+  // Phase 16b: a password step that is waiting for its two-factor code.
+  const step = (await getPendingChallenge()) ? "code" : "password";
 
   return (
     <main className={styles.page}>
@@ -36,7 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           </div>
         </div>
         <p className="muted">{t.login.subtitle}</p>
-        <LoginForm next={next} initialError={error ?? null} initialSeconds={seconds} notice={notice} />
+        <LoginForm next={next} step={step} initialError={error ?? null} initialSeconds={seconds} notice={notice} />
         <div className={styles.footer}>
           <LocaleSwitcher />
         </div>

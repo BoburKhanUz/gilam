@@ -42,6 +42,23 @@ export type Staff = {
   created_at: string;
 };
 
+/** The signed-in Super Admin's two-factor authentication (Phase 16b; GET /auth/two-factor). */
+export type TwoFactorStatus = { enabled: boolean; confirmed_at: string | null; recovery_codes_left: number; required: boolean };
+
+/** A QR code drawn on the server: the dark modules as one SVG path (src/lib/qr.ts). */
+export type QrMatrix = { side: number; path: string };
+
+/** A customer account as the support lookup shows it (Phase 16b; docs/api/v1/admin-customers.md). */
+export type AdminCustomer = {
+  id: number;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  status: UserStatus;
+  created_at: string | null;
+  last_login_at: string | null;
+};
+
 export type FactorySettings = {
   accepts_orders: boolean;
   accepts_pickup: boolean;

@@ -50,6 +50,10 @@ export const rules = {
     return Date.parse(iso) > Date.now() + 60_000 ? t.validation.futureDate : null;
   },
   oneOf: (choices: readonly string[]): Rule => (v, _, t) => (v === "" || choices.includes(v) ? null : t.validation.choose),
+  /** A code from an authenticator app (Phase 16b): six digits, spaces allowed ("123 456"). */
+  totp: (): Rule => (v, _, t) => (v.trim() === "" || /^\d{6}$/.test(v.replace(/[\s-]/g, "")) ? null : t.validation.totp),
+  /** This field or `other` (a code or a recovery code). */
+  orElse: (other: string): Rule => (v, values, t) => (v.trim() === "" && (values[other] ?? "").trim() === "" ? t.security.codeOrRecoveryRequired : null),
 };
 
 export function validate(values: Values, schema: Record<string, Rule[]>, t: Dictionary): Errors {
