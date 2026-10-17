@@ -1,0 +1,10 @@
+#!/bin/sh
+# Cron wrapper: loads the container environment saved by ops-entrypoint and
+# sends the job's output to the container log (crond's stdout / stderr).
+set -eu
+
+if [ -r /run/ops/env ]; then
+    . /run/ops/env
+fi
+
+exec "$@" >>/proc/1/fd/1 2>>/proc/1/fd/2

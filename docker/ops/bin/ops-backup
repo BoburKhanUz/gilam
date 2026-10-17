@@ -1,0 +1,72 @@
+#!/bin/sh
+# PostgreSQL backup (decision Q6): for each database in BACKUP_DATABASES a
+# custom-format dump, encrypted with age to BACKUP_AGE_RECIPIENT (the owner
+# holds the private key), kept briefly in /backups and copied off the host to
+# BACKUP_REMOTE at once. Off-host tiers:
+#   recent/  every run      kept 48 hours
+#   daily/   first per day  kept 7 days
+#   weekly/  first per week kept 4 weeks
+#   monthly/ first per month kept 6 months
+# A failure alerts (Telegram) and withholds the backup heartbeat ping.
+set -eu
+set -o pipefail
+. ops-lib
+
+on_exit() {
+    status=$?
+    rm -f /backups/*.part 2>/dev/null || true
+    if [ "$status" -ne 0 ]; then
+        ops_alert "database backup FAILED (exit $status) — see the ops container log"
+    fi
+}
+trap on_exit EXIT
+
+ops_require PGHOST PGUSER PGPASSWORD BACKUP_DATABASES BACKUP_AGE_RECIPIENT
+export PGHOST PGUSER PGPASSWORD
+remote="${BACKUP_REMOTE:-}"
+keep_local="${BACKUP_LOCAL_KEEP:-4}"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+day="$(date -u +%Y%m%d)"
+week="$(date -u +%G-W%V)"
+month="$(date -u +%Y%m)"
+
+if [ -z "$remote" ]; then
+    ops_log "BACKUP_REMOTE is not set: dumps stay on this host only"
+fi
+
+for db in $BACKUP_DATABASES; do
+    file="/backups/${db}-${stamp}.dump.age"
+    ops_log "backup ${db}: dumping"
+    pg_dump --format=custom --compress=6 --dbname="$db" | age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" --output "${file}.part"
+    mv "${file}.part" "$file"
+    size="$(wc -c < "$file" | tr -d ' ')"
+    if [ "$size" -lt 1024 ]; then
+        ops_log "backup ${db}: suspiciously small dump (${size} bytes)"
+        exit 1
+    fi
+    ops_log "backup ${db}: ${size} bytes encrypted"
+
+    if [ -n "$remote" ]; then
+        base="$(basename "$file")"
+        rclone copyto --s3-no-check-bucket "$file" "${remote}/recent/${base}"
+        rclone copyto --s3-no-check-bucket --ignore-existing "${remote}/recent/${base}" "${remote}/daily/${db}-${day}.dump.age"
+        rclone copyto --s3-no-check-bucket --ignore-existing "${remote}/recent/${base}" "${remote}/weekly/${db}-${week}.dump.age"
+        rclone copyto --s3-no-check-bucket --ignore-existing "${remote}/recent/${base}" "${remote}/monthly/${db}-${month}.dump.age"
+        ops_log "backup ${db}: copied off-host"
+    fi
+
+    # Local copies: the newest few, for a fast restore on this host.
+    ls -1t /backups/"${db}"-*.dump.age 2>/dev/null | tail -n +"$((keep_local + 1))" | while read -r old; do
+        rm -f "$old"
+    done
+done
+
+if [ -n "$remote" ]; then
+    rclone delete --min-age 48h "${remote}/recent"
+    rclone delete --min-age 7d "${remote}/daily"
+    rclone delete --min-age 28d "${remote}/weekly"
+    rclone delete --min-age 183d "${remote}/monthly"
+fi
+
+ops_ping "${OPS_BACKUP_HEARTBEAT_URL:-}"
+ops_log "backup complete"

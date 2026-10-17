@@ -1,0 +1,5 @@
+#!/bin/sh
+# ops-alert "message" — sends a Telegram alert (or logs it when not configured).
+set -eu
+. ops-lib
+ops_alert "$*"

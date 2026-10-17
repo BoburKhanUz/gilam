@@ -1,0 +1,43 @@
+# Shared helpers for the ops scripts (sourced, not executed).
+# Messages carry job names and short reasons only — never data or secrets.
+
+ops_log() {
+    printf '%s ops %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
+}
+
+# Fails (exit 2) when any named variable is unset or empty.
+ops_require() {
+    for name in "$@"; do
+        eval "value=\${$name:-}"
+        if [ -z "$value" ]; then
+            ops_log "missing required setting $name"
+            exit 2
+        fi
+    done
+}
+
+# Telegram message (Q7); a no-op when the bot is not configured.
+ops_alert() {
+    if [ -z "${OPS_TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${OPS_TELEGRAM_CHAT_ID:-}" ]; then
+        ops_log "alert (Telegram not configured): $*"
+        return 0
+    fi
+    text="[${OPS_ENVIRONMENT:-production}] ops: $*"
+    # The token is part of the URL: never echo the command or its errors.
+    if ! curl -fsS --max-time 15 -o /dev/null \
+        --data-urlencode "chat_id=${OPS_TELEGRAM_CHAT_ID}" \
+        --data-urlencode "text=${text}" \
+        --data "disable_web_page_preview=true" \
+        "https://api.telegram.org/bot${OPS_TELEGRAM_BOT_TOKEN}/sendMessage" 2>/dev/null; then
+        ops_log "alert could not be delivered to Telegram"
+    fi
+    return 0
+}
+
+# Requests a dead-man's-switch URL (when configured); never fails the caller.
+ops_ping() {
+    url="${1:-}"
+    [ -n "$url" ] || return 0
+    curl -fsS --max-time 15 -o /dev/null "$url" 2>/dev/null || ops_log "heartbeat ping failed"
+    return 0
+}

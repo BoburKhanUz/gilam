@@ -1,0 +1,33 @@
+#!/bin/sh
+# Monthly restore drill (Q6): restores the newest off-host dump of the
+# application database into a scratch database, compares it with the live
+# one (same tables and migrations; row counts reported), drops the scratch
+# copy and reports the result to Telegram. Without the decryption key on the
+# host the drill cannot run; the owner is told to run it by hand.
+set -eu
+. ops-lib
+
+ops_require APP_DB_NAME
+identity="${BACKUP_AGE_IDENTITY_FILE:-/run/secrets/backup-age-identity.txt}"
+
+if [ ! -r "$identity" ]; then
+    ops_alert "monthly restore drill skipped: no decryption key on this host — run it by hand (docs/operations/BACKUP_RESTORE.md)"
+    exit 0
+fi
+
+started="$(date +%s)"
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+
+if ops-restore --database "$APP_DB_NAME" --latest-remote --target "${APP_DB_NAME}_restore_drill" \
+    --replace --compare-with "$APP_DB_NAME" --drop-after >"$log" 2>&1; then
+    seconds="$(( $(date +%s) - started ))"
+    summary="$(grep 'rows restored' "$log" | tail -n 1 | sed 's/^.*restore [^:]*: //')"
+    cat "$log"
+    ops_alert "monthly restore drill OK in ${seconds}s: ${summary}"
+else
+    status=$?
+    cat "$log"
+    ops_alert "monthly restore drill FAILED (exit ${status}) — see the ops container log"
+    exit "$status"
+fi

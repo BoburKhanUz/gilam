@@ -1,0 +1,7 @@
+# Operations schedule (Asia/Tashkent). Output goes to the container log.
+# Decision Q6: a dump every 6 hours, copied off the host at once; tiered
+# retention; a monthly restore drill when the decryption key is present.
+5 */6 * * *  ops-run ops-backup
+35 3 * * *   ops-run ops-media-backup
+15 * * * *   ops-run ops-disk-check
+45 4 1 * *   ops-run ops-restore-drill
