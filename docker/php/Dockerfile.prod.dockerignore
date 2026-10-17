@@ -1,0 +1,20 @@
+# Build context of docker/php/Dockerfile.prod (repository root). Whitelist:
+# the backend source and the production PHP configuration only. Never sent:
+# .env files, vendor/, tests, local caches, logs, uploaded files.
+*
+!docker/php/php.prod.ini
+!docker/php/fpm-pool.prod.conf
+!docker/php/entrypoint.prod.sh
+!backend/
+backend/.env
+backend/.env.*
+backend/vendor/
+backend/node_modules/
+backend/tests/
+backend/phpunit.xml
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+backend/storage/
+backend/bootstrap/cache/*.php
+backend/public/storage
+backend/public/hot

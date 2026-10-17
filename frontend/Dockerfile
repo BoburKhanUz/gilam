@@ -14,6 +14,12 @@ COPY . .
 RUN npm run build
 
 FROM node:22-alpine AS run
+# The standalone server needs node only: no package managers at runtime
+# (their bundled dependencies were the image's only known vulnerabilities),
+# and OS packages patched at build time (Phase 16).
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+        /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./

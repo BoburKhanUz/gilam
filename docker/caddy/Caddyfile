@@ -1,0 +1,45 @@
+# Production edge (Phase 16, decision Q5): TLS with automatic Let's Encrypt
+# certificates and renewal, HTTP → HTTPS redirects, HSTS, compression, and
+# host routing. Values come from the environment (docker-compose.prod.yml);
+# see docs/operations/DEPLOYMENT.md.
+#
+# Client-sent X-Forwarded-* headers are never believed (no trusted_proxies):
+# Caddy forwards the real client address, which the Super Admin web and the
+# API trust only from this container's fixed address (TRUSTED_PROXIES).
+{
+	email {$ACME_EMAIL}
+	# Empty in production. `local_certs` in CI and local test runs: the same
+	# configuration with certificates from Caddy's own CA instead of ACME.
+	{$CADDY_GLOBAL_OPTIONS}
+}
+
+(edge) {
+	encode zstd gzip
+	header {
+		# One year, this host only (no includeSubDomains, no preload list).
+		Strict-Transport-Security "max-age={$HSTS_MAX_AGE:31536000}"
+		-Server
+	}
+}
+
+# Laravel API (nginx → PHP-FPM).
+{$API_DOMAIN} {
+	import edge
+	reverse_proxy nginx:80
+}
+
+# Super Admin web (Next.js BFF).
+{$ADMIN_DOMAIN} {
+	import edge
+	reverse_proxy admin-web:3000
+}
+
+# Error tracking (GlitchTip, compose profile "errors"). Without ERRORS_DOMAIN
+# this answers only errors.localhost, with a local certificate.
+{$ERRORS_DOMAIN:errors.localhost} {
+	import edge
+	request_body {
+		max_size 40MB
+	}
+	reverse_proxy glitchtip:8000
+}
