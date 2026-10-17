@@ -87,7 +87,7 @@ services:
       start_period: 10s
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.29-alpine
     container_name: carpet_platform_nginx
     restart: unless-stopped
     ports:
