@@ -223,8 +223,13 @@ just before migrating ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3).
 
    The seeder only creates roles, permissions and this account, and never
    changes an existing account.
-5. Sign in at `https://admin.<domain>` and set up plans, factories and
-   their owners ([`docs/web/super-admin/README.md`](../web/super-admin/README.md)).
+5. Sign in at `https://admin.<domain>`. Two-factor authentication is
+   required (`AUTH_SUPER_ADMIN_TWO_FACTOR=required`), so the **Xavfsizlik**
+   page opens first: set it up with an authenticator app on the owner's
+   phone and keep the ten recovery codes in the password manager — not on
+   that phone (lost device: [RUNBOOK.md](RUNBOOK.md) §12). Then set up
+   plans, factories and their owners
+   ([`docs/web/super-admin/README.md`](../web/super-admin/README.md)).
 6. Monitoring: Telegram test, heartbeat and uptime checks
    ([MONITORING.md](MONITORING.md) §2).
 7. Backups: `./dc.sh exec ops ops-backup`, then a restore drill

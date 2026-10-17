@@ -401,8 +401,8 @@ Three sub-phases, each reported to the owner before the next:
 | Sub-phase | Content | State |
 |---|---|---|
 | 16a — infrastructure | packages A–F and H–I: production images, Caddy, `docker-compose.prod.yml`, secrets layout, backups and restore, heartbeat and Telegram alerts, CI smoke test and scanning, release and deploy workflows, Dependabot, `docs/operations/` | done, verified locally (below) |
-| 16b — features | Q13 (Super Admin resets a customer's password), Q10 (Super Admin TOTP) | next |
-| 16c — completion | GlitchTip and the SDKs (Q7), mobile release (package G, `RELEASE_CHECKLIST.md`), a first load-test baseline, `PROJECT_STATE.md`, final report | after 16b |
+| 16b — features | Q13 (Super Admin resets a customer's password), Q10 (Super Admin TOTP) | done, verified locally ([`PHASE_16B_ACCOUNT_SECURITY.md`](PHASE_16B_ACCOUNT_SECURITY.md) §3) |
+| 16c — completion | GlitchTip and the SDKs (Q7), mobile release (package G, `RELEASE_CHECKLIST.md`), a first load-test baseline, `PROJECT_STATE.md`, final report | next |
 
 ### 10.1 Verified in 16a
 

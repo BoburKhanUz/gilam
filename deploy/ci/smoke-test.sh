@@ -6,7 +6,9 @@
 # forwarded-address trust, the cached configuration, maintenance mode across
 # containers, infra:check, the heartbeat (and its failure with the queue
 # worker stopped), a backup → restore round trip and a disaster restore of
-# the live database. MinIO's health URL stands in for the external monitor.
+# the live database, and that the Super Admin must set up two-factor
+# authentication (Phase 16b). MinIO's health URL stands in for the external
+# monitor.
 #
 #   deploy/ci/smoke-test.sh            build the images, test, tear down
 #   NO_BUILD=1 IMAGE_REGISTRY=… APP_VERSION=… deploy/ci/smoke-test.sh
@@ -183,6 +185,18 @@ ip="$(dc exec -T app sh -c 'cat storage/logs/security-*.log' | grep '"auth.login
 [ "$ip" != 203.0.113.77 ] || fail "the forged X-Forwarded-For was believed"
 case "$ip" in 172.30.0.2|172.30.0.3|172.30.0.4) fail "a proxy address ($ip) was taken as the client" ;; esac
 echo "client recorded as $ip (forged value ignored)"
+
+step "two-factor is required for the Super Admin (Phase 16b)"
+token="$(jq -r '.data.token.access_token' "$work/login.json")"
+code="$(curl_tls -o "$work/admin-api.json" -w '%{http_code}' -H "Authorization: Bearer $token" -H 'Accept: application/json' "https://$API/api/v1/admin/permissions")"
+if [ "$code" != 403 ] || ! jq -e '.code == "two_factor_setup_required"' "$work/admin-api.json" >/dev/null; then
+    fail "/admin without two-factor answered $code: $(cat "$work/admin-api.json")"
+fi
+code="$(curl_tls -o "$work/two-factor.json" -w '%{http_code}' -H "Authorization: Bearer $token" -H 'Accept: application/json' "https://$API/api/v1/auth/two-factor")"
+if [ "$code" != 200 ] || ! jq -e '.data.two_factor == {"enabled": false, "confirmed_at": null, "recovery_codes_left": 0, "required": true}' "$work/two-factor.json" >/dev/null; then
+    fail "the two-factor status answered $code: $(cat "$work/two-factor.json")"
+fi
+echo "two-factor required ok"
 
 step "runtime: non-root, cached configuration, OPcache, Redis password, app role"
 [ "$(dc exec -T app id -u | tr -d '\r')" = 10001 ] || fail "app does not run as uid 10001"

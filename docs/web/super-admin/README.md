@@ -23,6 +23,18 @@ Browser ──(sealed HttpOnly SameSite=Strict cookie)──▶ Next.js server �
   SameSite=Strict, Secure outside local HTTP, expiring with the token
   (8 hours, D3). `POST /auth/logout` revokes the token; an API 401 goes to
   `/auth/expired`, which clears the cookie.
+- **Two-factor authentication (Phase 16b, Q10).** For an account with it
+  on, the API answers the password with a challenge instead of a token:
+  the route handler seals it (AES-256-GCM, its own key derivation, so it
+  can never pass for a session) into `cp_admin_two_factor` — HttpOnly,
+  SameSite=Strict, 5 minutes — and the login form asks for the code;
+  `POST /auth/two-factor` sends code or recovery code with the challenge,
+  then creates the session as above. The browser never sees the challenge.
+  Where the API requires two-factor (`two_factor_setup_required` on
+  `/admin`), `api()` sends every page to **/security** until it is set up.
+  The QR code of a new key is drawn on the server (`qrcode-generator`,
+  MIT, no dependencies) and shown as an inline SVG: the key goes to no
+  third-party service.
 - **The API is the security boundary.** Every read and every mutation is
   an API call with the admin's token; `role:super_admin` is checked there.
   `src/proxy.ts` only redirects cookie-less page requests to `/login`.
@@ -102,7 +114,7 @@ session secret come from the container environment.
 ```
 frontend/src/
   proxy.ts                 CSP nonce, login redirect (Next 16 "proxy", formerly middleware)
-  app/auth/*/route.ts      login, logout, expired (session lifecycle)
+  app/auth/*/route.ts      login, two-factor (the code step), logout, expired (session lifecycle)
   app/login/               login page + form
   app/(admin)/             every authenticated screen (see SCREENS.md)
   app/actions/             Server Actions — one API call each, validated first

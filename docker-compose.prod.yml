@@ -20,6 +20,8 @@ x-backend-environment: &backend-environment
   APP_ENV: ${APP_ENV:-production}
   APP_DEBUG: "false"
   APP_KEY: ${APP_KEY:?APP_KEY is required (php artisan key:generate --show)}
+  # Earlier keys, comma-separated, still decrypt what they encrypted (RUNBOOK.md §9).
+  APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
   APP_URL: https://${API_DOMAIN:?API_DOMAIN is required}
   # Shared by every container (Redis), so `php artisan down` applies to all.
   APP_MAINTENANCE_DRIVER: cache
@@ -56,6 +58,8 @@ x-backend-environment: &backend-environment
   TRUSTED_PROXIES: 172.30.0.2,172.30.0.4
   AUTH_TOKEN_TTL_MINUTES: ${AUTH_TOKEN_TTL_MINUTES:-43200}
   AUTH_ADMIN_TOKEN_TTL_MINUTES: ${AUTH_ADMIN_TOKEN_TTL_MINUTES:-480}
+  # Phase 16b (Q10): Super Admins must set up two-factor authentication.
+  AUTH_SUPER_ADMIN_TWO_FACTOR: ${AUTH_SUPER_ADMIN_TWO_FACTOR:-required}
   ORDER_NUMBER_PREFIX: ${ORDER_NUMBER_PREFIX:-GW}
   SUBSCRIPTION_GRACE_DAYS: ${SUBSCRIPTION_GRACE_DAYS:-7}
   PAYMENT_DRIVER: manual

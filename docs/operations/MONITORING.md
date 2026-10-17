@@ -89,6 +89,7 @@ Set up in Phase 16c (compose profile `errors`, `ERRORS_DOMAIN`, the
 | `ops: disk N% full` | RUNBOOK §6 |
 | `ops: monthly restore drill FAILED` or `skipped` | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §4 |
 | `deploy: vX.Y.Z FAILED on … — previous release: …` | RUNBOOK §10 |
+| `Super Admin #N: 5 wrong two-factor codes within 15 minutes — someone may know the password …` (Phase 16b) | RUNBOOK §12: if it was not that Super Admin, change the password; §13 if more looks wrong |
 | external: API heartbeat missing | RUNBOOK §1, then §4 (scheduler) |
 | external: uptime check failing | RUNBOOK §1 |
 
@@ -118,7 +119,12 @@ are gone.
 
 The **security log** (sign-ins, failed sign-ins, password changes,
 denied access; never passwords or tokens) is a daily file kept for 90 days
-in the `app_logs` volume, so it survives deploys:
+in the `app_logs` volume, so it survives deploys. Phase 16b adds the
+two-factor steps: `auth.two_factor.challenged`, `auth.two_factor.failed`
+(`invalid_code`, `invalid_recovery_code`, `too_many_failures`),
+`auth.two_factor.recovery_code_used` (with the number left),
+`auth.two_factor.enabled` / `disabled` (`via: self` or `console`) /
+`recovery_codes_regenerated` — never a code, a key or a challenge:
 
 ```bash
 ./dc.sh exec app sh -c 'tail -n 100 "$(ls -1t storage/logs/security-*.log | head -n 1)"'
