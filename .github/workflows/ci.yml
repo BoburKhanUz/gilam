@@ -43,6 +43,12 @@ jobs:
       - name: Pint
         run: docker compose run --rm --no-deps app vendor/bin/pint --test
 
+      # Phase 16 (Q11): known vulnerabilities in what production installs.
+      - name: Composer audit (production dependencies)
+        run: >-
+          docker compose run --rm --no-deps -e COMPOSER_HOME=/tmp/composer app
+          composer audit --locked --no-dev --abandoned=report
+
       - name: Migrations and seeders on a fresh database
         run: >-
           docker compose run --rm --no-deps app sh -c
@@ -96,6 +102,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # Phase 16 (Q11): known vulnerabilities in what the production image ships.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -137,6 +145,24 @@ jobs:
           name: playwright-results
           path: test-results/
           retention-days: 7
+
+  production:
+    name: Production stack (images, TLS edge, backup and restore, image scan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE_REGISTRY: local/carpet
+      APP_VERSION: smoke
+    steps:
+      - uses: actions/checkout@v4
+
+      # Phase 16: the production images and docker-compose.prod.yml as
+      # deployed, with Caddy's local CA and MinIO for the S3 services.
+      - name: Build the images and run the production smoke test
+        run: deploy/ci/smoke-test.sh
+
+      - name: Scan the images (fixable critical vulnerabilities fail)
+        run: deploy/ci/scan-images.sh
 
   flutter:
     name: Flutter ${{ matrix.package }}
