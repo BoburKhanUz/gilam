@@ -439,11 +439,28 @@ first CI run pending). Audit: `docs/architecture/PHASE_15_QA_AUDIT.md`
 - Clean environment from a fresh clone verified; development data
   unchanged.
 
-## PHASE 16 — Production Readiness
+## PHASE 16 — Production Readiness — STATUS: COMPLETED
 
 Tasks: production Docker/Nginx/SSL config, backup strategy, queue worker +
 scheduler in production topology, logging/monitoring wiring, health checks,
 deployment documentation.
+
+**Status: COMPLETED** in three sub-phases, verified locally; the first
+deploy on a real server and the owner's accounts are pending. Audit:
+`docs/architecture/PHASE_16_PRODUCTION_AUDIT.md` (PF1–PF14, packages A–I,
+decisions Q1–Q14).
+- 16a: production images, `docker-compose.prod.yml`, Caddy (TLS, HSTS),
+  secrets layout, encrypted off-host backups with restore and drills,
+  heartbeat and Telegram alerts, CI production-stack smoke test, scanning,
+  Dependabot, release and deploy workflows, `docs/operations/`.
+- 16b: the Super Admin resets a customer's password; Super Admin TOTP
+  two-factor, required in production
+  (`docs/architecture/PHASE_16B_ACCOUNT_SECURITY.md`).
+- 16c: error tracking in the API, the admin web and both apps through
+  self-hosted GlitchTip, scrubbed; the apps' answer to the two-factor
+  challenge; signed release bundles, version-code policy and the release
+  checklist; a load-test baseline
+  (`docs/architecture/PHASE_16C_COMPLETION.md`).
 
 ## Post-Phase-16: Final System Check
 

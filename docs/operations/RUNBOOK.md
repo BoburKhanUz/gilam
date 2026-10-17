@@ -270,3 +270,20 @@ alerts after 10 minutes: pause that check for longer work.
    restoring a backup from before the break-in.
 5. The owner checks the duty to report a personal-data breach with the
    lawyer ([`PHASE_16_PRODUCTION_AUDIT.md`](../architecture/PHASE_16_PRODUCTION_AUDIT.md) §5).
+
+## 14. A new issue in GlitchTip
+
+Phase 16c ([MONITORING.md](MONITORING.md) §2.4). An issue is an unhandled
+error; the report holds the error, its stack trace, the route and — for
+the API — the `request_id` tag, never who it happened to.
+
+1. The request's log lines (with the user and factory ids the report
+   leaves out): `./dc.sh logs --since 24h app | grep <request_id>`.
+2. Many events at once usually means a dependency, not code: §1, then the
+   heartbeat alert. Redis and storage outages are not reported (the
+   heartbeat alerts on them); a database outage is, as one issue.
+3. Fixed in a release: mark the issue resolved; it reopens if the error
+   comes back.
+4. GlitchTip itself down: nothing else is affected — the API and the admin
+   web drop their reports, the apps keep theirs. `./dc.sh logs --tail=100 glitchtip`,
+   then `./dc.sh up -d`. It uses the same PostgreSQL (its own database).

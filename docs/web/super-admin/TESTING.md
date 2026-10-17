@@ -27,7 +27,7 @@ Full suite: `docker compose exec app php artisan test` — see PROJECT_STATE.
 cd frontend && npm test
 ```
 
-110 tests (Phase 16b; 75 in Phase 12): session sealing (round trip, tamper, wrong key, expiry, fresh
+144 tests (Phase 16c; 110 in Phase 16b, 75 in Phase 12): session sealing (round trip, tamper, wrong key, expiry, fresh
 IV), the API transport (envelope, pagination, 422 fields, codes,
 `Retry-After`, unreachable API, non-JSON), error mapping for 401 / 403 /
 404 / 409 / 422 / 429 / 5xx / network, validation rules mirroring the API,
@@ -61,6 +61,18 @@ password, start over); the security panel (set-up with the grouped key
 and QR code, recovery codes shown once and focused, "saved" refreshes;
 six-digit check before any request; low-codes warning; regenerate and
 turn-off dialogs); the code and code-or-recovery-code rules.
+
+Phase 16c adds the error reports (`tests/unit/error-report.test.ts`,
+`client-error-report.test.tsx`): the DSN parsing (endpoint, key, prefix;
+refused shapes), the message scrubbing (the API's rules), the stack parser
+(V8 and Firefox/Safari, oldest first, queries dropped, 50 frames), the
+event (method and path only, route, digest, environment, release, the
+cause chain innermost first, nothing personal in the JSON, thrown objects
+never serialized), the sender (nothing without a DSN, one envelope with
+the key and a timeout, never throws, one digest twice is sent once, 30 a
+minute), `onRequestError` (never the headers), the client-error action
+(nothing without a session, bounded values, paths only) and the error
+boundary (reports a browser error, leaves a digest to the server).
 
 ## End-to-end + accessibility (Playwright + axe)
 

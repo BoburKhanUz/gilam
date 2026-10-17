@@ -64,6 +64,21 @@ Server-side environment only — nothing is `NEXT_PUBLIC_`
 | `ADMIN_WEB_SESSION_SECRET` | ≥ 32 random characters (`openssl rand -base64 48`); changing it signs every admin out |
 | `ADMIN_WEB_SECURE_COOKIES` | `false` only for plain-HTTP local runs; default: true in production builds |
 | `ADMIN_WEB_TRUST_FORWARDED_FOR` | `true` only behind a reverse proxy that overwrites `X-Forwarded-For` with the browser's address; default `false`: a browser-sent `X-Forwarded-For` is dropped (Phase 14, D5) |
+| `ADMIN_WEB_ERROR_DSN` | Phase 16c: the GlitchTip project's DSN (production: `http://<key>@glitchtip:8000/<id>`); empty: no error reports |
+| `ADMIN_WEB_ENVIRONMENT`, `APP_VERSION` | the environment and release named in error reports (default `production`; the image tag) |
+
+**Error reports (Phase 16c).** `src/instrumentation.ts` (`onRequestError`)
+hands every server error — Server Components, Server Actions, route
+handlers, the proxy — to `src/lib/error-report.ts`, which posts one event
+in Sentry's envelope format to GlitchTip, without an SDK: the error's type,
+scrubbed message and stack frames, the request's method and path (no
+query), the route and Next.js's digest; never headers, cookies, form values
+or the signed-in admin. It never throws, waits 2 seconds at most, sends a
+digest handed over twice (Server Components, then server rendering) once,
+and at most 30 reports a minute per server process. A rendering error in
+the browser reaches the `(admin)` error boundary, which reports it through
+the `reportClientError` Server Action — only for a signed-in session — so
+the browser talks to no other host (the CSP stays `connect-src 'self'`).
 
 **Client address (Phase 14, D5).** Every API call the server makes carries
 `X-Forwarded-For` with the address this server saw, so the API's per-IP
