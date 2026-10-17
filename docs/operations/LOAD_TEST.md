@@ -25,7 +25,7 @@ was small.
   | Scenario | Rate | Requests |
   |---|---|---|
   | customers | stepped, see §2 | the signed-in app's reads: own orders (30 %), unread badge (25 %), profile, addresses, `auth/me` (15 % each) |
-  | directory | 0.9 / s | public factory list and a factory with its prices |
+  | directory | 0.9 / s (`DIRECTORY_RATE` per 10 s) | public factory list and a factory with its prices, signed in |
   | orders | 1 / s | a customer places an order (with an idempotency key) |
   | staff | 4 / s | the organization app: orders, dashboard, customers, payments |
 
@@ -68,26 +68,61 @@ persistent PDO connections (`PDO::ATTR_PERSISTENT`) and the test repeated
 | 200 / s | 174 / s | 3.4 s | 3.8 s | 3.9 s | 0 | 227 % / 59 % |
 
 70 PostgreSQL sessions in all; throughput about **170 requests a second**,
-now limited by PHP CPU (about 13 ms per request). Persistent connections
-are a decision for the owner (§3).
+now limited by PHP CPU (about 13 ms per request).
+
+**With the follow-ups** (approved after this baseline, §3: persistent
+connections in the app container, `DB_PERSISTENT`; signed-in requests to
+public routes counted per user) — the same production images with the
+two changed files — steps of 60 s:
+
+| Customers target | Completed | Median | p95 | p99 | Errors | CPU: PHP-FPM / PostgreSQL |
+|---|---|---|---|---|---|---|
+| 25 / s | 29 / s | 26 ms | 48 ms | 75 ms | 0 | 54 % / 15 % |
+| 50 / s | 54 / s | 24 ms | 44 ms | 80 ms | 0 | 90 % / 24 % |
+| 100 / s | 102 / s | 24 ms | 62 ms | 113 ms | 0 | 149 % / 39 % |
+| 150 / s | 152 / s | 27 ms | 106 ms | 171 ms | 0 | 199 % / 51 % |
+| 200 / s | 190 / s | 2.2 s | 3.4 s | 3.5 s | 0 | 234 % / 60 % |
+
+36 976 requests, all checks passed, none refused by a rate limit;
+throughput levels off at **about 190 requests a second**, limited by PHP
+CPU. PostgreSQL opened 85 sessions during the run — PHP-FPM replaces a
+worker after 500 requests (`pm.max_requests`), and the new one connects
+once. The first run with the same settings had one 4-second stall at the
+start of the 50 / s step (p95 432 ms in that step, every endpoint alike):
+PHP-FPM logged "seems busy … spawning 8 children, there are 0 idle"; it
+did not recur in the repeat above (§3, finding 4).
+
+The directory, signed in, at 5 requests a second from the generator's one
+address for a minute (`DIRECTORY_RATE=50`, beside the other scenarios):
+about 300 directory requests, 1 179 in all, none refused — with the old
+per-address count, all but 60 would have been 429.
 
 ## 3. Findings
 
-1. **One database connection per request** (above). Proposed: persistent
-   connections for the `pgsql` connection (at most `PHP_FPM_MAX_CHILDREN`
-   plus the queue and scheduler, well under `max_connections=100`), or
-   PgBouncer. Either needs its own change and test pass.
+1. **One database connection per request** (above). **Done** (follow-up):
+   `DB_PERSISTENT` (`config/database.php`) keeps one connection per
+   PHP-FPM worker; `docker-compose.prod.yml` turns it on for the app
+   container only — at most `PHP_FPM_MAX_CHILDREN` connections, well under
+   `max_connections=100`. PDO rolls back a transaction a request left open
+   before the connection serves the next one (tested), and the production
+   smoke test checks that 40 requests open only a few database sessions.
 2. **The public directory is limited per address, also when signed in.**
    `GET /factories`, `/factories/{id}` (and nearby) have no `auth`
-   middleware, so the `api` limiter counts them per IP address — 60 a
+   middleware, so the `api` limiter counted them per IP address — 60 a
    minute — even with a valid token. Customers behind one mobile carrier
    address (carrier-grade NAT) share those 60: busy hours could answer 429
-   on the home screen. Proposed: key the limiter by the token's user when
-   one is sent, by address otherwise. This is also why the test runs the
-   directory at 0.9 a second (one generator address).
+   on the home screen. **Done** (follow-up): a request with a valid token
+   counts for its user (120 a minute), the estimates' limit likewise;
+   without a token, per address as before
+   (`tests/Feature/Security/PublicRouteLimitTest.php`).
 3. Small tables are read by sequential scans (PostgreSQL's choice at this
    size: users, customers, orders of a few hundred rows); repeat the test
    with production-sized data before reading anything into query plans.
+4. **PHP-FPM starts workers on demand** (`pm = dynamic`, 6 at start, 4–8
+   spare): a sudden rise in traffic can wait a few seconds while it spawns
+   more (the stall above). Not changed; to consider with real traffic:
+   `pm = static` with `PHP_FPM_MAX_CHILDREN` workers (and as many database
+   connections, now kept), or more spare workers.
 
 ## 4. Repeating it
 
@@ -107,7 +142,7 @@ dc run --rm --no-deps -e APP_ENV=local -e DEMO_USER_PASSWORD="$(openssl rand -he
   app php artisan db:seed --class=DemoDataSeeder --force
 dc exec -T app php < deploy/load/prepare.php > tokens.json
 dc exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > caddy-root.crt
-CA_FILE=caddy-root.crt deploy/load/run.sh tokens.json load-results/   # STEPS=25,50,100,200,300
+CA_FILE=caddy-root.crt deploy/load/run.sh tokens.json load-results/   # STEPS=25,50,100,200,300, DIRECTORY_RATE=9
 dc down -v --remove-orphans && rm -rf secrets                          # what KEEP=1 left
 ```
 

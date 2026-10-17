@@ -208,6 +208,18 @@ log_config="$(docker inspect -f '{{json .HostConfig.LogConfig.Config}}' "$(dc ps
 [[ "$log_config" == *'"max-size":"20m"'* ]] || fail "container logs are not rotated: $log_config"
 echo "runtime ok"
 
+step "PHP-FPM keeps its database connections (DB_PERSISTENT, Phase 16c)"
+sessions() { dc exec -T ops psql -d postgres -tAc "SELECT sessions FROM pg_stat_database WHERE datname = 'carpet'" | tr -d '\r'; }
+before="$(sessions)"
+for _ in $(seq 1 40); do
+    code="$(curl_tls -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -H 'Accept: application/json' "https://$API/api/v1/auth/me")"
+    [ "$code" = 200 ] || fail "auth/me answered $code"
+done
+opened=$(( $(sessions) - before ))
+# One per PHP-FPM worker that served a request (6 start), not one per request.
+[ "$opened" -lt 15 ] || fail "40 requests opened $opened database sessions: connections are not kept"
+echo "40 requests, $opened new database sessions"
+
 step "maintenance mode applies to every container"
 dc exec -T app php artisan down --retry=5 >/dev/null
 [ "$(curl_tls -o /dev/null -w '%{http_code}' "https://$API/api/v1/factories")" = 503 ] || fail "maintenance mode not in effect"

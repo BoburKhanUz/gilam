@@ -29,6 +29,8 @@ declare(strict_types=1);
  *   The two guards against trace headers on outgoing requests
  *   (tracing.http_client_requests, trace_propagation_targets) likewise
  *   cover each other; the timeouts need a slow server to tell apart.
+ * - Phase 16c, DB_PERSISTENT's production default in docker-compose.prod.yml
+ *   is no PHP code: the production smoke test checks it (database sessions).
  * Phase 5–13 mutants whose code was later rewritten were not carried over.
  */
 
@@ -41,6 +43,8 @@ $support = ['tests/Feature/Platform/CustomerPasswordResetTest.php'];
 $twoFactor = ['tests/Feature/Auth/TwoFactorLoginTest.php', 'tests/Feature/Auth/TwoFactorManagementTest.php', 'tests/Unit/Support/Auth'];
 $errors = ['tests/Feature/Infrastructure/ErrorReportingTest.php', 'tests/Unit/Support/Operations/ErrorReportScrubberTest.php',
     'tests/Feature/Infrastructure/TestEnvironmentIsolationTest.php'];
+$limits = ['tests/Feature/Security/PublicRouteLimitTest.php', 'tests/Feature/Auth/RateLimitingTest.php', 'tests/Feature/Pricing/PublicEstimateTest.php'];
+$connections = ['tests/Feature/Infrastructure/PersistentConnectionTest.php'];
 
 return [
     // customer management, tenant scope (Phase 5): 21
@@ -645,4 +649,14 @@ return [
     ['ER27', 'an empty DSN kept as a DSN', 'config/sentry.php', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\') ?: null,', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\'),', $errors],
     ['ER28', 'errors never reported', 'bootstrap/app.php', "        Integration::handles(\$exceptions);\n", '', $errors],
     ['ER29', 'the tracing provider loaded', 'bootstrap/providers.php', "    SentryServiceProvider::class,\n", "    SentryServiceProvider::class,\n    Sentry\\Laravel\\Tracing\\ServiceProvider::class,\n", $errors],
+
+    // public routes counted per signed-in user (Phase 16c follow-up): 4
+    ['RL1', 'signed-in requests to public routes counted per address', 'app/Providers/AppServiceProvider.php', "            ?? (\$request->bearerToken() !== null ? \$request->user('sanctum') : null);\n", "            ?? null;\n", $limits],
+    ['RL2', 'estimates of signed-in customers counted per address', 'app/Providers/AppServiceProvider.php', "->by('estimate:'.(\$requester(\$request)?->getKey() ?? \$request->ip())));", "->by('estimate:'.(\$request->user()?->getKey() ?? \$request->ip())));", $limits],
+    ['RL3', 'a larger allowance per user', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(120)->by('user:'", "Limit::perMinute(240)->by('user:'", $limits],
+    ['RL4', 'a larger allowance per address', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(60)->by('ip:'", "Limit::perMinute(120)->by('ip:'", $limits],
+
+    // persistent database connections (Phase 16c follow-up): 2
+    ['PC1', 'connections kept by default', 'config/database.php', "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),", "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),", $connections],
+    ['PC2', 'DB_PERSISTENT ignored', 'config/database.php', "                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),\n", '', $connections],
 ];

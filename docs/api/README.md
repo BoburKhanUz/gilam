@@ -115,13 +115,13 @@ validation and storage. Fields a client must never control (`role`,
 
 | Limiter | Applies to | Limit |
 |---|---|---|
-| `api` | every API route | 120/min per user; 60/min per IP when signed out |
+| `api` | every API route | 120/min per user — any request with a valid token, the public directory and estimates included (Phase 16c); 60/min per IP without one |
 | `auth-login` | `POST /auth/login` | 5/min per account (normalized identifier) + IP; 30/min per IP |
 | `auth-register` | `POST /auth/register` | 5/min and 30/hour per IP |
 | `auth-password` | `POST /auth/change-password`; `POST /auth/two-factor`, `…/confirm`, `…/recovery-codes`, `…/disable` (Phase 16b) | 5/min per user, shared |
 | `auth-two-factor` | `POST /auth/two-factor/challenge` (Phase 16b) | 10/min per IP |
 | `customer-uploads` | `POST /customer/profile/avatar` | 10/min per customer |
-| `estimates` | `POST /factories/{factory}/estimate` | 30/min per user or IP |
+| `estimates` | `POST /factories/{factory}/estimate` | 30/min per user (valid token) or IP |
 | `customer-orders` | `POST /customer/factories/{factory}/orders` | 10/min per customer |
 | `exports` | `GET /organization/exports/*` (CSV, Phase 11) | 10/min per user |
 | `devices` | `POST` / `DELETE /devices` (Phase 13) | 20/min per user |
