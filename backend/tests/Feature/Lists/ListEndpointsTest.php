@@ -230,10 +230,17 @@ class ListEndpointsTest extends TestCase
     public function test_search_is_literal_bounded_and_tenant_scoped(): void
     {
         $owner = fn () => $this->asOwnerOf($this->a['factory']);
-        FactoryCustomerFactory::new()->for($this->a['factory'])->create(['name' => 'Ali 100% Toza_mijoz']);
-        FactoryCustomerFactory::new()->for($this->a['factory'])->create(['name' => 'Ali 1000 Tozamijoz']);
-        FactoryCustomerFactory::new()->for($this->b['factory'])->create(['name' => 'Ali 100% Toza_mijoz (B)']);
-        $names = fn (string $q) => array_column($this->assertApiSuccess($owner()->getJson('/api/v1/organization/customers?search='.rawurlencode($q)))['items'], 'name');
+        // The search also matches the digits of a phone ("100%" → phones with 100):
+        // fixed phones without them here, and only these three records are compared,
+        // since the other customers' random phones may contain 100.
+        FactoryCustomerFactory::new()->for($this->a['factory'])->create(['name' => 'Ali 100% Toza_mijoz', 'phone' => '+998905550001']);
+        FactoryCustomerFactory::new()->for($this->a['factory'])->create(['name' => 'Ali 1000 Tozamijoz', 'phone' => '+998905550002']);
+        FactoryCustomerFactory::new()->for($this->b['factory'])->create(['name' => 'Ali 100% Toza_mijoz (B)', 'phone' => '+998905550003']);
+        $mine = ['Ali 100% Toza_mijoz', 'Ali 1000 Tozamijoz', 'Ali 100% Toza_mijoz (B)'];
+        $names = fn (string $q) => array_values(array_intersect(
+            array_column($this->assertApiSuccess($owner()->getJson('/api/v1/organization/customers?search='.rawurlencode($q)))['items'], 'name'),
+            $mine,
+        ));
 
         $this->assertSame(['Ali 100% Toza_mijoz'], $names('100%'), '% is literal');
         $this->assertSame(['Ali 100% Toza_mijoz'], $names('Toza_'), '_ is literal');
