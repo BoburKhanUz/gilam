@@ -52,21 +52,28 @@ GATE:
     the two-factor challenge with their own message; signed release
     bundles workflow, version-code policy, RELEASE_CHECKLIST.md
     (package G); load-test baseline (PF14) (PHASE_16C_COMPLETION.md)
-[x] Backend 893 tests / 38,244 assertions green; Pint clean (557
+[x] 16c follow-ups (approved after the 16c report): persistent database
+    connections (DB_PERSISTENT, app container); signed-in requests to
+    public routes counted per user; the customer app refuses staff and
+    Super Admin accounts with their own message and revokes the token;
+    the flaky search test fixed (fixed phone numbers)
+[x] Backend 898 tests / 38,728 assertions green; Pint clean (559
     files); 33 migrations, none pending; 144 routes = 144 OpenAPI
     operations
-[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29 and the 7 older
-    mutants on bootstrap/app.php re-run — all killed
+[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29, RL1–RL4, PC1–PC2
+    and the 12 older mutants on bootstrap/app.php and
+    AppServiceProvider.php re-run — all killed
 [x] Web: Vitest 144, tsc, eslint, production build; Playwright 28 / 28
     (throwaway database)
-[x] Mobile: core 25, customer 138, organization 96 tests (live-API
-    tests skipped: no live server); analyze and format clean; debug APKs of both apps; a release bundle signed with
-    a throwaway upload key verifies
-[x] Production stack: smoke test with the 16c images; GlitchTip end to
-    end (API, admin web, Dart; no personal data stored); load test —
-    0 errors, p95 139 ms at 54 requests/s, levels off at ~80 requests/s
-    (one database connection per request; ~170 with persistent
-    connections, experiment only)
+[x] Mobile: core 25, customer 141, organization 96 tests (the live-API
+    tests skip without a server); analyze and format clean; debug APKs
+    of both apps; a release bundle signed with a throwaway upload key
+    verifies
+[x] Production stack: smoke test with the follow-up images (40 requests
+    open a few database sessions, not 40); GlitchTip end to end (API,
+    admin web, Dart; no personal data stored); load test, 0 errors — as
+    first configured ~80 requests/s (one database connection per
+    request), with the follow-ups ~190 requests/s, p95 62 ms at 100
 [ ] CI on GitHub: every job of the last runs (this branch and the
     Dependabot PRs) was refused before it started — "recent account
     payments have failed or your spending limit needs to be increased"
@@ -76,12 +83,8 @@ GATE:
     (RELEASE_CHECKLIST.md §7)
 
 KNOWN ISSUES / LIMITATIONS: PHASE_16C_COMPLETION.md §6 (account deletion
-blocks the customer app's Play release; persistent database connections
-and the directory's per-address limit proposed; the customer app's
-refusal of staff accounts); the ListEndpointsTest search test fails in
-a few per cent of runs (its search "100%" also matches a random factory
-phone containing 100; a test-only fix is proposed, not applied);
-upstream image findings (audit §10.2).
+blocks the customer app's Play release; the owner's accounts); upstream
+image findings (audit §10.2).
 
 NEXT PHASE:
 Post-Phase-16 — Final System Check (IMPLEMENTATION_PLAN.md), after the
