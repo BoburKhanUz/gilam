@@ -5,6 +5,7 @@ import '../../../core/analytics/analytics.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/profile_providers.dart';
@@ -36,9 +37,19 @@ class LanguageScreen extends ConsumerWidget {
         groupValue: current,
         onChanged: (code) => code == null ? null : changeLanguage(ref, code),
         child: ListView(
+          padding: const EdgeInsets.all(Gaps.l),
           children: [
-            RadioListTile<String>(value: 'uz', title: Text(l.languageUz)),
-            RadioListTile<String>(value: 'ru', title: Text(l.languageRu)),
+            // One grouped card, like the Profile rows that lead here.
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  RadioListTile<String>(value: 'uz', title: Text(l.languageUz)),
+                  const Divider(height: 1, indent: Gaps.l, endIndent: Gaps.l),
+                  RadioListTile<String>(value: 'ru', title: Text(l.languageRu)),
+                ],
+              ),
+            ),
           ],
         ),
       ),

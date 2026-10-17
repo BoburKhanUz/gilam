@@ -125,24 +125,50 @@ class _AddressTile extends StatelessWidget {
     ].join(', ');
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.s, Gaps.xs, Gaps.s),
-        leading: Icon(
-          address.isDefault ? Icons.home_rounded : Icons.location_on_outlined,
-          color: context.colors.primary,
+        contentPadding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.m, Gaps.xs, Gaps.m),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: context.colors.primaryContainer,
+            borderRadius: BorderRadius.circular(Radii.control),
+          ),
+          child: Icon(
+            address.isDefault ? Icons.home_rounded : Icons.location_on_outlined,
+            size: 22,
+            color: context.colors.primary,
+          ),
         ),
         title: Row(
           children: [
             Flexible(
-              child: Text(address.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(
+                address.title,
+                style: context.theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
             if (address.isDefault) ...[
               const SizedBox(width: Gaps.s),
-              Chip(label: Text(l.defaultBadge), visualDensity: VisualDensity.compact),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: Gaps.s, vertical: 2),
+                decoration: BoxDecoration(
+                  color: context.colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(Radii.tag),
+                ),
+                child: Text(
+                  l.defaultBadge,
+                  style: context.theme.textTheme.labelMedium?.copyWith(color: context.colors.onSecondaryContainer),
+                ),
+              ),
             ],
           ],
         ),
-        subtitle: Text([address.addressLine, if (details.isNotEmpty) details].join('\n')),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: Gaps.xs),
+          child: Text([address.addressLine, if (details.isNotEmpty) details].join('\n')),
+        ),
         isThreeLine: details.isNotEmpty,
         trailing: readOnly
             ? null

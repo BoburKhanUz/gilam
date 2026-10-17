@@ -22,7 +22,7 @@ void main() {
     for (final push in [FakePushMessaging(allowed: false), FakePushMessaging(available: false)]) {
       final h = await pumpApp(tester, push: push);
       expect(h.backend.sent('POST devices'), isEmpty);
-      expect(find.text('Xabarlar'), findsOneWidget);
+      expect(find.byTooltip('Bildirishnomalar'), findsOneWidget);
     }
   });
 
@@ -79,6 +79,7 @@ void main() {
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Chiqish'), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chiqish'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Chiqish'));

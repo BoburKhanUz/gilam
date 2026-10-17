@@ -15,6 +15,7 @@ const _sizes = [('phone', Size(1080, 2400)), ('360dp', Size(990, 2000)), ('narro
 
 final _signedIn = [
   Routes.home,
+  Routes.services,
   Routes.factories,
   Routes.factory(1),
   Routes.newOrder(1),

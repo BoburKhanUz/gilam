@@ -106,7 +106,8 @@
   "noAccount": "Hisobingiz yoʻqmi? Roʻyxatdan oʻting",
   "phoneVerificationLater": "Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.",
   "navHome": "Bosh sahifa",
-  "navFactories": "Xizmatlar",
+  "navFactories": "Korxonalar",
+  "navServices": "Xizmatlar",
   "navOrders": "Buyurtmalar",
   "navNotifications": "Bildirishnomalar",
   "navNotificationsTab": "Xabarlar",
@@ -122,11 +123,11 @@
   },
   "homeHeadline": "Gilamlaringizni tozalashning qulay usuli",
   "placeOrder": "Buyurtma berish",
-  "nearbyServices": "Yaqin atrofdagi xizmatlar",
-  "popularServices": "Xizmatlar",
+  "nearbyServices": "Yaqin atrofdagi korxonalar",
+  "popularServices": "Korxonalar",
   "activeOrder": "Faol buyurtma",
   "viewOrder": "Buyurtmani koʻrish",
-  "recentOrders": "Oxirgi buyurtmalar",
+  "recentOrders": "Soʻnggi buyurtmalar",
   "finalPriceBanner": "{number}: yakuniy narx tayyor — tasdiqlang",
   "@finalPriceBanner": {
     "placeholders": {
@@ -139,7 +140,7 @@
   "noOrdersHint": "Birinchi buyurtmangizni bering — gilamlaringizni oʻzimiz olib ketamiz.",
   "searchFactories": "Nomi, shahar yoki tuman",
   "nearby": "Yaqin atrofda",
-  "allFactories": "Barcha xizmatlar",
+  "allFactories": "Barcha korxonalar",
   "listView": "Roʻyxat",
   "mapView": "Xarita",
   "useMyLocation": "Joylashuvimni aniqlash",
@@ -415,7 +416,7 @@
   "notifPaymentReceived": "Toʻlov qabul qilindi: {amount}",
   "notifUnknown": "Yangi xabar",
   "notificationsMarkAllRead": "Hammasini oʻqilgan deb belgilash",
-  "pushInfo": "Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.",
+  "pushInfo": "Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Bildirishnomalar” boʻlimida saqlanib qoladi.",
   "@notifPaymentReceived": {
     "placeholders": {
       "amount": {
@@ -438,5 +439,50 @@
   "errorStillProcessing": "Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.",
   "@errorStillProcessing": {
     "description": "Phase 15 error message"
-  }
+  },
+  "servicesComingSoonTitle": "Xizmatlar katalogi tez orada",
+  "@servicesComingSoonTitle": {
+    "description": "Services tab placeholder until a service catalogue API exists"
+  },
+  "servicesComingSoonBody": "Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.",
+  "servicesBrowseCompanies": "Korxonalarni koʻrish",
+  "appSection": "Ilova",
+  "@appSection": {
+    "description": "Profile section heading for app settings (notifications, language, privacy)"
+  },
+  "invalidCredentialsEmail": "E-mail yoki parol notoʻgʻri.",
+  "@invalidCredentialsEmail": {
+    "description": "Sign-in refused while signing in with e-mail"
+  },
+  "passwordRuleLength": "Kamida 8 ta belgi",
+  "@passwordRuleLength": {
+    "description": "Live password checklist on registration (the rule itself is unchanged)"
+  },
+  "passwordRuleLetter": "Kamida bitta harf",
+  "passwordRuleDigit": "Kamida bitta raqam",
+  "notificationsToday": "Bugun",
+  "@notificationsToday": {
+    "description": "Notifications list group headings, by Tashkent calendar day"
+  },
+  "notificationsYesterday": "Kecha",
+  "notificationsEarlier": "Avvalroq",
+  "loadMore": "Yana yuklash",
+  "@loadMore": {
+    "description": "Footer button of paged lists"
+  },
+  "loading": "Yuklanmoqda",
+  "@loading": {
+    "description": "Screen-reader label of loading placeholders"
+  },
+  "pinNotMoved": "Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.",
+  "@pinNotMoved": {
+    "description": "New address: the map pin is still at the default centre (a warning; saving is still allowed)"
+  },
+  "wizardLeaveTitle": "Buyurtmadan chiqasizmi?",
+  "@wizardLeaveTitle": {
+    "description": "Confirmation before leaving the order wizard with something entered"
+  },
+  "wizardLeaveMessage": "Tanlangan xizmatlar va kiritilgan oʻlchamlar saqlanmaydi.",
+  "wizardLeave": "Chiqish",
+  "wizardStay": "Qolish"
 }

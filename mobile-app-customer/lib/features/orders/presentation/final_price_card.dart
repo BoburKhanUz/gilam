@@ -42,21 +42,22 @@ class _FinalPriceCardState extends ConsumerState<FinalPriceCard> {
     final l = context.l10n;
     final order = widget.order;
     final measured = order.items.where((i) => i.finalMeasurement != null && i.unit != PricingUnit.fixed).toList();
+    final status = StatusColors.of(context);
 
     return Card(
-      color: AppColors.attention.withValues(alpha: 0.08),
+      color: status.attentionContainer,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.attention, width: 1.5),
+        borderRadius: BorderRadius.circular(Radii.container),
+        side: BorderSide(color: status.attention.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(Gaps.l),
+        padding: const EdgeInsets.all(Gaps.l + Gaps.xs),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const Icon(Icons.price_check_rounded, color: AppColors.attention),
+                Icon(Icons.price_check_rounded, color: status.attention),
                 const SizedBox(width: Gaps.s),
                 Expanded(
                   child: Text(
@@ -67,7 +68,7 @@ class _FinalPriceCardState extends ConsumerState<FinalPriceCard> {
               ],
             ),
             const SizedBox(height: Gaps.s),
-            Text(l.finalPriceExplain),
+            Text(l.finalPriceExplain, style: context.theme.textTheme.bodyMedium),
             const SizedBox(height: Gaps.m),
             AmountRow(label: l.estimatedPrice, amount: context.money(order.estimated.total)),
             if (order.finalTotals != null)
@@ -76,10 +77,13 @@ class _FinalPriceCardState extends ConsumerState<FinalPriceCard> {
               AmountRow(
                 label: l.difference,
                 amount: context.signedMoney(order.difference!),
-                color: order.difference! > 0 ? AppColors.attention : AppColors.success,
+                color: order.difference! > 0 ? status.onAttentionContainer : status.success,
               ),
             if (measured.isNotEmpty) ...[
-              const SizedBox(height: Gaps.s),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: Gaps.s),
+                child: Divider(),
+              ),
               Text(l.finalSize, style: context.theme.textTheme.labelLarge),
               for (final item in measured)
                 Padding(

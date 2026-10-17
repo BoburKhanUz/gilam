@@ -18,8 +18,24 @@ import 'factory_card.dart';
 
 enum _Mode { all, nearby }
 
+/// One search submitted on Home, handed to the directory as navigation
+/// `extra`. Each submission is a new object (identity, no `==`), so
+/// submitting the same text again is still a new request and replaces
+/// whatever the customer typed in the directory meanwhile.
+class DirectorySearchRequest {
+  DirectorySearchRequest(this.query);
+
+  final String query;
+}
+
 class FactoryDirectoryScreen extends ConsumerStatefulWidget {
-  const FactoryDirectoryScreen({super.key});
+  const FactoryDirectoryScreen({super.key, this.initialQuery, this.searchRequest});
+
+  /// Search text from the location (`/factories?q=…`), e.g. a restored route.
+  final String? initialQuery;
+
+  /// The latest Home search submission, if the directory was opened by one.
+  final DirectorySearchRequest? searchRequest;
 
   @override
   ConsumerState<FactoryDirectoryScreen> createState() => _FactoryDirectoryScreenState();
@@ -31,6 +47,35 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
   var _query = '';
   var _mode = _Mode.all;
   var _map = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _applyQuery(widget.searchRequest?.query ?? widget.initialQuery);
+  }
+
+  /// The tab stays alive between visits: a new search from Home replaces
+  /// the current one (and shows all companies, where the search runs),
+  /// also when it repeats the previous text.
+  @override
+  void didUpdateWidget(FactoryDirectoryScreen old) {
+    super.didUpdateWidget(old);
+    final request = widget.searchRequest;
+    if (request != null && !identical(request, old.searchRequest)) {
+      setState(() => _applyQuery(request.query));
+    } else if (widget.initialQuery != old.initialQuery) {
+      setState(() => _applyQuery(widget.initialQuery));
+    }
+  }
+
+  void _applyQuery(String? query) {
+    final text = query?.trim() ?? '';
+    if (text.isEmpty) return;
+    _debounce?.cancel();
+    _search.text = text;
+    _query = text;
+    _mode = _Mode.all;
+  }
 
   @override
   void dispose() {
@@ -227,7 +272,7 @@ class _FactoryMapState extends State<_FactoryMap> {
                     child: Icon(
                       Icons.location_on_rounded,
                       size: 44,
-                      color: _selected == f ? AppColors.attention : context.colors.primary,
+                      color: _selected == f ? StatusColors.of(context).attention : context.colors.primary,
                     ),
                   ),
                 ),

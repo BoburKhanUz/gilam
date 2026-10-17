@@ -78,6 +78,42 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
     }
   }
 
+  /// The draft lives only while the wizard is open: anything chosen would be lost.
+  bool _hasProgress(OrderDraft draft) => _step > 0 || draft.lines.isNotEmpty;
+
+  /// Close (×) and back from the first step: ask first when something
+  /// would be lost (Q1).
+  Future<void> _close(OrderDraft draft) async {
+    if (_placing) return;
+    if (_hasProgress(draft)) {
+      final l = context.l10n;
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l.wizardLeaveTitle),
+          content: Text(l.wizardLeaveMessage),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.wizardStay)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.wizardLeave)),
+          ],
+        ),
+      );
+      if (leave != true) return;
+    }
+    if (!mounted) return;
+    context.canPop() ? context.pop() : context.go(Routes.factory(widget.factoryId));
+  }
+
+  /// System back: one step back, and only from the first step out.
+  void _back(OrderDraft draft) {
+    if (_placing) return;
+    if (_step > 0) {
+      setState(() => _step--);
+    } else {
+      _close(draft);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -85,69 +121,86 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
     // Watched here (this widget's build), not inside AsyncBody's callback.
     final draft = ref.watch(orderDraftProvider(widget.factoryId));
 
-    return Scaffold(
-      appBar: AppBar(
-        // Always a way out, also when the wizard was opened by a link.
-        leading: IconButton(
-          tooltip: l.closeWizard,
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.factory(widget.factoryId)),
+    return PopScope(
+      canPop: !_placing && !_hasProgress(draft),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back(draft);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          // Always a way out, also when the wizard was opened by a link.
+          leading: IconButton(
+            tooltip: l.closeWizard,
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => _close(draft),
+          ),
+          title: Text(l.wizardTitle),
         ),
-        title: Text(l.wizardTitle),
-      ),
-      body: AsyncBody(
-        value: factoryValue,
-        errorContext: ErrorContext.factory,
-        onRetry: () => ref.invalidate(factoryDetailProvider(widget.factoryId)),
-        data: (factory) {
-          if (!factory.acceptsOrders) {
-            return MessageView(icon: Icons.storefront_outlined, title: l.errorFactoryUnavailable);
-          }
+        body: AsyncBody(
+          value: factoryValue,
+          errorContext: ErrorContext.factory,
+          onRetry: () => ref.invalidate(factoryDetailProvider(widget.factoryId)),
+          data: (factory) {
+            if (!factory.acceptsOrders) {
+              return MessageView(icon: Icons.storefront_outlined, title: l.errorFactoryUnavailable);
+            }
 
-          return Column(
-            children: [
-              _StepHeader(step: _step, factory: factory),
-              Expanded(
-                child: switch (_step) {
-                  0 => _ServicesStep(factory: factory),
-                  1 => _FulfilmentStep(factory: factory),
-                  _ => _ReviewStep(factory: factory, error: _placeError),
-                },
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.s, Gaps.l, Gaps.l),
-                  child: Row(
-                    children: [
-                      if (_step > 0) ...[
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: _placing ? null : () => setState(() => _step--),
-                            child: Text(l.back),
+            return Column(
+              children: [
+                _StepHeader(step: _step, factory: factory),
+                Expanded(
+                  child: switch (_step) {
+                    0 => _ServicesStep(factory: factory),
+                    1 => _FulfilmentStep(factory: factory),
+                    _ => _ReviewStep(factory: factory, error: _placeError),
+                  },
+                ),
+                // The actions stay on a bar of their own above the scrolling step.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.colors.surface,
+                    border: Border(top: BorderSide(color: context.colors.outlineVariant)),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.m, Gaps.l, Gaps.m),
+                      child: Row(
+                        children: [
+                          if (_step > 0) ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _placing ? null : () => setState(() => _step--),
+                                child: Text(l.back),
+                              ),
+                            ),
+                            const SizedBox(width: Gaps.m),
+                          ],
+                          Expanded(
+                            flex: 2,
+                            child: _step < 2
+                                ? FilledButton(
+                                    key: const Key('wizard-next'),
+                                    onPressed: (_step == 0 ? draft.servicesReady : draft.addressesReady)
+                                        ? () => setState(() => _step++)
+                                        : null,
+                                    child: Text(l.continueAction),
+                                  )
+                                : BusyButton(
+                                    label: l.placeOrder,
+                                    busy: _placing,
+                                    onPressed: () => _place(factory, draft),
+                                  ),
                           ),
-                        ),
-                        const SizedBox(width: Gaps.m),
-                      ],
-                      Expanded(
-                        flex: 2,
-                        child: _step < 2
-                            ? FilledButton(
-                                key: const Key('wizard-next'),
-                                onPressed: (_step == 0 ? draft.servicesReady : draft.addressesReady)
-                                    ? () => setState(() => _step++)
-                                    : null,
-                                child: Text(l.continueAction),
-                              )
-                            : BusyButton(label: l.placeOrder, busy: _placing, onPressed: () => _place(factory, draft)),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -165,12 +218,25 @@ class _StepHeader extends StatelessWidget {
     final titles = [l.stepServices, l.stepFulfilment, l.stepReview];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.s),
+      padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(factory.displayName, style: TextStyle(color: context.colors.onSurfaceVariant)),
-          const SizedBox(height: Gaps.s),
+          Row(
+            children: [
+              Icon(Icons.storefront_outlined, size: 16, color: context.colors.onSurfaceVariant),
+              const SizedBox(width: Gaps.xs),
+              Expanded(
+                child: Text(
+                  factory.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.theme.textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Gaps.m),
           Semantics(
             label: '${step + 1}/3 ${titles[step]}',
             excludeSemantics: true,
@@ -179,10 +245,10 @@ class _StepHeader extends StatelessWidget {
                 for (var i = 0; i < 3; i++) ...[
                   Expanded(
                     child: Container(
-                      height: 4,
+                      height: 6,
                       decoration: BoxDecoration(
-                        color: i <= step ? context.colors.primary : context.colors.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
+                        color: i <= step ? context.colors.primary : context.colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(Radii.tag),
                       ),
                     ),
                   ),
@@ -191,15 +257,43 @@ class _StepHeader extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: Gaps.s),
-          Text(
-            '${step + 1}/3 · ${titles[step]}',
-            style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          const SizedBox(height: Gaps.m),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  titles[step],
+                  style: context.theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                '${step + 1}/3',
+                style: context.theme.textTheme.labelLarge?.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+/// A heading inside a wizard step.
+class _StepSection extends StatelessWidget {
+  const _StepSection(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Gaps.s),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: context.theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+    ),
+  );
 }
 
 // ── Step 1: services & sizes ─────────────────────────────────────────────
@@ -225,8 +319,7 @@ class _ServicesStep extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: Gaps.m),
             child: _LineEditor(factory: factory, line: line),
           ),
-        Text(l.servicesMain, style: context.theme.textTheme.labelLarge),
-        const SizedBox(height: Gaps.s),
+        _StepSection(l.servicesMain),
         Wrap(
           spacing: Gaps.s,
           runSpacing: Gaps.s,
@@ -245,25 +338,35 @@ class _ServicesStep extends ConsumerWidget {
         if (!draft.hasMainService)
           Padding(
             padding: const EdgeInsets.only(top: Gaps.s),
-            child: Text(l.needMainService, style: TextStyle(color: context.colors.onSurfaceVariant)),
+            child: Text(
+              l.needMainService,
+              style: context.theme.textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+            ),
           ),
         if (extras.isNotEmpty) ...[
           const SizedBox(height: Gaps.xl),
-          Text(l.servicesExtra, style: context.theme.textTheme.labelLarge),
-          for (final service in extras)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: draft.lines.any((line) => line.service.id == service.id),
-              title: Text(service.name),
-              subtitle: Text(context.priceWithUnit(service.price!, service.unit)),
-              onChanged: (checked) {
-                final existing = draft.lines.where((line) => line.service.id == service.id).firstOrNull;
-                if (checked == true && existing == null) notifier.addService(service);
-                if (checked != true && existing != null) notifier.removeLine(existing.key);
-              },
+          _StepSection(l.servicesExtra),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final service in extras)
+                  CheckboxListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: Gaps.l),
+                    value: draft.lines.any((line) => line.service.id == service.id),
+                    title: Text(service.name),
+                    subtitle: Text(context.priceWithUnit(service.price!, service.unit)),
+                    onChanged: (checked) {
+                      final existing = draft.lines.where((line) => line.service.id == service.id).firstOrNull;
+                      if (checked == true && existing == null) notifier.addService(service);
+                      if (checked != true && existing != null) notifier.removeLine(existing.key);
+                    },
+                  ),
+              ],
             ),
+          ),
         ],
-        const SizedBox(height: Gaps.l),
+        const SizedBox(height: Gaps.xl),
         _EstimatePanel(factory: factory),
       ],
     );
@@ -494,57 +597,86 @@ class _FulfilmentStep extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(Gaps.l),
       children: [
-        Text(l.fulfilmentTitle, style: context.theme.textTheme.titleMedium),
-        const SizedBox(height: Gaps.s),
+        _StepSection(l.fulfilmentTitle),
         if (!factory.acceptsPickup && !factory.acceptsDelivery)
           Card(
             child: ListTile(leading: const Icon(Icons.info_outline_rounded), title: Text(l.fulfilmentNotOffered)),
           ),
+        // Each option and, once on, its address choice in one card (Q3: inline).
         if (factory.acceptsPickup)
-          SwitchListTile(
-            key: const Key('pickup-switch'),
-            contentPadding: EdgeInsets.zero,
-            value: draft.pickup,
-            title: Text(l.pickupOption),
-            subtitle: Text(l.pickupOptionHint),
-            secondary: const Icon(Icons.local_shipping_outlined),
-            onChanged: (v) => notifier.setPickup(v, defaultAddressId: defaultId),
-          ),
-        if (draft.pickup)
-          _AddressChoice(
-            label: l.pickupAddress,
-            selected: draft.pickupAddressId,
-            onSelected: notifier.setPickupAddress,
+          _OptionCard(
+            children: [
+              SwitchListTile(
+                key: const Key('pickup-switch'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: Gaps.l),
+                value: draft.pickup,
+                title: Text(l.pickupOption),
+                subtitle: Text(l.pickupOptionHint),
+                secondary: const Icon(Icons.local_shipping_outlined),
+                onChanged: (v) => notifier.setPickup(v, defaultAddressId: defaultId),
+              ),
+              if (draft.pickup)
+                _AddressChoice(
+                  label: l.pickupAddress,
+                  selected: draft.pickupAddressId,
+                  onSelected: notifier.setPickupAddress,
+                ),
+            ],
           ),
         if (factory.acceptsDelivery)
-          SwitchListTile(
-            key: const Key('delivery-switch'),
-            contentPadding: EdgeInsets.zero,
-            value: draft.delivery,
-            title: Text(l.deliveryOption),
-            subtitle: Text(l.deliveryOptionHint),
-            secondary: const Icon(Icons.delivery_dining_outlined),
-            onChanged: (v) => notifier.setDelivery(v, defaultAddressId: defaultId),
-          ),
-        if (draft.delivery)
-          _AddressChoice(
-            label: l.deliveryAddress,
-            selected: draft.deliveryAddressId,
-            onSelected: notifier.setDeliveryAddress,
+          _OptionCard(
+            children: [
+              SwitchListTile(
+                key: const Key('delivery-switch'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: Gaps.l),
+                value: draft.delivery,
+                title: Text(l.deliveryOption),
+                subtitle: Text(l.deliveryOptionHint),
+                secondary: const Icon(Icons.delivery_dining_outlined),
+                onChanged: (v) => notifier.setDelivery(v, defaultAddressId: defaultId),
+              ),
+              if (draft.delivery)
+                _AddressChoice(
+                  label: l.deliveryAddress,
+                  selected: draft.deliveryAddressId,
+                  onSelected: notifier.setDeliveryAddress,
+                ),
+            ],
           ),
         if (!draft.pickup && !draft.delivery && (factory.acceptsPickup || factory.acceptsDelivery))
           Padding(
             padding: const EdgeInsets.only(top: Gaps.s),
-            child: Text(l.selfDropoffLabel, style: TextStyle(color: context.colors.onSurfaceVariant)),
+            child: Text(
+              l.selfDropoffLabel,
+              style: context.theme.textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+            ),
           ),
         if ((draft.pickup || draft.delivery) && factory.servicesOf(ServiceKind.delivery).isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: Gaps.m),
-            child: Text(l.deliveryChargeNote, style: TextStyle(color: context.colors.onSurfaceVariant)),
+            padding: const EdgeInsets.only(top: Gaps.s),
+            child: Text(
+              l.deliveryChargeNote,
+              style: context.theme.textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+            ),
           ),
       ],
     );
   }
+}
+
+class _OptionCard extends StatelessWidget {
+  const _OptionCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Gaps.m),
+    child: Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
 }
 
 class _AddressChoice extends ConsumerWidget {
@@ -560,11 +692,13 @@ class _AddressChoice extends ConsumerWidget {
     final value = ref.watch(addressesProvider);
 
     return Padding(
-      padding: const EdgeInsets.only(left: Gaps.xl, bottom: Gaps.m),
+      padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: context.theme.textTheme.labelLarge),
+          const Divider(height: 1),
+          const SizedBox(height: Gaps.m),
+          Text(label, style: context.theme.textTheme.labelLarge?.copyWith(color: context.colors.onSurfaceVariant)),
           value.when(
             data: (loaded) => RadioGroup<int>(
               groupValue: selected,
@@ -659,10 +793,19 @@ class _ReviewStepState extends ConsumerState<_ReviewStep> {
                   widget.factory.displayName,
                   style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: Gaps.s),
-                if (!draft.pickup && !draft.delivery) Text(l.selfDropoffLabel),
-                if (draft.pickup) Text('${l.pickupAddress}: ${addressTitle(draft.pickupAddressId)}'),
-                if (draft.delivery) Text('${l.deliveryAddress}: ${addressTitle(draft.deliveryAddressId)}'),
+                const SizedBox(height: Gaps.m),
+                if (!draft.pickup && !draft.delivery)
+                  _SummaryRow(icon: Icons.storefront_outlined, text: l.selfDropoffLabel),
+                if (draft.pickup)
+                  _SummaryRow(
+                    icon: Icons.local_shipping_outlined,
+                    text: '${l.pickupAddress}: ${addressTitle(draft.pickupAddressId)}',
+                  ),
+                if (draft.delivery)
+                  _SummaryRow(
+                    icon: Icons.delivery_dining_outlined,
+                    text: '${l.deliveryAddress}: ${addressTitle(draft.deliveryAddressId)}',
+                  ),
               ],
             ),
           ),
@@ -682,4 +825,24 @@ class _ReviewStepState extends ConsumerState<_ReviewStep> {
       ],
     );
   }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Gaps.s),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: context.colors.onSurfaceVariant),
+        const SizedBox(width: Gaps.m),
+        Expanded(child: Text(text, style: context.theme.textTheme.bodyMedium)),
+      ],
+    ),
+  );
 }

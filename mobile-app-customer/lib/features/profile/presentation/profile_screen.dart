@@ -30,72 +30,108 @@ class ProfileScreen extends ConsumerWidget {
         data: (loaded) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(profileProvider),
           child: ListView(
+            padding: const EdgeInsets.only(bottom: Gaps.xl),
             children: [
               if (loaded.isStale) const StaleBanner(),
               _Header(profile: loaded.value, editable: !loaded.isStale),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l.editProfile),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push('${Routes.profile}/edit'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.location_on_outlined),
-                title: Text(l.addresses),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push(Routes.addresses),
-              ),
-              ListTile(
-                leading: const Icon(Icons.notifications_outlined),
-                title: Text(l.navNotifications),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.go(Routes.notifications),
-              ),
-              ListTile(
-                leading: const Icon(Icons.language_rounded),
-                title: Text(l.language),
-                subtitle: Text(ref.watch(localeProvider).languageCode == 'ru' ? l.languageRu : l.languageUz),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push('${Routes.profile}/language'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: Text(l.privacy),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push('${Routes.profile}/privacy'),
-              ),
               SectionTitle(l.account),
-              ListTile(
-                leading: const Icon(Icons.password_rounded),
-                title: Text(l.changePassword),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push('${Routes.profile}/password'),
+              _Group(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: Text(l.editProfile),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('${Routes.profile}/edit'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.location_on_outlined),
+                    title: Text(l.addresses),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(Routes.addresses),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.password_rounded),
+                    title: Text(l.changePassword),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('${Routes.profile}/password'),
+                  ),
+                ],
               ),
-              ListTile(
-                leading: Icon(Icons.logout_rounded, color: context.colors.error),
-                title: Text(l.logout, style: TextStyle(color: context.colors.error)),
-                onTap: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text(l.logoutConfirm),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-                        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.logout)),
-                      ],
-                    ),
-                  );
-                  if (ok == true) await ref.read(sessionProvider.notifier).signOut();
-                },
+              SectionTitle(l.appSection),
+              _Group(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: Text(l.navNotifications),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(Routes.notifications),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: Text(l.language),
+                    subtitle: Text(ref.watch(localeProvider).languageCode == 'ru' ? l.languageRu : l.languageUz),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('${Routes.profile}/language'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: Text(l.privacy),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('${Routes.profile}/privacy'),
+                  ),
+                ],
               ),
               const SizedBox(height: Gaps.xl),
+              _Group(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.logout_rounded, color: context.colors.error),
+                    title: Text(
+                      l.logout,
+                      style: TextStyle(color: context.colors.error, fontWeight: FontWeight.w600),
+                    ),
+                    onTap: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text(l.logoutConfirm),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+                            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.logout)),
+                          ],
+                        ),
+                      );
+                      if (ok == true) await ref.read(sessionProvider.notifier).signOut();
+                    },
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Rows of one section on a single surface, separated by inset hairlines.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Gaps.l),
+    child: Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) const Divider(indent: 56), children[i]],
+        ],
+      ),
+    ),
+  );
 }
 
 class _Header extends StatelessWidget {
@@ -108,8 +144,10 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
 
+    final status = StatusColors.of(context);
+
     return Padding(
-      padding: const EdgeInsets.all(Gaps.l),
+      padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, 0),
       child: Row(
         children: [
           Semantics(
@@ -119,7 +157,7 @@ class _Header extends StatelessWidget {
               onTap: editable ? () => showAvatarSheet(context, hasAvatar: profile.avatarUrl != null) : null,
               child: Stack(
                 children: [
-                  ProfileAvatar(profile: profile, radius: 40),
+                  ProfileAvatar(profile: profile, radius: 36),
                   if (editable)
                     Positioned(
                       right: 0,
@@ -140,7 +178,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(profile.name, style: context.theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
+                const SizedBox(height: Gaps.xs),
                 Row(
                   children: [
                     Flexible(child: Text(UzPhone.format(profile.phone))),
@@ -148,13 +186,15 @@ class _Header extends StatelessWidget {
                     Icon(
                       profile.phoneVerified ? Icons.verified_rounded : Icons.help_outline_rounded,
                       size: 16,
-                      color: profile.phoneVerified ? AppColors.success : context.colors.onSurfaceVariant,
+                      color: profile.phoneVerified ? status.success : context.colors.onSurfaceVariant,
                     ),
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
                         profile.phoneVerified ? l.phoneVerified : l.phoneNotVerified,
-                        style: context.theme.textTheme.bodySmall,
+                        style: context.theme.textTheme.bodySmall?.copyWith(
+                          color: profile.phoneVerified ? status.success : context.colors.onSurfaceVariant,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -163,7 +203,10 @@ class _Header extends StatelessWidget {
                 if (profile.email != null)
                   Text(profile.email!, style: TextStyle(color: context.colors.onSurfaceVariant)),
                 if (profile.memberSince != null)
-                  Text(l.memberSince(context.date(profile.memberSince!)), style: context.theme.textTheme.bodySmall),
+                  Text(
+                    l.memberSince(context.date(profile.memberSince!)),
+                    style: context.theme.textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                  ),
               ],
             ),
           ),

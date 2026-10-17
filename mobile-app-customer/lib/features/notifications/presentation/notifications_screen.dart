@@ -1,4 +1,5 @@
 import 'package:carpet_mobile_core/notifications/stored_notification.dart';
+import 'package:carpet_mobile_core/utils/tashkent_time.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +26,15 @@ class NotificationsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        // Opened with push (Home bell, Profile): the back arrow. Opened
+        // directly with nothing underneath: a way home instead of a dead end.
+        leading: context.canPop()
+            ? null
+            : IconButton(
+                tooltip: l.navHome,
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => context.go(Routes.home),
+              ),
         title: Text(l.navNotifications),
         actions: [
           if (unread > 0)
@@ -60,28 +70,98 @@ class NotificationsScreen extends ConsumerWidget {
                     ),
                   ],
                 )
-              : ListView.separated(
-                  itemCount: page.items.length + (page.hasMore ? 1 : 0),
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) => i == page.items.length
+              : _GroupedList(
+                  notifications: page.items,
+                  footer: page.hasMore
                       ? LoadMoreFooter(
                           loading: page.loadingMore,
                           error: page.loadMoreError,
                           onLoadMore: () => ref.read(notificationsProvider.notifier).loadMore(),
                         )
-                      : NotificationTile(
-                          notification: page.items[i],
-                          onTap: () {
-                            final n = page.items[i];
-                            ref.read(notificationsProvider.notifier).markRead(n);
-                            if (n.orderId != null) context.go(Routes.order(n.orderId!));
-                          },
-                        ),
+                      : null,
+                  onTap: (n) {
+                    ref.read(notificationsProvider.notifier).markRead(n);
+                    if (n.orderId != null) context.go(Routes.order(n.orderId!));
+                  },
                 ),
         ),
       ),
     );
   }
+}
+
+enum NotificationDay { today, yesterday, earlier }
+
+/// Which heading a notification goes under, by the Tashkent calendar day.
+@visibleForTesting
+NotificationDay notificationDay(DateTime createdAt, DateTime now) {
+  DateTime day(DateTime instant) {
+    final local = TashkentTime.of(instant);
+
+    return DateTime.utc(local.year, local.month, local.day);
+  }
+
+  final days = day(now).difference(day(createdAt)).inDays;
+
+  return days <= 0
+      ? NotificationDay.today
+      : days == 1
+      ? NotificationDay.yesterday
+      : NotificationDay.earlier;
+}
+
+/// The server's newest-first list, with a heading where the day changes.
+class _GroupedList extends StatelessWidget {
+  const _GroupedList({required this.notifications, required this.onTap, this.footer});
+
+  final List<StoredNotification> notifications;
+  final ValueChanged<StoredNotification> onTap;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final now = DateTime.now();
+    final rows = <Widget>[];
+    NotificationDay? current;
+    for (final n in notifications) {
+      final day = notificationDay(n.createdAt, now);
+      if (day != current) {
+        current = day;
+        rows.add(
+          _DayHeading(switch (day) {
+            NotificationDay.today => l.notificationsToday,
+            NotificationDay.yesterday => l.notificationsYesterday,
+            NotificationDay.earlier => l.notificationsEarlier,
+          }),
+        );
+      } else {
+        rows.add(const Divider(height: 1, indent: 72));
+      }
+      rows.add(NotificationTile(notification: n, onTap: () => onTap(n)));
+    }
+    if (footer != null) rows.add(footer!);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: Gaps.l),
+      children: rows,
+    );
+  }
+}
+
+class _DayHeading extends StatelessWidget {
+  const _DayHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xs),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: context.theme.textTheme.labelLarge?.copyWith(color: context.colors.onSurfaceVariant)),
+    ),
+  );
 }
 
 class NotificationTile extends StatelessWidget {
@@ -117,13 +197,19 @@ class NotificationTile extends StatelessWidget {
     final attention = n.type == 'order.final_priced';
     final status = _status;
 
+    final statusColors = StatusColors.of(context);
+
+    // Unread is the bold title and the dot; the row itself stays on the page colour.
     return ListTile(
       onTap: onTap,
-      tileColor: unread ? context.colors.primaryContainer.withValues(alpha: 0.25) : null,
-      leading: CircleAvatar(
-        backgroundColor: attention
-            ? AppColors.attention.withValues(alpha: 0.15)
-            : context.colors.surfaceContainerHighest,
+      contentPadding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.xs),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: attention ? statusColors.attentionContainer : context.colors.primaryContainer,
+          borderRadius: BorderRadius.circular(Radii.control),
+        ),
         child: Icon(
           attention
               ? Icons.price_check_rounded
@@ -132,7 +218,8 @@ class NotificationTile extends StatelessWidget {
               : status == null
               ? Icons.notifications_outlined
               : StatusBadge.iconOf(status),
-          color: attention ? AppColors.attention : context.colors.primary,
+          size: 22,
+          color: attention ? statusColors.onAttentionContainer : context.colors.primary,
         ),
       ),
       title: Text(_text(context), style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w500)),

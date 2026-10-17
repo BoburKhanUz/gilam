@@ -485,8 +485,14 @@ abstract class AppLocalizations {
   /// No description provided for @navFactories.
   ///
   /// In uz, this message translates to:
-  /// **'Xizmatlar'**
+  /// **'Korxonalar'**
   String get navFactories;
+
+  /// No description provided for @navServices.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmatlar'**
+  String get navServices;
 
   /// No description provided for @navOrders.
   ///
@@ -539,13 +545,13 @@ abstract class AppLocalizations {
   /// No description provided for @nearbyServices.
   ///
   /// In uz, this message translates to:
-  /// **'Yaqin atrofdagi xizmatlar'**
+  /// **'Yaqin atrofdagi korxonalar'**
   String get nearbyServices;
 
   /// No description provided for @popularServices.
   ///
   /// In uz, this message translates to:
-  /// **'Xizmatlar'**
+  /// **'Korxonalar'**
   String get popularServices;
 
   /// No description provided for @activeOrder.
@@ -563,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @recentOrders.
   ///
   /// In uz, this message translates to:
-  /// **'Oxirgi buyurtmalar'**
+  /// **'Soʻnggi buyurtmalar'**
   String get recentOrders;
 
   /// No description provided for @finalPriceBanner.
@@ -599,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @allFactories.
   ///
   /// In uz, this message translates to:
-  /// **'Barcha xizmatlar'**
+  /// **'Barcha korxonalar'**
   String get allFactories;
 
   /// No description provided for @listView.
@@ -1751,7 +1757,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushInfo.
   ///
   /// In uz, this message translates to:
-  /// **'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Xabarlar” boʻlimida saqlanib qoladi.'**
+  /// **'Push-bildirishnomalarda faqat buyurtma raqami, fabrika nomi va buyurtma holati koʻrsatiladi. Ularni telefon sozlamalarida oʻchirishingiz mumkin; xabarlar ilovadagi “Bildirishnomalar” boʻlimida saqlanib qoladi.'**
   String get pushInfo;
 
   /// Phase 15 error message
@@ -1777,6 +1783,114 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.'**
   String get errorStillProcessing;
+
+  /// Services tab placeholder until a service catalogue API exists
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmatlar katalogi tez orada'**
+  String get servicesComingSoonTitle;
+
+  /// No description provided for @servicesComingSoonBody.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.'**
+  String get servicesComingSoonBody;
+
+  /// No description provided for @servicesBrowseCompanies.
+  ///
+  /// In uz, this message translates to:
+  /// **'Korxonalarni koʻrish'**
+  String get servicesBrowseCompanies;
+
+  /// Profile section heading for app settings (notifications, language, privacy)
+  ///
+  /// In uz, this message translates to:
+  /// **'Ilova'**
+  String get appSection;
+
+  /// Sign-in refused while signing in with e-mail
+  ///
+  /// In uz, this message translates to:
+  /// **'E-mail yoki parol notoʻgʻri.'**
+  String get invalidCredentialsEmail;
+
+  /// Live password checklist on registration (the rule itself is unchanged)
+  ///
+  /// In uz, this message translates to:
+  /// **'Kamida 8 ta belgi'**
+  String get passwordRuleLength;
+
+  /// No description provided for @passwordRuleLetter.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kamida bitta harf'**
+  String get passwordRuleLetter;
+
+  /// No description provided for @passwordRuleDigit.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kamida bitta raqam'**
+  String get passwordRuleDigit;
+
+  /// Notifications list group headings, by Tashkent calendar day
+  ///
+  /// In uz, this message translates to:
+  /// **'Bugun'**
+  String get notificationsToday;
+
+  /// No description provided for @notificationsYesterday.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kecha'**
+  String get notificationsYesterday;
+
+  /// No description provided for @notificationsEarlier.
+  ///
+  /// In uz, this message translates to:
+  /// **'Avvalroq'**
+  String get notificationsEarlier;
+
+  /// Footer button of paged lists
+  ///
+  /// In uz, this message translates to:
+  /// **'Yana yuklash'**
+  String get loadMore;
+
+  /// Screen-reader label of loading placeholders
+  ///
+  /// In uz, this message translates to:
+  /// **'Yuklanmoqda'**
+  String get loading;
+
+  /// New address: the map pin is still at the default centre (a warning; saving is still allowed)
+  ///
+  /// In uz, this message translates to:
+  /// **'Belgi hali joyidan siljitilmagan. Xaritani surib, uni manzilingiz ustiga qoʻying.'**
+  String get pinNotMoved;
+
+  /// Confirmation before leaving the order wizard with something entered
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtmadan chiqasizmi?'**
+  String get wizardLeaveTitle;
+
+  /// No description provided for @wizardLeaveMessage.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlangan xizmatlar va kiritilgan oʻlchamlar saqlanmaydi.'**
+  String get wizardLeaveMessage;
+
+  /// No description provided for @wizardLeave.
+  ///
+  /// In uz, this message translates to:
+  /// **'Chiqish'**
+  String get wizardLeave;
+
+  /// No description provided for @wizardStay.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qolish'**
+  String get wizardStay;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

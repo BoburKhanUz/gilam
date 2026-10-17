@@ -65,7 +65,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(Gaps.l),
+          padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xl),
           children: [
             PasswordField(
               controller: _current,
@@ -87,9 +87,26 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               validator: (v) => v == _password.text ? null : l.passwordsDontMatch,
             ),
             if (_error != null && _error!.fieldErrors.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Gaps.m),
-                child: Text(ErrorMessage.of(l, _error!).text, style: TextStyle(color: context.colors.error)),
+              Container(
+                margin: const EdgeInsets.only(top: Gaps.l),
+                padding: const EdgeInsets.all(Gaps.m),
+                decoration: BoxDecoration(
+                  color: context.colors.errorContainer,
+                  borderRadius: BorderRadius.circular(Radii.control),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.error_outline_rounded, size: 20, color: context.colors.onErrorContainer),
+                    const SizedBox(width: Gaps.s),
+                    Expanded(
+                      child: Text(
+                        ErrorMessage.of(l, _error!).text,
+                        style: TextStyle(color: context.colors.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             const SizedBox(height: Gaps.xl),
             BusyButton(label: l.save, busy: _busy, onPressed: _save),

@@ -50,8 +50,14 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(widget.title, style: context.theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-            if (widget.explanation != null) ...[const SizedBox(height: Gaps.s), Text(widget.explanation!)],
-            const SizedBox(height: Gaps.l),
+            if (widget.explanation != null) ...[
+              const SizedBox(height: Gaps.s),
+              Text(
+                widget.explanation!,
+                style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ],
+            const SizedBox(height: Gaps.xl),
             TextFormField(
               controller: _reason,
               autofocus: true,
@@ -61,7 +67,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
               decoration: InputDecoration(labelText: l.cancelReason, hintText: l.reasonHint),
               validator: (v) => (v ?? '').trim().length < 3 ? l.reasonTooShort : null,
             ),
-            const SizedBox(height: Gaps.m),
+            const SizedBox(height: Gaps.l),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: context.colors.error,

@@ -37,25 +37,35 @@ class BreakdownView extends StatelessWidget {
                     context.money(line.unitPrice),
                   ),
           ),
-        const Divider(height: Gaps.xl),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: Gaps.m),
+          child: Divider(),
+        ),
         if (b.discount > 0) AmountRow(label: l.discount, amount: context.money(-b.discount)),
         if (b.minimumOrderAdjustment > 0)
           AmountRow(
             label: l.minimumTopUp,
             caption: '${l.minimumOrderLabel}: ${context.money(b.minimumOrderAmount)}',
             amount: context.money(b.minimumOrderAdjustment),
-            color: AppColors.attention,
+            color: StatusColors.of(context).onAttentionContainer,
           ),
         AmountRow(label: isEstimate ? l.estimatedPrice : l.total, amount: context.money(b.total), emphasize: true),
         if (isEstimate)
           Padding(
-            padding: const EdgeInsets.only(top: Gaps.s),
+            padding: const EdgeInsets.only(top: Gaps.m),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline_rounded, size: 18, color: context.colors.onSurfaceVariant),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(Icons.info_outline_rounded, size: 18, color: context.colors.onSurfaceVariant),
+                ),
                 const SizedBox(width: Gaps.s),
                 Expanded(
-                  child: Text(l.estimateNote, style: TextStyle(color: context.colors.onSurfaceVariant)),
+                  child: Text(
+                    l.estimateNote,
+                    style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),
