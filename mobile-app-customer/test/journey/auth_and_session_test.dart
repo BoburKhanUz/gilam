@@ -57,6 +57,38 @@ void main() {
     );
   });
 
+  testWidgets('a Super Admin with two-factor authentication is sent to the admin panel, no token kept (Phase 16c)', (
+    tester,
+  ) async {
+    final backend = FakeBackend.withFixtures();
+    backend.on(
+      'POST auth/login',
+      (_) => const FakeResponse(202, {
+        'success': true,
+        'message': 'Enter the code from your authenticator app.',
+        'data': {
+          'two_factor': {
+            'challenge': 'pZ4-a-challenge-of-sixty-four-characters',
+            'expires_at': '2099-01-01T00:05:00+05:00',
+          },
+        },
+      }),
+    );
+    final h = await pumpApp(tester, backend: backend, signedIn: false);
+
+    await tester.tap(find.text('Kirish'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '90 000 00 21');
+    await tester.enterText(find.byType(TextFormField).last, 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Kirish'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bu hisob administrator paneli uchun. Ilovaga mijoz hisobingiz bilan kiring.'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+    expect(h.tokens.value, isNull, reason: 'there is no token');
+    expect(backend.sent('GET auth/me'), isEmpty);
+  });
+
   testWidgets('registration sends only customer fields; server field errors land under the field', (tester) async {
     final backend = FakeBackend.withFixtures();
     var attempts = 0;

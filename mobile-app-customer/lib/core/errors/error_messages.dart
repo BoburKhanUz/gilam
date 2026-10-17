@@ -19,6 +19,7 @@ class ErrorMessage {
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
     if (error.code == ApiException.factoryNotAcceptingOrders) return ErrorMessage(l.errorFactoryUnavailable);
     if (error.code == ApiException.idempotencyInProgress) return ErrorMessage(l.errorStillProcessing);
+    if (error.code == ApiException.twoFactorChallenge) return ErrorMessage(l.accountForAdminPanel);
 
     return switch (error.kind) {
       ApiErrorKind.network => ErrorMessage(l.errorNetwork),

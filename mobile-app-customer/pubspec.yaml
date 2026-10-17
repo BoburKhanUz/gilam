@@ -1,7 +1,7 @@
 name: carpet_customer
 description: Carpet Platform customer app (Uzbekistan) — a client of the Laravel API.
 publish_to: 'none'
-version: 0.8.0+1
+version: 0.8.0+80000
 
 environment:
   sdk: ^3.13.0

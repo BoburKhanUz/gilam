@@ -66,6 +66,11 @@ class ApiException implements Exception {
   static const idempotencyKeyReused = 'idempotency_key_reused';
   static const idempotencyInProgress = 'idempotency_request_in_progress';
 
+  /// Not sent by the server: the sign-in answered 202 with a two-factor
+  /// challenge instead of a token (Phase 16b). Only Super Admins have
+  /// two-factor authentication, and they use the web panel (Phase 16c).
+  static const twoFactorChallenge = 'two_factor_challenge';
+
   static const _detailKeys = ['feature', 'limit', 'allowed', 'used'];
 
   bool get isOffline => kind == ApiErrorKind.network || kind == ApiErrorKind.timeout;

@@ -14,7 +14,7 @@ class ConfigException implements Exception {
 }
 
 class AppConfig {
-  const AppConfig({required this.environment, required this.apiBaseUrl, required this.mapTileUrl});
+  const AppConfig({required this.environment, required this.apiBaseUrl, required this.mapTileUrl, this.errorDsn});
 
   final AppEnvironment environment;
 
@@ -24,6 +24,10 @@ class AppConfig {
   /// Raster tile template with `{z}/{x}/{y}` (OpenStreetMap-compatible, D6);
   /// empty for an app without maps.
   final String mapTileUrl;
+
+  /// The GlitchTip project's DSN for crash and error reports (Phase 16c);
+  /// null: nothing is reported.
+  final String? errorDsn;
 
   bool get isProduction => environment == AppEnvironment.production;
 
@@ -36,19 +40,22 @@ class AppConfig {
     env: const String.fromEnvironment('APP_ENV', defaultValue: 'development'),
     apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
     mapTileUrl: const String.fromEnvironment('MAP_TILE_URL'),
+    errorDsn: const String.fromEnvironment('ERROR_DSN'),
     isWeb: kIsWeb,
     usesMap: usesMap,
   );
 
   /// Pure so it can be tested: development gets local defaults (Android
   /// emulator → host 10.0.2.2, web → localhost); staging and production
-  /// must name an https API and their own tile provider.
+  /// must name an https API and their own tile provider. An error DSN is
+  /// optional; when given it must be a DSN, over https outside development.
   static AppConfig resolve({
     required String env,
     required String apiBaseUrl,
     required String mapTileUrl,
     required bool isWeb,
     bool usesMap = true,
+    String errorDsn = '',
   }) {
     final environment = AppEnvironment.values.where((e) => e.name == env).firstOrNull;
     if (environment == null) {
@@ -82,10 +89,23 @@ class AppConfig {
       tiles = _osmTiles;
     }
 
+    final dsn = errorDsn.trim();
+    if (dsn.isNotEmpty) {
+      final parsed = Uri.tryParse(dsn);
+      final project = parsed?.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+      if (parsed == null || parsed.host.isEmpty || parsed.userInfo.isEmpty || int.tryParse(project ?? '') == null) {
+        throw const ConfigException('ERROR_DSN is not a DSN (https://<key>@<host>/<project id>).');
+      }
+      if (!isDev && parsed.scheme != 'https') {
+        throw const ConfigException('ERROR_DSN must use https outside development.');
+      }
+    }
+
     return AppConfig(
       environment: environment,
       apiBaseUrl: Uri.parse(base.endsWith('/') ? base.substring(0, base.length - 1) : base),
       mapTileUrl: tiles,
+      errorDsn: dsn.isEmpty ? null : dsn,
     );
   }
 }

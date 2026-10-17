@@ -207,6 +207,37 @@ void main() {
     expect(backend.sent('GET organization/context').length, greaterThan(contextCalls), reason: 'permissions re-read');
   });
 
+  testWidgets('a Super Admin with two-factor authentication is sent to the admin panel, no token kept (Phase 16c)', (
+    tester,
+  ) async {
+    final backend = FakeBackend.withFixtures();
+    backend.on(
+      'POST auth/login',
+      (_) => const FakeResponse(202, {
+        'success': true,
+        'message': 'Enter the code from your authenticator app.',
+        'data': {
+          'two_factor': {
+            'challenge': 'pZ4-a-challenge-of-sixty-four-characters',
+            'expires_at': '2099-01-01T00:05:00+05:00',
+          },
+        },
+      }),
+    );
+    final h = await pumpApp(tester, backend: backend, signedIn: false);
+
+    await tester.enterText(find.byType(TextFormField).first, '900000001');
+    await tester.enterText(find.byType(TextFormField).last, 'demo-pass-1');
+    await tester.tap(find.text(uz.signIn));
+    await tester.pumpAndSettle();
+
+    expect(find.text(uz.accountForAdminPanel), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(h.tokens.value, isNull, reason: 'there is no token');
+    expect(backend.sent('GET organization/context'), isEmpty);
+    expect(backend.sent('POST auth/logout'), isEmpty, reason: 'nothing to revoke');
+  });
+
   testWidgets('F: another factory’s order is simply not found', (tester) async {
     final backend = FakeBackend.withFixtures();
     backend.json('GET organization/orders/999999', fixture('error_not_found'), status: 404);

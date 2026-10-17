@@ -28,6 +28,7 @@ class ErrorMessage {
 
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
     if (error.code == ApiException.idempotencyInProgress) return ErrorMessage(l.errorStillProcessing);
+    if (error.code == ApiException.twoFactorChallenge) return ErrorMessage(l.accountForAdminPanel);
     if (error.code == 'no_credit') return ErrorMessage(l.errorNoCredit);
     if (error.code == 'refund_exceeds_credit') return ErrorMessage(l.errorRefundExceedsCredit, error.message);
     // Phase 11: subscription refusals (SUBSCRIPTION_SAAS.md §9).

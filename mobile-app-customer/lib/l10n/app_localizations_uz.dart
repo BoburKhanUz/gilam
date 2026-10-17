@@ -128,6 +128,9 @@ class AppLocalizationsUz extends AppLocalizations {
   String get accountSuspended => 'Hisobingiz bloklangan.';
 
   @override
+  String get accountForAdminPanel => 'Bu hisob administrator paneli uchun. Ilovaga mijoz hisobingiz bilan kiring.';
+
+  @override
   String get offlineBanner => 'Internet yoʻq — maʼlumotlar yangilanmagan boʻlishi mumkin.';
 
   @override

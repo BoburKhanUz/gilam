@@ -136,6 +136,17 @@ void main() {
         ErrorMessage.of(l, const ApiException(ApiErrorKind.forbidden), context: ErrorContext.signIn).title,
         l.accountSuspended,
       );
+      // Phase 16c: a two-factor challenge (a Super Admin) is not a suspension.
+      for (final code in ['uz', 'ru']) {
+        expect(
+          ErrorMessage.of(
+            l10n(code),
+            const ApiException(ApiErrorKind.forbidden, statusCode: 202, code: ApiException.twoFactorChallenge),
+            context: ErrorContext.signIn,
+          ).title,
+          l10n(code).accountForAdminPanel,
+        );
+      }
     });
 
     test('a meaningful backend rule message is never hidden', () {
