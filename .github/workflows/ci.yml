@@ -9,7 +9,8 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    # Dependabot's branches are tested once, through their pull requests.
+    branches: ["**", "!dependabot/**"]
   pull_request:
   workflow_dispatch:
   schedule:
