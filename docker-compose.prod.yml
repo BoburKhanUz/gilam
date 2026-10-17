@@ -77,6 +77,9 @@ x-backend-environment: &backend-environment
   OPS_HEARTBEAT_URL: ${OPS_HEARTBEAT_URL:-}
   OPS_TELEGRAM_BOT_TOKEN: ${OPS_TELEGRAM_BOT_TOKEN:-}
   OPS_TELEGRAM_CHAT_ID: ${OPS_TELEGRAM_CHAT_ID:-}
+  # Error reports to GlitchTip (Phase 16c; empty: none). The release is the image tag.
+  SENTRY_LARAVEL_DSN: ${BACKEND_ERROR_DSN:-}
+  APP_VERSION: ${APP_VERSION}
   PHP_FPM_MAX_CHILDREN: ${PHP_FPM_MAX_CHILDREN:-24}
 
 x-backend: &backend
@@ -186,6 +189,10 @@ services:
       ADMIN_WEB_SECURE_COOKIES: "true"
       # Caddy overwrites X-Forwarded-For with the browser's address.
       ADMIN_WEB_TRUST_FORWARDED_FOR: "true"
+      # Error reports to GlitchTip (Phase 16c; empty: none).
+      ADMIN_WEB_ERROR_DSN: ${ADMIN_WEB_ERROR_DSN:-}
+      ADMIN_WEB_ENVIRONMENT: ${APP_ENV:-production}
+      APP_VERSION: ${APP_VERSION}
     depends_on:
       nginx:
         condition: service_healthy
@@ -326,10 +333,15 @@ services:
       VALKEY_URL: ""
       SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
       GLITCHTIP_DOMAIN: https://${ERRORS_DOMAIN:-errors.localhost}
-      ALLOWED_HOSTS: ${ERRORS_DOMAIN:-errors.localhost}
+      # "glitchtip": the API and the Super Admin web report over the internal
+      # networks (http://<key>@glitchtip:8000/<project>, MONITORING.md §2.4).
+      ALLOWED_HOSTS: ${ERRORS_DOMAIN:-errors.localhost},glitchtip
       CSRF_TRUSTED_ORIGINS: https://${ERRORS_DOMAIN:-errors.localhost}
       DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-errors@localhost}
       EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      # A second line behind the applications' own scrubbing (Phase 16c):
+      # secrets, card numbers and e-mail addresses are redacted at ingest.
+      GLITCHTIP_PII_SCRUB_DEFAULT: '{"enabled": true, "scrub_emails": true}'
       # Accounts are created by the owner (createsuperuser), never by sign-up.
       ENABLE_USER_REGISTRATION: "False"
       ENABLE_ORGANIZATION_CREATION: "False"
