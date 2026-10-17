@@ -1,7 +1,8 @@
 # Phase 16 — Production Readiness Audit (read-only)
 
-Status: **audit — awaiting the owner's decisions (§8).** No application
-code, configuration or infrastructure was changed for this audit.
+Status: **decisions taken (§8); implementation in progress (§10).** The
+audit itself (§1–§7) changed no application code, configuration or
+infrastructure; it is kept as written, with the outcome in §8 and §10.
 
 Every statement was verified at `5cc024a` (the head of PR #1, since merged
 into `main` as `6c8cb89` with an identical tree) by reading the
@@ -330,7 +331,10 @@ Minimal and close to what is already tested ("don't over-engineer"):
 | Android only | iOS not built or tested | iPhone users cannot install |
 | Super Admin without 2FA | password + 8 h tokens + rate limits | Highest-privilege account protected by a password only (**Q10**) |
 
-## 8. Decisions needed
+## 8. Decisions
+
+The owner chose the recommended option for every question. Q1, Q4, Q12
+and part of Q14 are the owner's own actions and stay open until done.
 
 | # | Topic | Options (recommendation first) |
 |---|---|---|
@@ -348,6 +352,25 @@ Minimal and close to what is already tested ("don't over-engineer"):
 | Q12 | External accounts (owner actions) | Map tile provider; Firebase project; Play Console account, app names, privacy-policy URL; who holds the upload keystore |
 | Q13 | Customer password recovery | (a) small interim feature before launch: Super Admin resets a customer's password (endpoint + admin screen, outside Phase 16 scope) (b) wait for the OTP / recovery phase (c) launch without |
 | Q14 | Branches | PR #1 is merged and Phase 16 continues from `main`. Open: set `main` as the default branch with protection (owner, repository settings); review / merge the catalogue branch |
+
+Outcome:
+
+| # | Decision | Where |
+|---|---|---|
+| Q1 | **Open (owner):** the lawyer's confirmation. Hosting in Uzbekistan (Q2) and self-hosted error tracking (Q7) hold either way | §5 |
+| Q2 | (a) a VM at a provider with data centres in Uzbekistan; nothing provider-specific — any Linux VM with Docker | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) |
+| Q3 | S3-compatible storage outside the VM, provider chosen by the owner (in Uzbekistan if Q1 requires it); private bucket, key limited to it; no MinIO in production | `.env.production.example`, `docker-compose.prod.yml` |
+| Q4 | **Open (owner):** the domain; `api.` / `admin.` (and `errors.`) per environment | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §6 |
+| Q5 | (a) Caddy with automatic Let's Encrypt certificates, HSTS one year | `docker/caddy/` |
+| Q6 | As proposed: a dump every 6 h, age-encrypted, off-host at once; RTO 4 h; 7 / 4 / 6 retention; monthly restore drill; the owner holds the key | `docker/ops/`, [`BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md) |
+| Q7 | Telegram alerts; an external heartbeat and uptime service; self-hosted GlitchTip with Sentry-compatible SDKs in the backend, the web app and both mobile apps (mobile crashes go there too) | `ops:heartbeat`, [`MONITORING.md`](../operations/MONITORING.md); SDKs in 16c |
+| Q8 | (a) a staging server with the same files | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §7 |
+| Q9 | (a) GitHub Actions deploy, manual approval in the protected `production` environment | `.github/workflows/deploy.yml` |
+| Q10 | (a) TOTP two-factor authentication for the Super Admin | 16b |
+| Q11 | (a) Dependabot, `composer audit`, `npm audit`, image scan in CI | `.github/dependabot.yml`, `ci.yml`, `deploy/ci/scan-images.sh` |
+| Q12 | **Open (owner):** map tiles, Firebase, Play Console, privacy-policy URL, upload keystore | 16c |
+| Q13 | (a) the small interim feature, approved: the Super Admin resets a customer's password (endpoint, admin screen, tests) | 16b |
+| Q14 | PR #1 merged. **Open (owner):** `main` as default branch with protection; review of the catalogue branch | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §3 |
 
 ## 9. Planned execution (after approval)
 
@@ -370,3 +393,53 @@ stopped scheduler and an unreachable API; CI is green, including the new
 production-image and scanning jobs. The live first deployment itself
 needs the owner's accounts and secrets (Q2–Q5, Q12) and is done together
 with the owner.
+
+## 10. Implementation
+
+Three sub-phases, each reported to the owner before the next:
+
+| Sub-phase | Content | State |
+|---|---|---|
+| 16a — infrastructure | packages A–F and H–I: production images, Caddy, `docker-compose.prod.yml`, secrets layout, backups and restore, heartbeat and Telegram alerts, CI smoke test and scanning, release and deploy workflows, Dependabot, `docs/operations/` | done, verified locally (below) |
+| 16b — features | Q13 (Super Admin resets a customer's password), Q10 (Super Admin TOTP) | next |
+| 16c — completion | GlitchTip and the SDKs (Q7), mobile release (package G, `RELEASE_CHECKLIST.md`), a first load-test baseline, `PROJECT_STATE.md`, final report | after 16b |
+
+### 10.1 Verified in 16a
+
+`deploy/ci/smoke-test.sh` starts `docker-compose.prod.yml` with the release
+images (Caddy's local CA and MinIO in place of the S3 services) and checks
+what package I asked for — apart from the load-test baseline (16c) and what
+needs the owner's accounts:
+HTTP → HTTPS, HSTS, the API header set on Laravel and nginx-only responses,
+only Caddy reachable, a forged `X-Forwarded-For` ignored, non-root PHP,
+cached configuration and OPcache, a Redis password, a non-superuser
+database role, rotated logs, `artisan down` across containers (with `/up`
+still 200), `infra:check`, the heartbeat (ping when healthy; failure and no
+ping with the queue worker stopped; recovery), a backup → off-host →
+restore with identical row counts, the restore drill, the media copy, the
+disk check, and a disaster restore over the live database followed by a
+sign-in. It runs in CI ("Production stack") and before every release push.
+`deploy.sh` and `dc.sh` were also run end to end in the sandbox against a
+local registry holding two releases: a first deploy, the Super Admin
+created through `dc.sh`, a second deploy with its pre-migration backup and
+`PREVIOUS_VERSION`, a rollback, a release without images that stopped
+before changing anything, and a stray shell variable that did not override
+`.env.production`.
+The definition of done above is met except for what needs the owner: a
+first deploy on a real VM, alerts and external monitors on real accounts,
+a timed restore of production-sized data, and CI on the pushed branch.
+
+### 10.2 Found while implementing
+
+| Finding | Resolution |
+|---|---|
+| Compose lets a variable of the calling shell override `--env-file` (in the sandbox an unrelated `AWS_ACCESS_KEY_ID` replaced the configured one) | `deploy.sh`, `dc.sh` and the smoke test remove every key of the env file from the environment first |
+| nginx resolves `fastcgi_pass app:9000` once at start; a recreated `app` container may get another address | Docker's resolver with a variable upstream: resolved per request |
+| The 90-day security log lives in `storage/logs`, inside the container | `app_logs` volume |
+| Caddy refuses an empty site address (GlitchTip not configured) | `ERRORS_DOMAIN` defaults to `errors.localhost` |
+| A restore made by the superuser leaves the tables owned by it: the application could not read a restored database | `ops-restore --owner` (database and every object owned by the application role); tested by the disaster-restore step |
+| `/up` stays 200 in maintenance mode (Laravel exempts it), while queue workers and the scheduler pause, so the external heartbeat alerts during maintenance | documented ([`RUNBOOK.md`](../operations/RUNBOOK.md) §11) |
+| `npm audit`: two high-severity advisories (`next` < 16.3.8, `source-map-js` < 1.2.2) | upgraded; web lint, types, Vitest, build and Playwright e2e passed |
+| Trivy: outdated Alpine packages in the nginx and Caddy bases, Caddy 2.11.4 (Go dependencies), npm bundled in the admin web runtime image | `apk upgrade` in every image, Caddy 2.11.6, npm removed from the runtime image. Remaining high-severity findings (October 2026 scan) are upstream: Caddy's Go standard library and `x/net` (4), PostgreSQL's `gosu` (1 critical, 24 high), Redis (2) — reported on every scan; only fixable critical findings in the project's own images stop a release |
+| `docker compose pull` may only warn when an image of a service with a `build:` section cannot be pulled; `up` would then try to build on the server | `deploy.sh` pulls only missing images, checks that every image of the release is present and starts with `--no-build` |
+| The admin web has no screen for the Super Admin's own password | API procedure in [`RUNBOOK.md`](../operations/RUNBOOK.md) §9; a screen is not in the approved scope |
