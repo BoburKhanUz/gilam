@@ -32,6 +32,8 @@ x-app-image: &app-image
     LOG_STACK: stderr_json
     AUTH_TOKEN_TTL_MINUTES: ${AUTH_TOKEN_TTL_MINUTES:-43200}
     AUTH_ADMIN_TOKEN_TTL_MINUTES: ${AUTH_ADMIN_TOKEN_TTL_MINUTES:-480}
+    # Phase 16b: required in production; optional here unless set.
+    AUTH_SUPER_ADMIN_TWO_FACTOR: ${AUTH_SUPER_ADMIN_TWO_FACTOR:-optional}
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: s3
     AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}

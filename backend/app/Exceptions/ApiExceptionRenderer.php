@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
+use App\Actions\Auth\TwoFactorRefused;
 use App\Domain\DomainRuleViolation;
 use App\Domain\Subscriptions\SubscriptionAccessDenied;
 use App\Http\Responses\ApiResponse;
@@ -35,6 +36,10 @@ final class ApiExceptionRenderer
 
         if ($e instanceof SubscriptionAccessDenied) {
             return ApiResponse::error($e->getMessage(), 403, extra: ['code' => $e->rule, ...($e->feature === null ? [] : ['feature' => $e->feature->value])]);
+        }
+
+        if ($e instanceof TwoFactorRefused) {
+            return ApiResponse::error($e->getMessage(), $e->getStatusCode(), extra: ['code' => $e->rule]);
         }
 
         if (self::isCacheOutage($e)) {

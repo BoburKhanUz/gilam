@@ -79,4 +79,10 @@ enum AuditAction: string
     case CUSTOMER_ADDRESS_UPDATED = 'customer.address_updated';
     case CUSTOMER_ADDRESS_DELETED = 'customer.address_deleted';
     case CUSTOMER_DEFAULT_ADDRESS_CHANGED = 'customer.default_address_changed';
+
+    // The Super Admin's support and own security actions (Phase 16b; platform scope).
+    case ADMIN_CUSTOMER_PASSWORD_RESET = 'admin.customer_password_reset';
+    case ADMIN_TWO_FACTOR_ENABLED = 'admin.two_factor_enabled';
+    case ADMIN_TWO_FACTOR_DISABLED = 'admin.two_factor_disabled';
+    case ADMIN_RECOVERY_CODES_REGENERATED = 'admin.recovery_codes_regenerated';
 }

@@ -172,6 +172,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('devices', fn (Request $request) => Limit::perMinute(20)
             ->by('devices:'.($request->user()?->getKey() ?? $request->ip())));
 
+        // Phase 16b: the second step of a sign-in, per address; codes per
+        // account are limited by TwoFactorAuthentication itself.
+        RateLimiter::for('auth-two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor:'.$request->ip()));
+
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));
     }

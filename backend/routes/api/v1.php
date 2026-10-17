@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\CustomerAccountController;
 use App\Http\Controllers\Api\V1\Admin\FactoryController as AdminFactoryController;
 use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\FactorySubscriptionController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\PlatformController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
@@ -68,6 +70,23 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
     });
 });
 
+// Super Admin two-factor authentication (Phase 16b, Q10;
+// docs/architecture/PHASE_16B_ACCOUNT_SECURITY.md §2). The challenge is the
+// second step of a sign-in, so it needs no token.
+Route::post('auth/two-factor/challenge', [TwoFactorController::class, 'challenge'])
+    ->middleware('throttle:auth-two-factor')->name('auth.two-factor.challenge');
+
+Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])
+    ->prefix('auth/two-factor')->name('auth.two-factor.')->controller(TwoFactorController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::middleware('throttle:auth-password')->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('confirm', 'confirm')->name('confirm');
+            Route::post('recovery-codes', 'recoveryCodes')->name('recovery-codes');
+            Route::post('disable', 'disable')->name('disable');
+        });
+    });
+
 Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('nearby', 'nearby')->name('nearby');
@@ -91,7 +110,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer,factory_owner,employ
     Route::delete('devices', [DeviceController::class, 'destroy'])->middleware('throttle:devices')->name('devices.destroy');
 });
 
-Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'role:super_admin', 'two-factor'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
 
     // Platform views (Phase 12; docs/architecture/SUPER_ADMIN_WEB.md §7).
@@ -131,6 +150,12 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin'])->prefix('admin
         Route::post('suspend', 'suspend')->name('suspend');
         Route::post('activate', 'activate')->name('activate');
         Route::post('reset-password', 'resetPassword')->name('reset-password');
+    });
+
+    // Customer support (Phase 16b, Q13): an exact phone or e-mail only — no list or search.
+    Route::prefix('customers')->name('customers.')->controller(CustomerAccountController::class)->group(function () {
+        Route::get('lookup', 'lookup')->name('lookup');
+        Route::post('{customer}/reset-password', 'resetPassword')->name('reset-password');
     });
 });
 

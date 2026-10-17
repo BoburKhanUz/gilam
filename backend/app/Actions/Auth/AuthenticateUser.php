@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Auth;
 
 use App\Events\Auth\LoginFailed;
+use App\Events\Auth\TwoFactorChallenged;
 use App\Events\Auth\UserLoggedIn;
 use App\Models\User;
 use App\Support\PhoneNumber;
@@ -30,8 +31,13 @@ final class AuthenticateUser
 
     private static ?string $dummyHash = null;
 
+    public function __construct(private readonly TwoFactorAuthentication $twoFactor, private readonly TwoFactorChallenges $challenges) {}
+
     /**
-     * @return array{user: User, token: NewAccessToken}
+     * A token — or, for an account with two-factor authentication on
+     * (Phase 16b), a challenge for the second factor and no token.
+     *
+     * @return array{user: User, token: NewAccessToken|null, challenge: array{challenge: string, expires_at: string}|null}
      *
      * @throws HttpException 401 on bad credentials, 403 for a suspended account, 429 after too many failures
      */
@@ -67,15 +73,36 @@ final class AuthenticateUser
         }
 
         RateLimiter::clear($failures);
+
+        // The password alone never yields a token when two-factor is on.
+        if ($user->hasTwoFactorEnabled()) {
+            $this->twoFactor->assertNotLocked($user, $ip);
+            $challenge = $this->challenges->issue($user, $deviceName);
+            TwoFactorChallenged::dispatch($user, $ip);
+
+            return ['user' => $user, 'token' => null, 'challenge' => $challenge];
+        }
+
         $user->forceFill(['last_login_at' => now()])->save();
         $token = $user->issueAccessToken($deviceName);
 
         UserLoggedIn::dispatch($user, $token->accessToken->getKey(), $deviceName, $ip);
 
-        return ['user' => $user, 'token' => $token];
+        return ['user' => $user, 'token' => $token, 'challenge' => null];
+    }
+
+    /** The failed-login lock of a phone or e-mail; a password reset by support lifts it. */
+    public static function failuresKey(string $login): string
+    {
+        return 'login-failures:'.self::fingerprintOf(PhoneNumber::normalizeLoginIdentifier($login));
     }
 
     private function fingerprint(string $identifier): string
+    {
+        return self::fingerprintOf($identifier);
+    }
+
+    private static function fingerprintOf(string $identifier): string
     {
         return substr(hash_hmac('sha256', $identifier, (string) config('app.key')), 0, 32);
     }
