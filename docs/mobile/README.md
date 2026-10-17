@@ -58,6 +58,7 @@ unchanged. The factory staff app is documented in
 | `APP_ENV` | `development` (default) — shows a DEV banner, debug analytics log | `staging` / `production` |
 | `API_BASE_URL` | defaults to the local stack | **required**, must be `https://…/api/v1` |
 | `MAP_TILE_URL` | public OpenStreetMap tiles | **required** — a tile provider allowed for production traffic (`{z}/{x}/{y}`) |
+| `ERROR_DSN` | empty (nothing reported); a local GlitchTip may be `http://` | optional — the GlitchTip project's DSN, **https** (Phase 16c) |
 
 An invalid configuration shows a "misconfigured" screen instead of starting.
 No production URL exists in the source.
@@ -73,7 +74,9 @@ flutter build apk --release \
 ```
 
 Release builds are HTTPS-only (`usesCleartextTraffic="false"`); cleartext is
-enabled only in the debug/profile manifests for the local stack.
+enabled only in the debug/profile manifests for the local stack. Store
+releases: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) (signed bundles,
+version codes, the Play forms).
 
 **Signing:** create `android/key.properties` (git-ignored):
 
@@ -130,8 +133,11 @@ redirect), `dio` (interceptors, timeouts, upload progress),
 `url_launcher` (call a factory), `image_picker` (avatar), `geolocator`
 ("use my location"), `flutter_map` + `latlong2` (OpenStreetMap, D6 — no
 API key). Through `carpet_mobile_core`: `firebase_core` +
-`firebase_messaging` (push, Phase 13 — see [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md)).
-No analytics, crash-reporting or payment SDK.
+`firebase_messaging` (push, Phase 13 — see [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md))
+and `sentry_flutter` (crash and error reports to our own GlitchTip, Phase 16c:
+errors only, no user, no breadcrumbs, no screenshots; off without
+`ERROR_DSN` — `carpet_mobile_core/lib/errors/error_reporting.dart`).
+No analytics or payment SDK.
 
 ## Demo mode
 

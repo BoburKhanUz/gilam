@@ -1,0 +1,89 @@
+# Phase 16 (decision Q11): weekly dependency and base-image updates as pull
+# requests. CI (including the production smoke test and the image scan)
+# decides whether an update is safe; minor and patch updates are grouped.
+# Major versions are upgrades, not fixes: they are done by hand, as are new
+# minor lines of PHP, Redis and nginx (PostgreSQL's second number is its
+# patch release, so those still arrive). At most two open pull requests per
+# ecosystem, so CI time stays bounded.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      composer-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pub
+    directories:
+      - /mobile-packages/carpet_mobile_core
+      - /mobile-app-customer
+      - /mobile-app-organization
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+
+  # Base images of the production images (FROM lines are literal for this).
+  - package-ecosystem: docker
+    directories:
+      - /docker/php
+      - /docker/nginx
+      - /docker/caddy
+      - /docker/ops
+      - /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: php
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: nginx
+        update-types: ["version-update:semver-minor"]
+
+  # Upstream images pinned in the compose files (PostgreSQL, Redis, GlitchTip).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: redis
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: nginx
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

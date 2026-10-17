@@ -1,0 +1,13 @@
+#!/bin/sh
+# busybox crond starts jobs with an empty environment: keep the container's
+# settings in a file only root can read (a tmpfs in docker-compose.prod.yml)
+# for ops-run to load. Manual runs (`docker compose run --rm ops ops-backup`)
+# get the environment directly.
+set -eu
+
+mkdir -p /run/ops
+chmod 0700 /run/ops
+umask 077
+export -p > /run/ops/env
+
+exec "$@"

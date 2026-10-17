@@ -1,0 +1,23 @@
+#!/bin/sh
+# Daily copy of the media bucket (avatars, logos, receipts) to a second
+# location (Q6, PF3). Copy only — nothing is ever deleted at the destination,
+# so a file removed or overwritten by mistake in production stays recoverable.
+#   MEDIA_BACKUP_SOURCE       e.g. media:carpet-media
+#   MEDIA_BACKUP_DESTINATION  e.g. offsite:carpet-media-copy
+# (rclone remotes from RCLONE_CONFIG_<NAME>_* settings). Skipped when unset.
+set -eu
+. ops-lib
+
+if [ -z "${MEDIA_BACKUP_SOURCE:-}" ] || [ -z "${MEDIA_BACKUP_DESTINATION:-}" ]; then
+    ops_log "media backup not configured; skipped"
+    exit 0
+fi
+
+if rclone copy --s3-no-check-bucket --stats-one-line --stats=0 "$MEDIA_BACKUP_SOURCE" "$MEDIA_BACKUP_DESTINATION"; then
+    ops_log "media backup complete"
+    ops_ping "${OPS_MEDIA_BACKUP_HEARTBEAT_URL:-}"
+else
+    status=$?
+    ops_alert "media backup FAILED (exit ${status}) — see the ops container log"
+    exit "$status"
+fi

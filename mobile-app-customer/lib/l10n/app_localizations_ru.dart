@@ -128,6 +128,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get accountSuspended => 'Ваш аккаунт заблокирован.';
 
   @override
+  String get accountForAdminPanel =>
+      'Этот аккаунт — для панели администратора. Войдите в приложение с аккаунтом клиента.';
+
+  @override
+  String get accountForOrganizationApp =>
+      'Этот аккаунт — для приложения предприятия. Войдите в приложение с аккаунтом клиента.';
+
+  @override
   String get offlineBanner => 'Нет интернета — данные могут быть устаревшими.';
 
   @override

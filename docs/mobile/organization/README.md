@@ -34,6 +34,7 @@ in the seeders and never in these guides).
 |---|---|
 | `APP_ENV` | `development` (default), `staging`, `production` |
 | `API_BASE_URL` | required outside development, **https only** |
+| `ERROR_DSN` | optional: GlitchTip crash and error reports (Phase 16c), **https** outside development; empty: none |
 
 The app has no map, so it needs no tile provider. An invalid configuration
 shows a "misconfigured" screen instead of starting. No production URL, key
@@ -52,7 +53,8 @@ flutter build web --release --no-web-resources-cdn --dart-define=APP_ENV=develop
 Application id `uz.carpetplatform.organization`, labels "Gilam korxona" /
 "Ковры: предприятие". Release builds are HTTPS-only
 (`usesCleartextTraffic="false"`); cleartext is enabled only in the debug /
-profile manifests for the local stack. Permissions: INTERNET only.
+profile manifests for the local stack. Permissions: INTERNET and
+notifications. Store releases: [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).
 
 **Signing:** `android/key.properties` (git-ignored, same format as the
 customer app: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`).

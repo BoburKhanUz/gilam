@@ -14,10 +14,10 @@ use App\Http\Requests\Api\V1\Auth\LoginRequest;
 use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
+use App\Http\Responses\AuthPayload;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Laravel\Sanctum\NewAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /** Endpoint reference: docs/api/v1/auth.md and docs/api/openapi.yaml */
@@ -31,19 +31,24 @@ class AuthController extends Controller
             $request->ip(),
         );
 
-        return ApiResponse::success($this->authPayload($user, $token), 'Registration successful.', 201);
+        return ApiResponse::success(AuthPayload::of($user, $token), 'Registration successful.', 201);
     }
 
     public function login(LoginRequest $request, AuthenticateUser $authenticate): JsonResponse
     {
-        ['user' => $user, 'token' => $token] = $authenticate->handle(
+        ['user' => $user, 'token' => $token, 'challenge' => $challenge] = $authenticate->handle(
             $request->string('login')->toString(),
             $request->string('password')->toString(),
             $this->deviceName($request),
             $request->ip(),
         );
 
-        return ApiResponse::success($this->authPayload($user, $token), 'Login successful.');
+        // Phase 16b: two-factor on — the second step is POST /auth/two-factor/challenge.
+        if ($token === null) {
+            return ApiResponse::success(['two_factor' => $challenge], 'Enter the code from your authenticator app.', 202);
+        }
+
+        return ApiResponse::success(AuthPayload::of($user, $token), 'Login successful.');
     }
 
     public function logout(Request $request): JsonResponse
@@ -81,19 +86,6 @@ class AuthController extends Controller
         );
 
         return ApiResponse::success(message: 'Password changed. Other devices have been signed out.');
-    }
-
-    /** @return array<string, mixed> */
-    private function authPayload(User $user, NewAccessToken $token): array
-    {
-        return [
-            'user' => new UserResource($user),
-            'token' => [
-                'type' => 'Bearer',
-                'access_token' => $token->plainTextToken,
-                'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
-            ],
-        ];
     }
 
     private function deviceName(Request $request): string

@@ -77,6 +77,8 @@
   },
   "sessionExpired": "Sessiya tugadi. Qaytadan kiring.",
   "accountSuspended": "Hisobingiz bloklangan.",
+  "accountForAdminPanel": "Bu hisob administrator paneli uchun. Ilovaga mijoz hisobingiz bilan kiring.",
+  "accountForOrganizationApp": "Bu hisob korxona ilovasi uchun. Ilovaga mijoz hisobingiz bilan kiring.",
   "offlineBanner": "Internet yoʻq — maʼlumotlar yangilanmagan boʻlishi mumkin.",
   "offlineAction": "Bu amal uchun internet kerak.",
   "configErrorTitle": "Ilova notoʻgʻri sozlangan",

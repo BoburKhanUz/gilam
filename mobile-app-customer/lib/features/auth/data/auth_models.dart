@@ -19,6 +19,7 @@ class AppUser {
   final DateTime? phoneVerifiedAt;
 
   bool get isCustomer => role == 'customer';
+  bool get isSuperAdmin => role == 'super_admin';
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
     id: Json.integer(json['id']),

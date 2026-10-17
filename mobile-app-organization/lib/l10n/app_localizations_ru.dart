@@ -209,6 +209,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Приложение для сотрудников предприятия. У вашего аккаунта нет активного доступа — обратитесь к владельцу.';
 
   @override
+  String get accountForAdminPanel =>
+      'Этот аккаунт — для панели администратора. Войдите в приложение с аккаунтом сотрудника предприятия.';
+
+  @override
   String get signInTitle => 'Вход для предприятия';
 
   @override

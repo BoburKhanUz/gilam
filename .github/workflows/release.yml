@@ -1,0 +1,51 @@
+# Phase 16: release images. A tag vMAJOR.MINOR.PATCH builds the five
+# production images, runs the production smoke test and the image scan on
+# exactly those images, and only then pushes them to the GitHub Container
+# Registry as ghcr.io/<owner>/<repo>/<image>:<tag>. Deploying is a separate,
+# approved step (deploy.yml).
+name: Release images
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Build, verify and push the production images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Registry and version
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::not a release tag: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          echo "IMAGE_REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+
+      - name: Build the images and run the production smoke test
+        run: deploy/ci/smoke-test.sh
+
+      - name: Scan the images (fixable critical vulnerabilities stop the release)
+        run: deploy/ci/scan-images.sh
+
+      - name: Push to the GitHub Container Registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in backend nginx caddy ops admin-web; do
+            docker push "$IMAGE_REGISTRY/$image:$APP_VERSION"
+          done
+          docker logout ghcr.io

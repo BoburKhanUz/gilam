@@ -23,6 +23,18 @@ Browser ──(sealed HttpOnly SameSite=Strict cookie)──▶ Next.js server �
   SameSite=Strict, Secure outside local HTTP, expiring with the token
   (8 hours, D3). `POST /auth/logout` revokes the token; an API 401 goes to
   `/auth/expired`, which clears the cookie.
+- **Two-factor authentication (Phase 16b, Q10).** For an account with it
+  on, the API answers the password with a challenge instead of a token:
+  the route handler seals it (AES-256-GCM, its own key derivation, so it
+  can never pass for a session) into `cp_admin_two_factor` — HttpOnly,
+  SameSite=Strict, 5 minutes — and the login form asks for the code;
+  `POST /auth/two-factor` sends code or recovery code with the challenge,
+  then creates the session as above. The browser never sees the challenge.
+  Where the API requires two-factor (`two_factor_setup_required` on
+  `/admin`), `api()` sends every page to **/security** until it is set up.
+  The QR code of a new key is drawn on the server (`qrcode-generator`,
+  MIT, no dependencies) and shown as an inline SVG: the key goes to no
+  third-party service.
 - **The API is the security boundary.** Every read and every mutation is
   an API call with the admin's token; `role:super_admin` is checked there.
   `src/proxy.ts` only redirects cookie-less page requests to `/login`.
@@ -52,6 +64,21 @@ Server-side environment only — nothing is `NEXT_PUBLIC_`
 | `ADMIN_WEB_SESSION_SECRET` | ≥ 32 random characters (`openssl rand -base64 48`); changing it signs every admin out |
 | `ADMIN_WEB_SECURE_COOKIES` | `false` only for plain-HTTP local runs; default: true in production builds |
 | `ADMIN_WEB_TRUST_FORWARDED_FOR` | `true` only behind a reverse proxy that overwrites `X-Forwarded-For` with the browser's address; default `false`: a browser-sent `X-Forwarded-For` is dropped (Phase 14, D5) |
+| `ADMIN_WEB_ERROR_DSN` | Phase 16c: the GlitchTip project's DSN (production: `http://<key>@glitchtip:8000/<id>`); empty: no error reports |
+| `ADMIN_WEB_ENVIRONMENT`, `APP_VERSION` | the environment and release named in error reports (default `production`; the image tag) |
+
+**Error reports (Phase 16c).** `src/instrumentation.ts` (`onRequestError`)
+hands every server error — Server Components, Server Actions, route
+handlers, the proxy — to `src/lib/error-report.ts`, which posts one event
+in Sentry's envelope format to GlitchTip, without an SDK: the error's type,
+scrubbed message and stack frames, the request's method and path (no
+query), the route and Next.js's digest; never headers, cookies, form values
+or the signed-in admin. It never throws, waits 2 seconds at most, sends a
+digest handed over twice (Server Components, then server rendering) once,
+and at most 30 reports a minute per server process. A rendering error in
+the browser reaches the `(admin)` error boundary, which reports it through
+the `reportClientError` Server Action — only for a signed-in session — so
+the browser talks to no other host (the CSP stays `connect-src 'self'`).
 
 **Client address (Phase 14, D5).** Every API call the server makes carries
 `X-Forwarded-For` with the address this server saw, so the API's per-IP
@@ -102,7 +129,7 @@ session secret come from the container environment.
 ```
 frontend/src/
   proxy.ts                 CSP nonce, login redirect (Next 16 "proxy", formerly middleware)
-  app/auth/*/route.ts      login, logout, expired (session lifecycle)
+  app/auth/*/route.ts      login, two-factor (the code step), logout, expired (session lifecycle)
   app/login/               login page + form
   app/(admin)/             every authenticated screen (see SCREENS.md)
   app/actions/             Server Actions — one API call each, validated first

@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\InfrastructureCheck;
+use App\Console\Commands\OperationsHeartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -30,3 +31,11 @@ Schedule::command('idempotency:prune')->hourly()->withoutOverlapping();
 
 // Phase 13 retention: 12 months of notifications, 60 idle days for device tokens.
 Schedule::command('notifications:prune')->daily()->withoutOverlapping();
+
+// Phase 16: production heartbeat + alerts (OPS_HEARTBEAT_ENABLED). In the
+// background, so the queue round trip never delays the tasks above, and
+// without an overlap lock, so it still runs (and alerts) while Redis is down.
+Schedule::command(OperationsHeartbeat::class)
+    ->everyFiveMinutes()
+    ->runInBackground()
+    ->when(fn (): bool => (bool) config('ops.heartbeat.enabled'));

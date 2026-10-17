@@ -125,8 +125,15 @@ class AppServiceProvider extends ServiceProvider
     /** Limits are documented in docs/api/README.md. */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('api', fn (Request $request) => $request->user()
-            ? Limit::perMinute(120)->by('user:'.$request->user()->getKey())
+        // Who a request counts for. The public routes (factory directory,
+        // estimates) have no auth middleware, so their bearer token is resolved
+        // here: signed-in customers behind one carrier address (CGNAT) then do
+        // not share that address's allowance (Phase 16c). No valid token: none.
+        $requester = fn (Request $request) => $request->user()
+            ?? ($request->bearerToken() !== null ? $request->user('sanctum') : null);
+
+        RateLimiter::for('api', fn (Request $request) => ($user = $requester($request)) !== null
+            ? Limit::perMinute(120)->by('user:'.$user->getKey())
             : Limit::perMinute(60)->by('ip:'.$request->ip()));
 
         // Per account (identifier + IP) to stop password guessing, plus a looser
@@ -147,7 +154,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Price estimates: open to everyone, so bounded per user / IP.
         RateLimiter::for('estimates', fn (Request $request) => Limit::perMinute(30)
-            ->by('estimate:'.($request->user()?->getKey() ?? $request->ip())));
+            ->by('estimate:'.($requester($request)?->getKey() ?? $request->ip())));
 
         // Order placement from the customer app.
         RateLimiter::for('customer-orders', fn (Request $request) => Limit::perMinute(10)
@@ -171,6 +178,10 @@ class AppServiceProvider extends ServiceProvider
         // Push device registration (apps register on sign-in and app start).
         RateLimiter::for('devices', fn (Request $request) => Limit::perMinute(20)
             ->by('devices:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Phase 16b: the second step of a sign-in, per address; codes per
+        // account are limited by TwoFactorAuthentication itself.
+        RateLimiter::for('auth-two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor:'.$request->ip()));
 
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));

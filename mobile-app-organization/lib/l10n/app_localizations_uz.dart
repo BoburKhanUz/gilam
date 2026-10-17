@@ -210,6 +210,9 @@ class AppLocalizationsUz extends AppLocalizations {
       'Bu ilova korxona xodimlari uchun. Hisobingizda faol korxona ruxsati yoʻq — egasiga murojaat qiling.';
 
   @override
+  String get accountForAdminPanel => 'Bu hisob administrator paneli uchun. Ilovaga korxona xodimi hisobi bilan kiring.';
+
+  @override
   String get signInTitle => 'Korxona hisobiga kirish';
 
   @override

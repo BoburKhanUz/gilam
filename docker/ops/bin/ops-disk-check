@@ -1,0 +1,29 @@
+#!/bin/sh
+# Hourly disk check: alerts when the filesystem holding Docker's data (as
+# seen from this container) or /backups is fuller than OPS_DISK_ALERT_PERCENT
+# (default 80). At most one alert per 6 hours while it stays full.
+set -eu
+. ops-lib
+
+limit="${OPS_DISK_ALERT_PERCENT:-80}"
+marker="/backups/.disk-alert-sent"
+
+worst=0
+for path in / /backups; do
+    used="$(df -P "$path" | awk 'NR == 2 { gsub("%", "", $5); print $5 }')"
+    [ "$used" -gt "$worst" ] && worst="$used"
+done
+
+if [ "$worst" -lt "$limit" ]; then
+    rm -f "$marker"
+    ops_log "disk ${worst}% used"
+    exit 0
+fi
+
+if [ -f "$marker" ] && [ -n "$(find "$marker" -mmin -360 2>/dev/null)" ]; then
+    ops_log "disk ${worst}% used (alert already sent)"
+    exit 0
+fi
+
+ops_alert "disk ${worst}% full (limit ${limit}%) — free space before writes fail"
+touch "$marker"

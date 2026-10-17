@@ -1,0 +1,386 @@
+# Carpet Platform — production stack (Phase 16; docs/operations/DEPLOYMENT.md).
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+#
+# Images are built by CI and pulled from the registry (IMAGE_REGISTRY,
+# APP_VERSION); `build:` lets the same file build them locally (CI smoke test,
+# a first manual install). Every configuration file is baked into an image:
+# on the server this file, .env.production and secrets/ are all that is needed.
+# The development stack (docker-compose.yml) is unchanged.
+name: ${COMPOSE_PROJECT_NAME:-carpet-production}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-backend-environment: &backend-environment
+  APP_NAME: ${APP_NAME:-Carpet Platform}
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?APP_KEY is required (php artisan key:generate --show)}
+  # Earlier keys, comma-separated, still decrypt what they encrypted (RUNBOOK.md §9).
+  APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
+  APP_URL: https://${API_DOMAIN:?API_DOMAIN is required}
+  # Shared by every container (Redis), so `php artisan down` applies to all.
+  APP_MAINTENANCE_DRIVER: cache
+  APP_MAINTENANCE_STORE: redis
+  LOG_CHANNEL: stack
+  LOG_STACK: stderr_json
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_DATABASE: ${APP_DB_NAME:-carpet}
+  DB_USERNAME: ${APP_DB_USER:-carpet}
+  DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+  CACHE_STORE: redis
+  # Stateless token API: no server-side sessions.
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: redis
+  FILESYSTEM_DISK: s3
+  AWS_ENDPOINT: ${AWS_ENDPOINT:?AWS_ENDPOINT is required (S3-compatible storage)}
+  AWS_PUBLIC_ENDPOINT: ${AWS_PUBLIC_ENDPOINT:-}
+  AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}
+  AWS_BUCKET: ${AWS_BUCKET:?AWS_BUCKET is required}
+  # The apps are not browsers and the Super Admin web calls the API from its
+  # server: no cross-origin browser access (Phase 14, D2).
+  CORS_ALLOWED_ORIGINS: ""
+  # The Caddy edge and the Super Admin web, at their fixed addresses on the
+  # edge network below (Phase 14, D5).
+  TRUSTED_PROXIES: 172.30.0.2,172.30.0.4
+  AUTH_TOKEN_TTL_MINUTES: ${AUTH_TOKEN_TTL_MINUTES:-43200}
+  AUTH_ADMIN_TOKEN_TTL_MINUTES: ${AUTH_ADMIN_TOKEN_TTL_MINUTES:-480}
+  # Phase 16b (Q10): Super Admins must set up two-factor authentication.
+  AUTH_SUPER_ADMIN_TWO_FACTOR: ${AUTH_SUPER_ADMIN_TWO_FACTOR:-required}
+  ORDER_NUMBER_PREFIX: ${ORDER_NUMBER_PREFIX:-GW}
+  SUBSCRIPTION_GRACE_DAYS: ${SUBSCRIPTION_GRACE_DAYS:-7}
+  PAYMENT_DRIVER: manual
+  MAIL_MAILER: log
+  PUSH_DRIVER: ${PUSH_DRIVER:-fcm}
+  # Mounted from ./secrets (never in an image or in git).
+  FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-/run/secrets/firebase-credentials.json}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+  # Read only by `php artisan db:seed` (Super Admin bootstrap, decision D7).
+  SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME:-Super Admin}
+  SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+  SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+  # Heartbeat + Telegram alerts (docs/operations/MONITORING.md).
+  OPS_HEARTBEAT_ENABLED: ${OPS_HEARTBEAT_ENABLED:-true}
+  OPS_HEARTBEAT_URL: ${OPS_HEARTBEAT_URL:-}
+  OPS_TELEGRAM_BOT_TOKEN: ${OPS_TELEGRAM_BOT_TOKEN:-}
+  OPS_TELEGRAM_CHAT_ID: ${OPS_TELEGRAM_CHAT_ID:-}
+  # Error reports to GlitchTip (Phase 16c; empty: none). The release is the image tag.
+  SENTRY_LARAVEL_DSN: ${BACKEND_ERROR_DSN:-}
+  APP_VERSION: ${APP_VERSION}
+  PHP_FPM_MAX_CHILDREN: ${PHP_FPM_MAX_CHILDREN:-24}
+
+x-backend: &backend
+  image: ${IMAGE_REGISTRY:-ghcr.io/boburkhanuz/gilam}/backend:${APP_VERSION:?APP_VERSION is required}
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile.prod
+  restart: unless-stopped
+  logging: *logging
+  environment: *backend-environment
+  volumes:
+    - ./secrets:/run/secrets:ro
+    # The 90-day security log (logging channel "security") survives deploys.
+    - app_logs:/var/www/html/storage/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    - backend
+
+services:
+  caddy:
+    image: ${IMAGE_REGISTRY:-ghcr.io/boburkhanuz/gilam}/caddy:${APP_VERSION}
+    build:
+      context: docker/caddy
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?ADMIN_DOMAIN is required}
+      # Never empty: Caddy needs a host name for the GlitchTip site block.
+      ERRORS_DOMAIN: ${ERRORS_DOMAIN:-errors.localhost}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required (Let's Encrypt account e-mail)}
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
+      # Empty in production; "local_certs" in CI (certificates from Caddy's CA).
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+
+  nginx:
+    image: ${IMAGE_REGISTRY:-ghcr.io/boburkhanuz/gilam}/nginx:${APP_VERSION}
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile.prod
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      edge:
+        ipv4_address: 172.30.0.3
+      backend: {}
+
+  app:
+    <<: *backend
+    environment:
+      <<: *backend-environment
+      # Phase 16c: each PHP-FPM worker keeps one database connection between
+      # requests — at most PHP_FPM_MAX_CHILDREN of them (LOAD_TEST.md). The
+      # queue worker and the scheduler are long-running and keep theirs anyway.
+      DB_PERSISTENT: ${DB_PERSISTENT:-true}
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  queue:
+    <<: *backend
+    command: ["php", "artisan", "queue:work", "--tries=3", "--sleep=3", "--max-time=3600", "--memory=192"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'artisan queue:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  scheduler:
+    <<: *backend
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  admin-web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/boburkhanuz/gilam}/admin-web:${APP_VERSION}
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Server-side only: the browser never sees the API URL or the token.
+      ADMIN_API_BASE_URL: http://nginx/api/v1
+      ADMIN_WEB_SESSION_SECRET: ${ADMIN_WEB_SESSION_SECRET:?ADMIN_WEB_SESSION_SECRET is required (openssl rand -base64 48)}
+      ADMIN_WEB_SECURE_COOKIES: "true"
+      # Caddy overwrites X-Forwarded-For with the browser's address.
+      ADMIN_WEB_TRUST_FORWARDED_FOR: "true"
+      # Error reports to GlitchTip (Phase 16c; empty: none).
+      ADMIN_WEB_ERROR_DSN: ${ADMIN_WEB_ERROR_DSN:-}
+      ADMIN_WEB_ENVIRONMENT: ${APP_ENV:-production}
+      APP_VERSION: ${APP_VERSION}
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      edge:
+        ipv4_address: 172.30.0.4
+
+  postgres:
+    image: postgres:16.15-alpine3.23
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Cluster superuser: provisioning and backups only (ops service). The
+      # application connects as its own role (APP_DB_USER, ops-provision-db).
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      POSTGRES_DB: postgres
+    # Sized for the proposed 8 GB host; adjust with the host (DEPLOYMENT.md).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - log_lock_waits=on
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4.11-alpine3.21
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_MAXMEMORY: ${REDIS_MAXMEMORY:-512mb}
+    # Cache, queue and locks. noeviction: a full Redis refuses writes rather
+    # than silently dropping queued jobs; memory is bounded and monitored.
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --appendfsync everysec --maxmemory "$$REDIS_MAXMEMORY" --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ops:
+    image: ${IMAGE_REGISTRY:-ghcr.io/boburkhanuz/gilam}/ops:${APP_VERSION}
+    build:
+      context: docker/ops
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      OPS_ENVIRONMENT: ${APP_ENV:-production}
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_ADMIN_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      APP_DB_NAME: ${APP_DB_NAME:-carpet}
+      APP_DB_USER: ${APP_DB_USER:-carpet}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      GLITCHTIP_DB_NAME: ${GLITCHTIP_DB_NAME:-glitchtip}
+      GLITCHTIP_DB_USER: ${GLITCHTIP_DB_USER:-glitchtip}
+      GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-}
+      # Backups (docs/operations/BACKUP_RESTORE.md).
+      BACKUP_DATABASES: ${BACKUP_DATABASES:-carpet}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT is required (age public key)}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      BACKUP_LOCAL_KEEP: ${BACKUP_LOCAL_KEEP:-4}
+      MEDIA_BACKUP_SOURCE: ${MEDIA_BACKUP_SOURCE:-}
+      MEDIA_BACKUP_DESTINATION: ${MEDIA_BACKUP_DESTINATION:-}
+      # rclone remotes: "offsite" (backup destination) and "media" (the
+      # production bucket, for the media copy).
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: ${OFFSITE_S3_PROVIDER:-Other}
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${OFFSITE_S3_ENDPOINT:-}
+      RCLONE_CONFIG_OFFSITE_REGION: ${OFFSITE_S3_REGION:-us-east-1}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${OFFSITE_S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${OFFSITE_S3_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_OFFSITE_FORCE_PATH_STYLE: ${OFFSITE_S3_FORCE_PATH_STYLE:-true}
+      RCLONE_CONFIG_MEDIA_TYPE: s3
+      RCLONE_CONFIG_MEDIA_PROVIDER: ${MEDIA_S3_PROVIDER:-Other}
+      RCLONE_CONFIG_MEDIA_ENDPOINT: ${AWS_ENDPOINT}
+      RCLONE_CONFIG_MEDIA_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      RCLONE_CONFIG_MEDIA_ACCESS_KEY_ID: ${MEDIA_BACKUP_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_MEDIA_SECRET_ACCESS_KEY: ${MEDIA_BACKUP_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_MEDIA_FORCE_PATH_STYLE: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+      BACKUP_AGE_IDENTITY_FILE: /run/secrets/backup-age-identity.txt
+      OPS_BACKUP_HEARTBEAT_URL: ${OPS_BACKUP_HEARTBEAT_URL:-}
+      OPS_MEDIA_BACKUP_HEARTBEAT_URL: ${OPS_MEDIA_BACKUP_HEARTBEAT_URL:-}
+      OPS_DISK_ALERT_PERCENT: ${OPS_DISK_ALERT_PERCENT:-80}
+      OPS_TELEGRAM_BOT_TOKEN: ${OPS_TELEGRAM_BOT_TOKEN:-}
+      OPS_TELEGRAM_CHAT_ID: ${OPS_TELEGRAM_CHAT_ID:-}
+    tmpfs:
+      - /run/ops:mode=0700
+    volumes:
+      - backups:/backups
+      - ./secrets:/run/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  # Self-hosted error tracking (decision Q7). Enabled with
+  # COMPOSE_PROFILES=errors; one all-in-one container, PostgreSQL for its
+  # task queue and cache (no shared Redis). docs/operations/MONITORING.md.
+  glitchtip:
+    profiles: ["errors"]
+    image: glitchtip/glitchtip:6.2.5
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SERVER_ROLE: all_in_one
+      DATABASE_URL: postgres://${GLITCHTIP_DB_USER:-glitchtip}:${GLITCHTIP_DB_PASSWORD:-}@postgres:5432/${GLITCHTIP_DB_NAME:-glitchtip}
+      VALKEY_URL: ""
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
+      GLITCHTIP_DOMAIN: https://${ERRORS_DOMAIN:-errors.localhost}
+      # "glitchtip": the API and the Super Admin web report over the internal
+      # networks (http://<key>@glitchtip:8000/<project>, MONITORING.md §2.4).
+      ALLOWED_HOSTS: ${ERRORS_DOMAIN:-errors.localhost},glitchtip
+      CSRF_TRUSTED_ORIGINS: https://${ERRORS_DOMAIN:-errors.localhost}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-errors@localhost}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      # A second line behind the applications' own scrubbing (Phase 16c):
+      # secrets, card numbers and e-mail addresses are redacted at ingest.
+      GLITCHTIP_PII_SCRUB_DEFAULT: '{"enabled": true, "scrub_emails": true}'
+      # Accounts are created by the owner (createsuperuser), never by sign-up.
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ORGANIZATION_CREATION: "False"
+      ENABLE_ADMIN: "False"
+      ENABLE_OPENAPI: "False"
+      GLITCHTIP_ENABLE_MCP: "False"
+    volumes:
+      - glitchtip_uploads:/code/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - edge
+      - backend
+
+networks:
+  # Caddy, nginx and the Super Admin web at fixed addresses (TRUSTED_PROXIES);
+  # anything else attached here gets an address from ip_range, never .2–.4.
+  edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/28
+          gateway: 172.30.0.1
+          ip_range: 172.30.0.8/29
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  app_logs:
+  backups:
+  glitchtip_uploads:

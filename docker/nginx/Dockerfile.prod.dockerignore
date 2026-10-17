@@ -1,0 +1,4 @@
+*
+!docker/nginx/conf.d/security-headers.inc
+!docker/nginx/prod/
+!backend/public/robots.txt

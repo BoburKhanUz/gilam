@@ -1,0 +1,17 @@
+# Production nginx for the API (Phase 16). Build context: the repository root
+# (docker/nginx/Dockerfile.prod.dockerignore). The configuration and the
+# public directory are baked in; nothing is mounted from the host.
+FROM nginx:1.30.5-alpine
+
+# OS packages patched at build time; base bumps come from Dependabot.
+RUN apk upgrade --no-cache && rm -f /etc/nginx/conf.d/default.conf
+COPY docker/nginx/conf.d/security-headers.inc /etc/nginx/conf.d/security-headers.inc
+COPY docker/nginx/prod/api.conf /etc/nginx/conf.d/api.conf
+# index.php is answered by PHP-FPM in the app container; only robots.txt is
+# served from here.
+COPY backend/public/robots.txt /var/www/html/public/robots.txt
+
+RUN nginx -t
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1/up || exit 1

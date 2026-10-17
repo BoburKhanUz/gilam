@@ -2,13 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\Infrastructure\RecordQueueHeartbeat;
 use App\Support\Infrastructure\InfrastructureProbe;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -33,9 +29,9 @@ class InfrastructureCheck extends Command
 
                 return 'PING ok';
             },
-            'Queue worker' => fn () => $this->checkQueue(),
+            'Queue worker' => fn () => $this->checkQueue($probe),
             'Scheduler' => fn () => $this->checkScheduler(),
-            'Object storage' => fn () => $this->checkStorage(),
+            'Object storage' => fn () => $this->checkStorage($probe),
         ];
 
         $failures = 0;
@@ -52,22 +48,11 @@ class InfrastructureCheck extends Command
         return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 
-    private function checkQueue(): string
+    private function checkQueue(InfrastructureProbe $probe): string
     {
-        $token = (string) Str::uuid();
-        RecordQueueHeartbeat::dispatch($token);
+        $connection = $probe->checkQueue((int) $this->option('queue-timeout'));
 
-        $deadline = microtime(true) + (int) $this->option('queue-timeout');
-
-        while (microtime(true) < $deadline) {
-            if (Cache::pull(RecordQueueHeartbeat::cacheKey($token))) {
-                return 'probe job processed via "'.config('queue.default').'" connection';
-            }
-
-            usleep(250_000);
-        }
-
-        throw new RuntimeException('probe job was not processed in time — is the queue worker running?');
+        return 'probe job processed via "'.$connection.'" connection';
     }
 
     private function checkScheduler(): string
@@ -87,32 +72,11 @@ class InfrastructureCheck extends Command
         return "last heartbeat {$age}s ago";
     }
 
-    private function checkStorage(): string
+    private function checkStorage(InfrastructureProbe $probe): string
     {
-        $diskName = config('filesystems.default');
-        $disk = Storage::build(['throw' => true] + config("filesystems.disks.{$diskName}"));
-        $path = 'infra-check/'.Str::uuid().'.txt';
-        $payload = Str::random(40);
+        $status = $probe->checkStorage();
 
-        try {
-            $disk->put($path, $payload);
-
-            if ($disk->get($path) !== $payload) {
-                throw new RuntimeException('object read back did not match what was written');
-            }
-
-            // Media must never be publicly readable (master spec §66): anonymous GETs must be refused.
-            if (config("filesystems.disks.{$diskName}.driver") === 's3') {
-                $status = Http::timeout(5)->get($disk->url($path))->status();
-
-                if ($status === 200) {
-                    throw new RuntimeException('bucket allows anonymous reads — it must be private');
-                }
-            }
-        } finally {
-            rescue(fn () => $disk->delete($path), report: false);
-        }
-
-        return "write/read/delete ok on \"{$diskName}\" disk".(isset($status) ? ", anonymous read refused (HTTP {$status})" : '');
+        return 'write/read/delete ok on "'.config('filesystems.default').'" disk'
+            .($status !== null ? ", anonymous read refused (HTTP {$status})" : '');
     }
 }

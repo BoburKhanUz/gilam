@@ -85,6 +85,7 @@
   "sessionExpired": "Sessiya tugadi. Qaytadan kiring.",
   "invalidCredentials": "Telefon raqam yoki parol notoʻgʻri.",
   "accountNoAccess": "Bu ilova korxona xodimlari uchun. Hisobingizda faol korxona ruxsati yoʻq — egasiga murojaat qiling.",
+  "accountForAdminPanel": "Bu hisob administrator paneli uchun. Ilovaga korxona xodimi hisobi bilan kiring.",
   "signInTitle": "Korxona hisobiga kirish",
   "signInSubtitle": "Korxona egasi yoki xodimi sifatida kiring.",
   "password": "Parol",

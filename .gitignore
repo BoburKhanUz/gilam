@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 # Firebase service-account keys and app configs (Phase 13) — secrets / build inputs
 *firebase*adminsdk*.json
 firebase-credentials*.json

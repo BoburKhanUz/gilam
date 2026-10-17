@@ -40,6 +40,12 @@ return [
         // Super Admin tokens are short-lived (Phase 12, decision D3): the web
         // panel's session ends with its token. Default: 8 hours.
         'admin_token_ttl_minutes' => (int) env('AUTH_ADMIN_TOKEN_TTL_MINUTES', 480),
+        // Phase 16b (decision Q10): `required` — a Super Admin without
+        // confirmed two-factor authentication is refused every /admin
+        // endpoint until it is set up; `optional` — development and tests.
+        'super_admin_two_factor' => env('AUTH_SUPER_ADMIN_TWO_FACTOR', 'required') === 'optional' ? 'optional' : 'required',
+        // TOTP issuer shown in authenticator apps.
+        'two_factor_issuer' => env('AUTH_TWO_FACTOR_ISSUER', env('APP_NAME', 'Carpet Platform')),
     ],
 
     /*

@@ -71,14 +71,14 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 
 | Status | When | `message` | `errors` |
 |---|---|---|---|
-| 401 | missing/invalid/expired token; wrong credentials on login | `Unauthenticated.` / `Invalid credentials.` | `{}` |
-| 403 | authenticated but not allowed (role, permission, suspended, no factory membership — also on `notifications` / `devices` for staff since Phase 14; Phase 11: read-only subscription, feature not in plan — with a `code`) | reason | `{}` |
+| 401 | missing/invalid/expired token; wrong credentials on login; an unknown or expired two-factor challenge (`code: two_factor_challenge_invalid`, Phase 16b) | `Unauthenticated.` / `Invalid credentials.` / `The sign-in has expired; sign in again.` | `{}` |
+| 403 | authenticated but not allowed (role, permission, suspended, no factory membership — also on `notifications` / `devices` for staff since Phase 14; Phase 11: read-only subscription, feature not in plan — with a `code`; Phase 16b: `/admin` for a Super Admin without required two-factor authentication — `code: two_factor_setup_required`) | reason | `{}` |
 | 404 | unknown route or record | `Resource not found.` (never names models or routes) | `{}` |
 | 405 | wrong HTTP method | `Method not allowed.` | `{}` |
 | 422 | validation failed | `The given data was invalid.` | field → messages |
 | 422 | a business rule refused the change (e.g. factory already suspended, owner-only permission, invalid week) | the rule, in plain words | `{}` |
-| 409 | an `Idempotency-Key` request is still in progress (`code: idempotency_request_in_progress`, `Retry-After`) | `A request with this Idempotency-Key is still being processed. …` | `{}` |
-| 429 | rate limit hit, including the per-account login lock (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
+| 409 | an `Idempotency-Key` request is still in progress (`code: idempotency_request_in_progress`, `Retry-After`); a two-factor step out of order (Phase 16b: `code: two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`) | `A request with this Idempotency-Key is still being processed. …` / the reason | `{}` |
+| 429 | rate limit hit, including the per-account login lock and the two-factor lock (`Retry-After` header set) | `Too many requests. Please try again later.` | `{}` |
 | 500 | anything unexpected | `Server error.` | `{}` |
 | 503 | a required dependency is unreachable (Phase 15): `code: storage_unavailable` on uploads (nothing saved); `code: service_unavailable` on any endpoint while Redis is down; `Retry-After` set | `File storage is temporarily unavailable. …` / `The service is temporarily unavailable. …` | `{}` |
 
@@ -115,12 +115,13 @@ validation and storage. Fields a client must never control (`role`,
 
 | Limiter | Applies to | Limit |
 |---|---|---|
-| `api` | every API route | 120/min per user; 60/min per IP when signed out |
+| `api` | every API route | 120/min per user — any request with a valid token, the public directory and estimates included (Phase 16c); 60/min per IP without one |
 | `auth-login` | `POST /auth/login` | 5/min per account (normalized identifier) + IP; 30/min per IP |
 | `auth-register` | `POST /auth/register` | 5/min and 30/hour per IP |
-| `auth-password` | `POST /auth/change-password` | 5/min per user |
+| `auth-password` | `POST /auth/change-password`; `POST /auth/two-factor`, `…/confirm`, `…/recovery-codes`, `…/disable` (Phase 16b) | 5/min per user, shared |
+| `auth-two-factor` | `POST /auth/two-factor/challenge` (Phase 16b) | 10/min per IP |
 | `customer-uploads` | `POST /customer/profile/avatar` | 10/min per customer |
-| `estimates` | `POST /factories/{factory}/estimate` | 30/min per user or IP |
+| `estimates` | `POST /factories/{factory}/estimate` | 30/min per user (valid token) or IP |
 | `customer-orders` | `POST /customer/factories/{factory}/orders` | 10/min per customer |
 | `exports` | `GET /organization/exports/*` (CSV, Phase 11) | 10/min per user |
 | `devices` | `POST` / `DELETE /devices` (Phase 13) | 20/min per user |
@@ -135,6 +136,16 @@ the correct one. A successful login clears the count; attempts while locked
 do not extend the lock. Unknown identifiers are counted and locked the same
 way (no account enumeration through the lock). Logged as
 `auth.login.failed` with reason `too_many_failures`.
+
+**Wrong two-factor codes per account (Phase 16b).** 5 wrong second factors
+(TOTP or recovery codes) for one Super Admin within 15 minutes — any
+challenge, any IP, the management endpoints included — lock the second
+factor for the rest of the window: 429 with `Retry-After` at
+`POST /auth/two-factor/challenge`, on the management endpoints and at
+`POST /auth/login` even with the right password. A correct code clears the
+count. The operators get one Telegram warning per lock; logged as
+`auth.two_factor.failed` with reason `too_many_failures`
+([v1/auth.md](v1/auth.md#two-factor-authentication-super-admin)).
 
 The per-IP caps are deliberately looser than the per-account ones: many
 mobile users share one carrier IP (CGNAT), so throttling one attacked account

@@ -1,0 +1,94 @@
+# Production image of the backend (Phase 16): PHP-FPM with the application
+# baked in — no bind mount, no Composer, no dev packages at runtime. The same
+# image runs `app` (php-fpm), `queue` and `scheduler` (docker-compose.prod.yml).
+# Build context: the repository root (docker/php/Dockerfile.prod.dockerignore).
+#
+# Base images are pinned in the FROM lines (no ARG indirection), so Dependabot
+# can propose updates (.github/dependabot.yml).
+# Keep the PHP minor version in sync with config.platform.php in
+# backend/composer.json and with docker/php/Dockerfile (development).
+FROM composer:2.10.3 AS composer
+
+# --- PHP runtime: extensions, runtime libraries only --------------------------
+FROM php:8.4.26-fpm-alpine3.24 AS runtime
+
+# phpredis from PECL, verified against a pinned checksum.
+ARG PHPREDIS_VERSION=6.3.0
+ARG PHPREDIS_SHA256=0d5141f634bd1db6c1ddcda053d25ecf2c4fc1c395430d534fd3f8d51dd7f0b5
+
+RUN set -eux; \
+    # OS packages patched at build time; base bumps come from Dependabot.
+    apk upgrade --no-cache; \
+    apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \
+        icu-dev libzip-dev postgresql-dev freetype-dev libjpeg-turbo-dev libpng-dev libwebp-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
+    docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql pcntl bcmath intl zip gd opcache exif; \
+    curl -fsSL "https://pecl.php.net/get/redis-${PHPREDIS_VERSION}.tgz" -o /tmp/redis.tgz; \
+    echo "${PHPREDIS_SHA256}  /tmp/redis.tgz" | sha256sum -c -; \
+    mkdir -p /tmp/redis; \
+    tar xzf /tmp/redis.tgz -C /tmp/redis --strip-components=1; \
+    ( cd /tmp/redis && phpize && ./configure && make -j"$(nproc)" && make install ); \
+    docker-php-ext-enable redis; \
+    # Keep exactly the shared libraries the compiled extensions link against.
+    runDeps="$( \
+        scanelf --needed --nobanner --format '%n#p' --recursive /usr/local/lib/php/extensions \
+            | tr ',' '\n' | sort -u \
+            | awk 'system("[ -e /usr/local/lib/" $1 " ]") == 0 { next } { print "so:" $1 }' \
+    )"; \
+    apk add --no-cache --virtual .php-rundeps $runDeps; \
+    # cgi-fcgi: the container healthcheck asks PHP-FPM's ping page directly.
+    apk add --no-cache fcgi; \
+    apk del --no-network .build-deps; \
+    rm -rf /tmp/redis /tmp/redis.tgz /usr/src/php.tar.xz /usr/src/php; \
+    php -m | grep -qx redis
+
+# --- Dependencies and application code (built, then copied as a whole) --------
+FROM runtime AS build
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+WORKDIR /var/www/html
+ENV COMPOSER_HOME=/tmp/composer COMPOSER_ALLOW_SUPERUSER=1
+
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
+
+COPY backend/ ./
+# Laravel writes these at runtime; the build context leaves them out.
+RUN set -eux; \
+    mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
+        storage/framework/sessions storage/framework/testing storage/framework/views \
+        storage/logs bootstrap/cache; \
+    composer dump-autoload --no-dev --classmap-authoritative --no-interaction; \
+    rm -rf /tmp/composer
+
+# --- Production image ---------------------------------------------------------
+FROM runtime AS production
+
+# Fixed, unprivileged ids (not tied to any host user, unlike development).
+ARG APP_UID=10001
+ARG APP_GID=10001
+RUN addgroup -g "${APP_GID}" app && adduser -G app -u "${APP_UID}" -D -H -s /sbin/nologin app
+
+COPY docker/php/php.prod.ini /usr/local/etc/php/conf.d/99-carpet-production.ini
+COPY docker/php/fpm-pool.prod.conf /usr/local/etc/php-fpm.d/zz-carpet-production.conf
+COPY docker/php/entrypoint.prod.sh /usr/local/bin/carpet-entrypoint
+
+# Code is owned by root and read-only for the app user; only Laravel's
+# runtime directories are writable.
+COPY --from=build /var/www/html /var/www/html
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/carpet-entrypoint; \
+    chown -R app:app /var/www/html/storage /var/www/html/bootstrap/cache
+
+# PHP-FPM pool size (docker/php/fpm-pool.prod.conf); size from the host's
+# memory — see docs/operations/DEPLOYMENT.md.
+ENV PHP_FPM_MAX_CHILDREN=24 \
+    PHP_FPM_START_SERVERS=6 \
+    PHP_FPM_MIN_SPARE_SERVERS=4 \
+    PHP_FPM_MAX_SPARE_SERVERS=8
+
+WORKDIR /var/www/html
+USER app
+EXPOSE 9000
+
+ENTRYPOINT ["carpet-entrypoint"]
+CMD ["php-fpm"]

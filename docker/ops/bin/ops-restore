@@ -1,0 +1,154 @@
+#!/bin/sh
+# Restores an encrypted dump made by ops-backup (docs/operations/BACKUP_RESTORE.md).
+#
+#   ops-restore --database carpet [--source FILE | --latest-remote | --latest-local]
+#               --target DB [--replace] [--owner ROLE]
+#               [--compare-with DB] [--expect-exact] [--drop-after]
+#
+# --target names the database to restore into. It is created when missing;
+# an existing one is refused unless --replace (then dropped and recreated).
+# --owner makes ROLE the owner of the database and of everything restored
+# into it, as provisioning does: needed when the application will use the
+# restored database (disaster restore); a check copy can stay superuser-owned.
+# --compare-with checks the restored schema against another database (same
+# tables, same migrations; row counts reported); --expect-exact also requires
+# identical row counts (CI, or a quiet system). Decryption needs the age
+# identity (BACKUP_AGE_IDENTITY_FILE, default /run/secrets/backup-age-identity.txt).
+set -eu
+set -o pipefail
+. ops-lib
+
+database="" source="" mode="" target="" replace=0 owner="" compare="" exact=0 drop_after=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --database) database="$2"; shift 2 ;;
+        --source) source="$2"; mode="file"; shift 2 ;;
+        --latest-remote) mode=remote; shift ;;
+        --latest-local) mode=local; shift ;;
+        --target) target="$2"; shift 2 ;;
+        --replace) replace=1; shift ;;
+        --owner) owner="$2"; shift 2 ;;
+        --compare-with) compare="$2"; shift 2 ;;
+        --expect-exact) exact=1; shift ;;
+        --drop-after) drop_after=1; shift ;;
+        *) ops_log "unknown option $1"; exit 2 ;;
+    esac
+done
+
+ops_require PGHOST PGUSER PGPASSWORD database target mode
+export PGHOST PGUSER PGPASSWORD
+identity="${BACKUP_AGE_IDENTITY_FILE:-/run/secrets/backup-age-identity.txt}"
+if [ ! -r "$identity" ]; then
+    ops_log "no age identity at ${identity}: the dump cannot be decrypted here"
+    exit 3
+fi
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+case "$mode" in
+    file)
+        [ -r "$source" ] || { ops_log "cannot read ${source}"; exit 2; }
+        encrypted="$source"
+        ;;
+    local)
+        encrypted="$(ls -1t /backups/"${database}"-*.dump.age 2>/dev/null | head -n 1)"
+        [ -n "$encrypted" ] || { ops_log "no local dump of ${database}"; exit 2; }
+        ;;
+    remote)
+        ops_require BACKUP_REMOTE
+        name="$(rclone lsf --files-only "${BACKUP_REMOTE}/recent" | grep "^${database}-" | sort | tail -n 1)"
+        [ -n "$name" ] || { ops_log "no off-host dump of ${database} in ${BACKUP_REMOTE}/recent"; exit 2; }
+        rclone copyto "${BACKUP_REMOTE}/recent/${name}" "${work}/${name}"
+        encrypted="${work}/${name}"
+        ;;
+esac
+ops_log "restore ${database}: from $(basename "$encrypted") into ${target}"
+
+age --decrypt --identity "$identity" --output "${work}/dump" "$encrypted"
+
+# psql reads these from stdin: variables (:'name') and \gexec work there.
+psql_admin() {
+    psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --dbname postgres "$@"
+}
+
+# Checked before anything is dropped.
+if [ -n "$owner" ]; then
+    role_exists="$(psql_admin -v role="$owner" <<'SQL' | tr -d '[:space:]'
+SELECT 1 FROM pg_roles WHERE rolname = :'role';
+SQL
+)"
+    [ "$role_exists" = "1" ] || { ops_log "role ${owner} does not exist (run ops-provision-db first)"; exit 2; }
+fi
+
+exists="$(psql_admin -v name="$target" <<'SQL' | tr -d '[:space:]'
+SELECT 1 FROM pg_database WHERE datname = :'name';
+SQL
+)"
+if [ "$exists" = "1" ]; then
+    if [ "$replace" -ne 1 ]; then
+        ops_log "database ${target} exists; refusing without --replace"
+        exit 2
+    fi
+    psql_admin -v name="$target" <<'SQL' >/dev/null
+SELECT format('DROP DATABASE %I WITH (FORCE)', :'name')\gexec
+SQL
+fi
+if [ -n "$owner" ]; then
+    psql_admin -v name="$target" -v role="$owner" <<'SQL' >/dev/null
+SELECT format('CREATE DATABASE %I OWNER %I', :'name', :'role')\gexec
+SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', :'name')\gexec
+SQL
+    # Objects are created by the owner role, so it owns them all.
+    pg_restore --exit-on-error --no-owner --no-privileges --role "$owner" --dbname "$target" "${work}/dump"
+else
+    psql_admin -v name="$target" <<'SQL' >/dev/null
+SELECT format('CREATE DATABASE %I', :'name')\gexec
+SQL
+    pg_restore --exit-on-error --no-owner --no-privileges --dbname "$target" "${work}/dump"
+fi
+ops_log "restore ${database}: pg_restore finished"
+
+# Row counts of every user table, "schema.table count" per line, sorted.
+table_counts() {
+    psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --dbname "$1" <<'SQL'
+SELECT format('SELECT %L || '' '' || count(*) FROM %I.%I', schemaname || '.' || relname, schemaname, relname)
+FROM pg_stat_user_tables ORDER BY schemaname, relname\gexec
+SQL
+}
+
+result=0
+if [ -n "$compare" ]; then
+    table_counts "$target" > "${work}/restored.txt"
+    table_counts "$compare" > "${work}/reference.txt"
+    restored_tables="$(cut -d' ' -f1 "${work}/restored.txt")"
+    reference_tables="$(cut -d' ' -f1 "${work}/reference.txt")"
+    if [ "$restored_tables" != "$reference_tables" ]; then
+        ops_log "restore ${database}: table set differs from ${compare}"
+        result=1
+    fi
+    restored_migrations="$(grep '^public.migrations ' "${work}/restored.txt" | cut -d' ' -f2)"
+    reference_migrations="$(grep '^public.migrations ' "${work}/reference.txt" | cut -d' ' -f2)"
+    if [ -n "$reference_migrations" ] && [ "$restored_migrations" != "$reference_migrations" ]; then
+        ops_log "restore ${database}: ${restored_migrations:-0} migrations restored, ${reference_migrations} in ${compare}"
+        result=1
+    fi
+    if [ "$exact" -eq 1 ] && ! cmp -s "${work}/restored.txt" "${work}/reference.txt"; then
+        ops_log "restore ${database}: row counts differ from ${compare}"
+        diff "${work}/reference.txt" "${work}/restored.txt" || true
+        result=1
+    fi
+    tables="$(wc -l < "${work}/restored.txt" | tr -d ' ')"
+    rows="$(awk '{ s += $2 } END { print s + 0 }' "${work}/restored.txt")"
+    reference_rows="$(awk '{ s += $2 } END { print s + 0 }' "${work}/reference.txt")"
+    ops_log "restore ${database}: ${tables} tables, ${rows} rows restored (${reference_rows} in ${compare})"
+fi
+
+if [ "$drop_after" -eq 1 ]; then
+    psql_admin -v name="$target" <<'SQL' >/dev/null
+SELECT format('DROP DATABASE %I WITH (FORCE)', :'name')\gexec
+SQL
+    ops_log "restore ${database}: ${target} dropped"
+fi
+
+exit "$result"

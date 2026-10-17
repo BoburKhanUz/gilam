@@ -1,0 +1,77 @@
+# Phase 16 (decision Q9): deploy a released version to staging or
+# production. Started by hand; the GitHub environment of the same name holds
+# the server's SSH details and, for production, requires an approval
+# (repository settings → Environments; docs/operations/DEPLOYMENT.md).
+#
+# Environment secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key
+# of a deploy-only user), DEPLOY_KNOWN_HOSTS (the server's host key line).
+# Optional environment variable: DEPLOY_PATH (default /srv/carpet).
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        required: true
+      version:
+        description: Release tag (images built by "Release images"), e.g. v1.0.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.version }} to ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    env:
+      VERSION: ${{ inputs.version }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/srv/carpet' }}
+    steps:
+      - name: Release tag
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::not a release tag: $VERSION"
+            exit 1
+          fi
+
+      # The compose file and deploy script of that exact release.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version }}
+
+      - name: SSH access
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy the release's compose file and scripts
+        run: >-
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes
+          docker-compose.prod.yml deploy/deploy.sh deploy/dc.sh "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+
+      - name: Deploy (backup, migrate, restart, verify)
+        run: >-
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST"
+          "cd '$DEPLOY_PATH' && chmod 755 deploy.sh dc.sh && ./deploy.sh '$VERSION'"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

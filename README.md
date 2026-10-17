@@ -7,7 +7,9 @@ logic, pricing, and financial calculations.
 
 ## Status
 
-Phases 0–12 are complete. Phases 0–6: architecture, Docker infrastructure, the API
+Phases 0–15 are complete; Phase 16 (production readiness) is in progress —
+the production stack, backups, monitoring and deployment are in place
+(see [Production](#production)). Phases 0–6: architecture, Docker infrastructure, the API
 foundation (authentication, roles, permissions, API conventions), the
 domain database (factories, employees, customers, services and price
 history, orders with items/measurements/status history, payments, expenses,
@@ -44,7 +46,9 @@ audit log — see `docs/web/super-admin/README.md`. See
 
 ```
 carpet-platform/ (this repo)
-├── docker/                     # nginx, php, postgres, redis configs
+├── docker/                     # development configs; production images (php, nginx, caddy, ops)
+├── deploy/                     # deploy.sh / dc.sh for the server; CI smoke test and image scan
+├── docker-compose.prod.yml     # the production stack (docs/operations/)
 ├── backend/                    # Laravel 12 REST API (source of truth)
 ├── frontend/                   # Next.js Super Admin web app (Phase 12; docs/web/super-admin/)
 ├── mobile-app-customer/        # Flutter customer app (Phase 8; docs/mobile/)
@@ -57,6 +61,7 @@ carpet-platform/ (this repo)
     ├── api/                       # README.md (conventions), openapi.yaml, v1/*.md
     ├── mobile/                    # the two Flutter apps
     ├── web/super-admin/           # the Super Admin web app (run, screens, tests)
+    ├── operations/                 # production: deployment, backups, monitoring, runbook
     └── development/                # IMPLEMENTATION_PLAN.md, PROJECT_STATE.md
 ```
 
@@ -200,11 +205,12 @@ with no secrets:
 
 | Job | What |
 |---|---|
-| Backend | the Docker image and services of this compose file; Pint; migrations + seeders on a fresh database; the full PHPUnit suite (security matrix, OpenAPI document and real-response contract, docs sync, idempotency concurrency, storage / Redis outages, transaction rollback, list edge cases); the security, contract and idempotency tests again in random order |
-| Web | ESLint, TypeScript, Vitest, `next build` |
+| Backend | the Docker image and services of this compose file; Pint; `composer audit` of the production dependencies; migrations + seeders on a fresh database; the full PHPUnit suite (security matrix, OpenAPI document and real-response contract, docs sync, idempotency concurrency, storage / Redis outages, transaction rollback, list edge cases); the security, contract and idempotency tests again in random order |
+| Web | ESLint, TypeScript, Vitest, `npm audit` of the production dependencies, `next build` |
 | Web end-to-end | `npm run e2e` — Playwright against a throwaway database (`frontend/e2e/run-isolated.sh`) |
 | Flutter | `flutter analyze`, `dart format`, `flutter test` for `carpet_mobile_core` and both apps |
 | Android | debug APK of both apps; the release build must **refuse** to run without release signing |
+| Production stack | `deploy/ci/smoke-test.sh` — builds the production images and starts `docker-compose.prod.yml` (TLS edge, headers, exposure, maintenance mode, heartbeat, backup → restore, disaster restore); `deploy/ci/scan-images.sh` — Trivy scan of the images |
 | Security mutation | nightly and on demand: `php backend/tests/Mutation/run.php` — every mutant of the security-critical code (Phase 14 controls, idempotency, storage / dependency outages) must make its tests fail |
 
 Run the mutation check locally on a clean checkout with
@@ -222,11 +228,29 @@ to write the checkout — see `HOST_UID` below).
   repo-root `.env` (git-ignored); `docker-compose.yml` injects them into the
   containers as environment variables, which take precedence over
   `backend/.env` at runtime.
-- The PHP version is pinned in two places that must stay in sync:
-  `PHP_VERSION` in `docker/php/Dockerfile` and `config.platform.php` in
+- The PHP version is pinned in three places that must stay in sync:
+  `PHP_VERSION` in `docker/php/Dockerfile`, the `FROM` line of
+  `docker/php/Dockerfile.prod`, and `config.platform.php` in
   `backend/composer.json`. The latter makes Composer resolve dependencies
   for the container's PHP, no matter which PHP version runs Composer.
 - **"Permission denied" / HTTP 500 mentioning `tempnam()`:** the container
   user can't write to `backend/storage`. Set `HOST_UID`/`HOST_GID` in `.env`
   and run `docker compose build app`, or fix ownership with
   `sudo chown -R $(id -u):$(id -g) backend/storage backend/bootstrap/cache`.
+
+## Production
+
+One Linux server with Docker runs `docker-compose.prod.yml`: Caddy (HTTPS
+with Let's Encrypt, HSTS) in front of nginx and PHP-FPM, the queue worker,
+the scheduler, the Super Admin web, PostgreSQL, Redis and an `ops`
+container for encrypted off-host backups, restore drills, disk checks and
+Telegram alerts. Media live in S3-compatible storage outside the server.
+
+| | |
+|---|---|
+| Release | a tag `vX.Y.Z` on `main` → "Release images" builds, smoke-tests and scans the images, then pushes them to `ghcr.io/boburkhanuz/gilam/*` |
+| Deploy | "Deploy" workflow (staging, or production after approval) → `deploy/deploy.sh` on the server: backup, migrate, restart, verify |
+| Settings | `.env.production` on the server, from [`.env.production.example`](.env.production.example); never in git |
+| Documentation | [`docs/operations/`](docs/operations/README.md): deployment, backup and restore, monitoring, runbook |
+
+Decisions: [`docs/architecture/PHASE_16_PRODUCTION_AUDIT.md`](docs/architecture/PHASE_16_PRODUCTION_AUDIT.md) §8.

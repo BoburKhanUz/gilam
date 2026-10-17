@@ -1,0 +1,32 @@
+#!/bin/sh
+# Idempotent database provisioning (run before every migration): the
+# application's own login role and database (owner, not a superuser), and
+# GlitchTip's when GLITCHTIP_DB_PASSWORD is set. Passwords are re-applied, so
+# rotating one is: change it in .env.production, run this, restart.
+# Connects as the cluster superuser (POSTGRES_USER of the postgres service).
+set -eu
+. ops-lib
+
+ops_require PGHOST PGUSER PGPASSWORD APP_DB_NAME APP_DB_USER APP_DB_PASSWORD
+export PGHOST PGUSER PGPASSWORD
+
+provision() {
+    psql --no-psqlrc --quiet --set ON_ERROR_STOP=1 --dbname postgres \
+        -v role="$1" -v password="$2" -v db="$3" <<'SQL'
+SELECT format('CREATE ROLE %I LOGIN', :'role')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role')\gexec
+SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD %L', :'role', :'password')\gexec
+SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'role')
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db')\gexec
+SELECT format('ALTER DATABASE %I OWNER TO %I', :'db', :'role')\gexec
+-- Only the owner (and superusers) may connect.
+SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', :'db')\gexec
+SQL
+    ops_log "database ${3}: role ${1} provisioned"
+}
+
+provision "$APP_DB_USER" "$APP_DB_PASSWORD" "$APP_DB_NAME"
+
+if [ -n "${GLITCHTIP_DB_PASSWORD:-}" ]; then
+    provision "${GLITCHTIP_DB_USER:-glitchtip}" "$GLITCHTIP_DB_PASSWORD" "${GLITCHTIP_DB_NAME:-glitchtip}"
+fi
