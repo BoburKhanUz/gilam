@@ -313,7 +313,7 @@ services:
   # task queue and cache (no shared Redis). docs/operations/MONITORING.md.
   glitchtip:
     profiles: ["errors"]
-    image: glitchtip/glitchtip:6.2.5
+    image: glitchtip/glitchtip:6.2.6
     restart: unless-stopped
     logging: *logging
     environment:
