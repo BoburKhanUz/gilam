@@ -146,7 +146,25 @@ void main() {
           ).title,
           l10n(code).accountForAdminPanel,
         );
+        // Nor is an account of another app (staff, a Super Admin without a challenge).
+        expect(
+          ErrorMessage.of(
+            l10n(code),
+            const ApiException(ApiErrorKind.forbidden, code: ApiException.staffAccount),
+            context: ErrorContext.signIn,
+          ).title,
+          l10n(code).accountForOrganizationApp,
+        );
+        expect(
+          ErrorMessage.of(
+            l10n(code),
+            const ApiException(ApiErrorKind.forbidden, code: ApiException.adminAccount),
+            context: ErrorContext.signIn,
+          ).title,
+          l10n(code).accountForAdminPanel,
+        );
       }
+      expect(l10n('ru').accountForOrganizationApp, contains('приложения предприятия'));
     });
 
     test('a meaningful backend rule message is never hidden', () {

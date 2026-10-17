@@ -113,13 +113,31 @@ class SessionController extends AsyncNotifier<Session> {
 
   Future<void> _adopt(AuthResult result) async {
     if (!result.user.isCustomer) {
-      // Staff accounts belong to the organization app (Phase 9).
-      throw const ApiException(ApiErrorKind.forbidden);
+      // Staff accounts belong to the organization app (Phase 9), a Super
+      // Admin's to the admin panel: the token just issued is revoked and the
+      // form says where the account belongs (Phase 16c).
+      await _revoke(result.token);
+      throw ApiException(
+        ApiErrorKind.forbidden,
+        code: result.user.isSuperAdmin ? ApiException.adminAccount : ApiException.staffAccount,
+      );
     }
     await ref.read(tokenStorageProvider).write(StoredToken(result.token, result.expiresAt));
     ref.read(tokenHolderProvider).token = result.token;
     await ref.read(localStoreProvider).writeCache(_userCacheKey, result.user.toJson());
     state = AsyncData(Session.signedIn(result.user));
+  }
+
+  /// Ends a session this device never kept; best effort (offline, it expires on its own).
+  Future<void> _revoke(String token) async {
+    final holder = ref.read(tokenHolderProvider)..token = token;
+    try {
+      await ref.read(authRepositoryProvider).logout();
+    } on ApiException {
+      // The sign-in is refused either way.
+    } finally {
+      holder.token = null;
+    }
   }
 
   Future<void> _forget() async {

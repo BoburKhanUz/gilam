@@ -132,6 +132,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этот аккаунт — для панели администратора. Войдите в приложение с аккаунтом клиента.';
 
   @override
+  String get accountForOrganizationApp =>
+      'Этот аккаунт — для приложения предприятия. Войдите в приложение с аккаунтом клиента.';
+
+  @override
   String get offlineBanner => 'Нет интернета — данные могут быть устаревшими.';
 
   @override
