@@ -141,7 +141,7 @@ services:
         ipv4_address: 172.31.254.2
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: carpet_platform_postgres
     restart: unless-stopped
     environment:
