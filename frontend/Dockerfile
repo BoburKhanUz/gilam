@@ -1,19 +1,19 @@
 # Super Admin web (Phase 12, decision D9). Build: context ./frontend.
 # No secret is baked in: ADMIN_API_BASE_URL and ADMIN_WEB_SESSION_SECRET
 # are read at runtime from the container environment.
-FROM node:22-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS run
+FROM node:25-alpine AS run
 # The standalone server needs node only: no package managers at runtime
 # (their bundled dependencies were the image's only known vulnerabilities),
 # and OS packages patched at build time (Phase 16).
