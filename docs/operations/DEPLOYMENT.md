@@ -137,9 +137,31 @@ docker login ghcr.io -u <github-user>   # password: the read:packages token
 
 ## 3. GitHub configuration (once)
 
-1. **Default branch and protection** (decision Q14): Settings → General →
-   default branch `main`; Settings → Branches → protect `main` (pull
-   request required, status checks of the "CI" workflow required).
+1. **Default branch and protection** (decision Q14, done 2026-10-18):
+   Settings → General → default branch `main`; Settings → Rules →
+   Rulesets → a branch ruleset on the default branch:
+   - restrict deletions, block force pushes;
+   - require a pull request with 0 approvals (a single owner cannot
+     approve their own pull requests);
+   - require status checks, source GitHub Actions, each picked from the
+     suggestions (a typed name that matches no job blocks every pull
+     request): the nine jobs of the "CI" workflow,
+
+     ```
+     Backend (tests, Pint, security, OpenAPI)
+     Web (ESLint, TypeScript, Vitest, build)
+     Web end-to-end (Playwright, throwaway database)
+     Production stack (images, TLS edge, backup and restore, image scan)
+     Flutter mobile-packages/carpet_mobile_core
+     Flutter mobile-app-customer
+     Flutter mobile-app-organization
+     Android mobile-app-customer (debug APK, release signing guard)
+     Android mobile-app-organization (debug APK, release signing guard)
+     ```
+
+   - not the scheduled `Security mutation check`, not "up to date
+     before merging", no linear history (merges are merge commits), no
+     signed commits.
 2. **Environments**: Settings → Environments → `production` and
    `staging`.
    - Deployment branches: *Selected branches* → `main`. The Deploy
