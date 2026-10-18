@@ -363,12 +363,12 @@ Outcome:
 | Q4 | **Open (owner):** the domain; `api.` / `admin.` (and `errors.`) per environment | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §6 |
 | Q5 | (a) Caddy with automatic Let's Encrypt certificates, HSTS one year | `docker/caddy/` |
 | Q6 | As proposed: a dump every 6 h, age-encrypted, off-host at once; RTO 4 h; 7 / 4 / 6 retention; monthly restore drill; the owner holds the key | `docker/ops/`, [`BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md) |
-| Q7 | Telegram alerts; an external heartbeat and uptime service; self-hosted GlitchTip with Sentry-compatible SDKs in the backend, the web app and both mobile apps (mobile crashes go there too) | `ops:heartbeat`, [`MONITORING.md`](../operations/MONITORING.md); SDKs in 16c |
+| Q7 | Telegram alerts; an external heartbeat and uptime service; self-hosted GlitchTip with Sentry-compatible SDKs in the backend, the web app and both mobile apps (mobile crashes go there too) | `ops:heartbeat`, [`MONITORING.md`](../operations/MONITORING.md); SDKs: [`PHASE_16C_COMPLETION.md`](PHASE_16C_COMPLETION.md) §1 |
 | Q8 | (a) a staging server with the same files | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §7 |
 | Q9 | (a) GitHub Actions deploy, manual approval in the protected `production` environment | `.github/workflows/deploy.yml` |
 | Q10 | (a) TOTP two-factor authentication for the Super Admin | 16b |
 | Q11 | (a) Dependabot, `composer audit`, `npm audit`, image scan in CI | `.github/dependabot.yml`, `ci.yml`, `deploy/ci/scan-images.sh` |
-| Q12 | **Open (owner):** map tiles, Firebase, Play Console, privacy-policy URL, upload keystore | 16c |
+| Q12 | **Open (owner):** map tiles, Firebase, Play Console, privacy-policy URL, upload keystore | [`RELEASE_CHECKLIST.md`](../mobile/RELEASE_CHECKLIST.md) §2 |
 | Q13 | (a) the small interim feature, approved: the Super Admin resets a customer's password (endpoint, admin screen, tests) | 16b |
 | Q14 | PR #1 merged. **Open (owner):** `main` as default branch with protection; review of the catalogue branch | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §3 |
 
@@ -402,7 +402,7 @@ Three sub-phases, each reported to the owner before the next:
 |---|---|---|
 | 16a — infrastructure | packages A–F and H–I: production images, Caddy, `docker-compose.prod.yml`, secrets layout, backups and restore, heartbeat and Telegram alerts, CI smoke test and scanning, release and deploy workflows, Dependabot, `docs/operations/` | done, verified locally (below) |
 | 16b — features | Q13 (Super Admin resets a customer's password), Q10 (Super Admin TOTP) | done, verified locally ([`PHASE_16B_ACCOUNT_SECURITY.md`](PHASE_16B_ACCOUNT_SECURITY.md) §3) |
-| 16c — completion | GlitchTip and the SDKs (Q7), mobile release (package G, `RELEASE_CHECKLIST.md`), a first load-test baseline, `PROJECT_STATE.md`, final report | next |
+| 16c — completion | GlitchTip and the SDKs (Q7), mobile release (package G, `RELEASE_CHECKLIST.md`), a first load-test baseline, `PROJECT_STATE.md`, final report | done, verified locally ([`PHASE_16C_COMPLETION.md`](PHASE_16C_COMPLETION.md) §5) |
 
 ### 10.1 Verified in 16a
 
@@ -443,3 +443,13 @@ a timed restore of production-sized data, and CI on the pushed branch.
 | Trivy: outdated Alpine packages in the nginx and Caddy bases, Caddy 2.11.4 (Go dependencies), npm bundled in the admin web runtime image | `apk upgrade` in every image, Caddy 2.11.6, npm removed from the runtime image. Remaining high-severity findings (October 2026 scan) are upstream: Caddy's Go standard library and `x/net` (4), PostgreSQL's `gosu` (1 critical, 24 high), Redis (2) — reported on every scan; only fixable critical findings in the project's own images stop a release |
 | `docker compose pull` may only warn when an image of a service with a `build:` section cannot be pulled; `up` would then try to build on the server | `deploy.sh` pulls only missing images, checks that every image of the release is present and starts with `--no-build` |
 | The admin web has no screen for the Super Admin's own password | API procedure in [`RUNBOOK.md`](../operations/RUNBOOK.md) §9; a screen is not in the approved scope |
+
+### 10.3 Done in 16c
+
+Error tracking in all four applications, scrubbed before anything leaves
+(Q7); the mobile release workflow, version-code policy and checklist
+(PF11 — prepared up to what needs the owner's accounts and the account
+deletion decision); the load-test baseline (PF14: about 80 requests a
+second as configured, about 170 with persistent database connections).
+Details, verification and what is left open:
+[`PHASE_16C_COMPLETION.md`](PHASE_16C_COMPLETION.md).

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/errors/api_exception.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/uz_phone.dart';
 import 'auth_models.dart';
@@ -33,9 +34,11 @@ class AuthRepository {
     ),
   );
 
-  /// [login] is a phone (any common format) or an e-mail.
-  Future<AuthResult> login({required String login, required String password}) async => AuthResult.fromJson(
-    await _api.post(
+  /// [login] is a phone (any common format) or an e-mail. A Super Admin
+  /// with two-factor authentication gets a challenge instead of a token
+  /// (Phase 16b): refused here, no token exists (Phase 16c).
+  Future<AuthResult> login({required String login, required String password}) async {
+    final data = await _api.post(
       'auth/login',
       anonymous: true,
       body: {
@@ -43,8 +46,13 @@ class AuthRepository {
         'password': password,
         'device_name': deviceName,
       },
-    ),
-  );
+    );
+    if (data.containsKey('two_factor')) {
+      throw const ApiException(ApiErrorKind.forbidden, statusCode: 202, code: ApiException.twoFactorChallenge);
+    }
+
+    return AuthResult.fromJson(data);
+  }
 
   Future<AppUser> me() async => AppUser.fromJson((await _api.get('auth/me'))['user'] as Map<String, dynamic>);
 

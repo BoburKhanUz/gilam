@@ -36,7 +36,9 @@ Signs: `- database: …` in the heartbeat alert, API errors, `/up` answering 500
   cause, then `./dc.sh up -d`.
 - A query that runs for minutes: `./dc.sh exec ops psql -d postgres -c 'SELECT pg_terminate_backend(<pid>)'`.
 - "too many connections" (limit 100): look for stuck queries as above;
-  `PHP_FPM_MAX_CHILDREN` must stay well below the limit.
+  every PHP-FPM worker keeps one connection (`DB_PERSISTENT`), so
+  `PHP_FPM_MAX_CHILDREN` must stay well below the limit
+  ([DEPLOYMENT.md](DEPLOYMENT.md) §8).
 - Password refused after a change: §9.
 - Wrong or lost data: [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3.4 (copy
   rows from a backup) or §3.3 (restore everything).
@@ -270,3 +272,20 @@ alerts after 10 minutes: pause that check for longer work.
    restoring a backup from before the break-in.
 5. The owner checks the duty to report a personal-data breach with the
    lawyer ([`PHASE_16_PRODUCTION_AUDIT.md`](../architecture/PHASE_16_PRODUCTION_AUDIT.md) §5).
+
+## 14. A new issue in GlitchTip
+
+Phase 16c ([MONITORING.md](MONITORING.md) §2.4). An issue is an unhandled
+error; the report holds the error, its stack trace, the route and — for
+the API — the `request_id` tag, never who it happened to.
+
+1. The request's log lines (with the user and factory ids the report
+   leaves out): `./dc.sh logs --since 24h app | grep <request_id>`.
+2. Many events at once usually means a dependency, not code: §1, then the
+   heartbeat alert. Redis and storage outages are not reported (the
+   heartbeat alerts on them); a database outage is, as one issue.
+3. Fixed in a release: mark the issue resolved; it reopens if the error
+   comes back.
+4. GlitchTip itself down: nothing else is affected — the API and the admin
+   web drop their reports, the apps keep theirs. `./dc.sh logs --tail=100 glitchtip`,
+   then `./dc.sh up -d`. It uses the same PostgreSQL (its own database).

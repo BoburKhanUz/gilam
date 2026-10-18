@@ -114,6 +114,37 @@ void main() {
     );
   });
 
+  test('an error DSN is optional, must be a DSN, and https outside development (Phase 16c)', () {
+    AppConfig production(String dsn) => AppConfig.resolve(
+      env: 'production',
+      apiBaseUrl: 'https://api.example.uz/api/v1',
+      mapTileUrl: '',
+      isWeb: false,
+      usesMap: false,
+      errorDsn: dsn,
+    );
+
+    expect(production('').errorDsn, isNull);
+    expect(production('  ').errorDsn, isNull);
+    expect(production('https://abc123@errors.example.uz/7').errorDsn, 'https://abc123@errors.example.uz/7');
+    for (final bad in [
+      'not a dsn',
+      'https://errors.example.uz/7',
+      'https://abc@errors.example.uz/x',
+      'http://abc@errors.example.uz/7',
+    ]) {
+      expect(() => production(bad), throwsA(isA<ConfigException>()), reason: bad);
+    }
+    final dev = AppConfig.resolve(
+      env: 'development',
+      apiBaseUrl: '',
+      mapTileUrl: '',
+      isWeb: false,
+      errorDsn: 'http://abc@10.0.2.2:8000/3',
+    );
+    expect(dev.errorDsn, 'http://abc@10.0.2.2:8000/3', reason: 'a local GlitchTip in development');
+  });
+
   test('pages keep the other data keys (journal totals)', () {
     final page = ApiPage.parse({
       'data': {

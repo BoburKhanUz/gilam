@@ -16,6 +16,7 @@ manual approval).
 | An age key pair for backups (§2.5), kept by the owner | backup encryption |
 | A Telegram bot and a group chat for alerts; an external heartbeat and uptime service | [MONITORING.md](MONITORING.md) |
 | A Firebase project and a service-account key (JSON) | push notifications |
+| An SMTP account for alert e-mails (optional) | GlitchTip's issue alerts ([MONITORING.md](MONITORING.md) §2.4) |
 | A GitHub personal access token (classic) with only `read:packages` | the server pulls the images |
 
 No secret value is ever committed, sent in a chat or written into these
@@ -105,6 +106,7 @@ fill in every empty value. The comments in the file say what each one is.
 | `APP_KEY` | `echo "base64:$(openssl rand -base64 32)"` |
 | `ADMIN_WEB_SESSION_SECRET` | `openssl rand -base64 48` |
 | `BACKUP_AGE_RECIPIENT` | on the owner's own computer: `age-keygen -o carpet-backup-key.txt`; the `# public key: age1…` line is the value. The file is the private key: store it in the password manager and offline, never in the repository |
+| `BACKEND_ERROR_DSN`, `ADMIN_WEB_ERROR_DSN` | after GlitchTip is set up (§6, [MONITORING.md](MONITORING.md) §2.4); empty until then — nothing is reported |
 
 Copy every value into the owner's password manager as well. Losing
 `APP_KEY` or the age private key cannot be repaired (see
@@ -230,11 +232,19 @@ just before migrating ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3).
    that phone (lost device: [RUNBOOK.md](RUNBOOK.md) §12). Then set up
    plans, factories and their owners
    ([`docs/web/super-admin/README.md`](../web/super-admin/README.md)).
-6. Monitoring: Telegram test, heartbeat and uptime checks
-   ([MONITORING.md](MONITORING.md) §2).
+6. Monitoring: Telegram test, heartbeat and uptime checks, then GlitchTip
+   and the two error DSNs ([MONITORING.md](MONITORING.md) §2, §2.4).
 7. Backups: `./dc.sh exec ops ops-backup`, then a restore drill
    ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §4). Note the time it took.
-8. The mobile apps' production builds point at `https://api.<domain>`.
+8. The mobile apps' production builds point at `https://api.<domain>`
+   ([`RELEASE_CHECKLIST.md`](../mobile/RELEASE_CHECKLIST.md)).
+
+Before step 3, while ports 80 and 443 are still free, run the load test on
+this server from a copy of the repository outside `/srv/carpet`
+([LOAD_TEST.md](LOAD_TEST.md) §4): it brings up the smoke-test stack (test
+domains, a throwaway database), measures, and is removed afterwards. Its
+account script refuses any stack whose `APP_URL` is not a `.test` host, so
+it never touches real data.
 
 ## 7. Staging
 
@@ -254,6 +264,11 @@ made-up accounts.
 | `POSTGRES_SHARED_BUFFERS` | `1GB` | `512MB` |
 | `POSTGRES_EFFECTIVE_CACHE_SIZE` | `3GB` | `1536MB` |
 | `REDIS_MAXMEMORY` | `512mb` | `256mb` |
+
+Each PHP-FPM worker keeps one database connection (`DB_PERSISTENT`, on in
+the app container; [LOAD_TEST.md](LOAD_TEST.md)): `PHP_FPM_MAX_CHILDREN`,
+plus the queue worker, the scheduler, the ops jobs and GlitchTip, stays
+below PostgreSQL's `max_connections=100`.
 
 Disk: the database, four local dumps per database, about 1.1 GB of images
 per release, container logs capped at 100 MB per container. The disk check

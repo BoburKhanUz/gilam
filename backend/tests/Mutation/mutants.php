@@ -23,6 +23,14 @@ declare(strict_types=1);
  *   prohibited_if and required_with rules, so the request is refused anyway.
  * - P6-M15 remaining_amount without GREATEST in the Phase 6 migration: the
  *   column is dropped and redefined by 2026_10_02_000003 (Phase 7).
+ * - Phase 16c, the SDK settings that back up ErrorReportScrubber
+ *   (send_default_pii, max_request_body_size, the breadcrumb switches):
+ *   whatever they let through, before_send removes, so no report differs.
+ *   The two guards against trace headers on outgoing requests
+ *   (tracing.http_client_requests, trace_propagation_targets) likewise
+ *   cover each other; the timeouts need a slow server to tell apart.
+ * - Phase 16c, DB_PERSISTENT's production default in docker-compose.prod.yml
+ *   is no PHP code: the production smoke test checks it (database sessions).
  * Phase 5–13 mutants whose code was later rewritten were not carried over.
  */
 
@@ -33,6 +41,10 @@ $storage = ['tests/Feature/Storage', 'tests/Feature/Integrity/TransactionRollbac
 $outage = ['tests/Feature/Storage', 'tests/Feature/Infrastructure/RedisOutageTest.php'];
 $support = ['tests/Feature/Platform/CustomerPasswordResetTest.php'];
 $twoFactor = ['tests/Feature/Auth/TwoFactorLoginTest.php', 'tests/Feature/Auth/TwoFactorManagementTest.php', 'tests/Unit/Support/Auth'];
+$errors = ['tests/Feature/Infrastructure/ErrorReportingTest.php', 'tests/Unit/Support/Operations/ErrorReportScrubberTest.php',
+    'tests/Feature/Infrastructure/TestEnvironmentIsolationTest.php'];
+$limits = ['tests/Feature/Security/PublicRouteLimitTest.php', 'tests/Feature/Auth/RateLimitingTest.php', 'tests/Feature/Pricing/PublicEstimateTest.php'];
+$connections = ['tests/Feature/Infrastructure/PersistentConnectionTest.php'];
 
 return [
     // customer management, tenant scope (Phase 5): 21
@@ -606,4 +618,48 @@ return [
     ['TF34', 'the server command needs a readable key', 'app/Console/Commands/DisableTwoFactor.php', 'if (! $user->hasTwoFactorSecret()) {', 'if ($user->two_factor_secret === null) {', $twoFactor],
     ['TF35', 'on-check decrypts the key', 'app/Models/User.php', "return (\$this->getAttributes()['two_factor_secret'] ?? null) !== null;", 'return $this->two_factor_secret !== null;', $twoFactor],
     ['TF36', 'the gate runs after route-model binding', 'bootstrap/app.php', '$middleware->prependToPriorityList(ResolveFactoryContext::class, EnsureTwoFactorEnabled::class);', '$middleware->appendToPriorityList(EnsureUserHasRole::class, EnsureTwoFactorEnabled::class);', $twoFactor],
+
+    // Phase 16c: error reports to GlitchTip (Q7), without personal data
+    ['ER1', 'the request kept whole', 'app/Support/Operations/ErrorReportScrubber.php', "        \$request = \$event->getRequest();\n        \$event->setRequest(array_filter([\n            'method' => \$request['method'] ?? null,\n            'url' => isset(\$request['url']) ? preg_replace('/[?#].*\$/s', '', (string) \$request['url']) : null,\n        ]));\n", '', $errors],
+    ['ER2', 'the query kept in the URL', 'app/Support/Operations/ErrorReportScrubber.php', 'preg_replace(\'/[?#].*$/s\', \'\', (string) $request[\'url\'])', '(string) $request[\'url\']', $errors],
+    ['ER3', 'argument values kept in the stack trace', 'app/Support/Operations/ErrorReportScrubber.php', "            self::withoutArguments(\$exception->getStacktrace());\n", '', $errors],
+    ['ER4', 'exception messages not scrubbed', 'app/Support/Operations/ErrorReportScrubber.php', "            \$exception->setValue(self::message(\$exception->getValue()));\n", '', $errors],
+    ['ER5', 'a user kept', 'app/Support/Operations/ErrorReportScrubber.php', "        \$event->setUser(null);\n", '', $errors],
+    ['ER6', 'breadcrumbs kept', 'app/Support/Operations/ErrorReportScrubber.php', "        \$event->setBreadcrumb([]);\n", '', $errors],
+    ['ER7', 'an exception\'s context kept', 'app/Support/Operations/ErrorReportScrubber.php', "        \$event->setExtra([]);\n", '', $errors],
+    ['ER8', 'Laravel\'s context (user id) kept', 'app/Support/Operations/ErrorReportScrubber.php', 'static fn (IntegrationInterface $integration): bool => ! $integration instanceof LaravelContextIntegration,', 'static fn (IntegrationInterface $integration): bool => true,', $errors],
+    ['ER9', 'request id not tagged', 'app/Support/Operations/ErrorReportScrubber.php', '        if (is_string($requestId) && $requestId !== \'\') {', '        if (false) {', $errors],
+    ['ER10', 'SQL errors kept whole', 'app/Support/Operations/ErrorReportScrubber.php', 'str_contains($message, \'SQLSTATE[\')', 'str_contains($message, \'SQLSTATE[X\')', $errors],
+    ['ER11', 'quoted SQL values kept', 'app/Support/Operations/ErrorReportScrubber.php', ': "[^"]*"/', ': "X[^"]*"/', $errors],
+    ['ER12', 'e-mail addresses kept', 'app/Support/Operations/ErrorReportScrubber.php', '@[A-Z0-9.-]+\\.[A-Z]{2,}', '@X[A-Z0-9.-]+\\.[A-Z]{2,}', $errors],
+    ['ER13', 'phone numbers kept', 'app/Support/Operations/ErrorReportScrubber.php', '\\+?\\d(?:[\\s().-]*\\d){6,}', '\\+?\\d(?:[\\s().-]*\\d){60,}', $errors],
+    ['ER14', 'bearer tokens kept', 'app/Support/Operations/ErrorReportScrubber.php', '\\bBearer\\s+', '\\bBearerX\\s+', $errors],
+    ['ER15', 'URL query strings kept', 'app/Support/Operations/ErrorReportScrubber.php', '(https?:\\/\\/', '(httpsX:\\/\\/', $errors],
+    ['ER16', 'the Telegram bot token kept', 'app/Support/Operations/ErrorReportScrubber.php', 'api\\.telegram\\.org\\/bot)', 'api\\.telegramX\\.org\\/bot)', $errors],
+    ['ER17', 'tokens with digits kept', 'app/Support/Operations/ErrorReportScrubber.php', '(?=[\\w-]*\\d)[\\w-]{32,}', '(?=[\\w-]*\\d)[\\w-]{320,}', $errors],
+    ['ER18', 'mixed-case keys kept', 'app/Support/Operations/ErrorReportScrubber.php', '(?=[\\w-]*[a-z])[\\w-]{32,}', '(?=[\\w-]*[a-z])[\\w-]{320,}', $errors],
+    ['ER19', 'messages not shortened', 'app/Support/Operations/ErrorReportScrubber.php', 'private const MAX_MESSAGE_LENGTH = 1000;', 'private const MAX_MESSAGE_LENGTH = 100000;', $errors],
+    ['ER20', 'business rule refusals reported', 'config/sentry.php', "        DomainRuleViolation::class,\n", '', $errors],
+    ['ER21', 'storage outages reported', 'config/sentry.php', "        DependencyUnavailable::class,\n", '', $errors],
+    ['ER22', 'Redis outages reported', 'config/sentry.php', "        RedisException::class,\n", '', $errors],
+    ['ER23', 'reports sent unscrubbed', 'config/sentry.php', "    'before_send' => [ErrorReportScrubber::class, 'beforeSend'],\n", '', $errors],
+    ['ER24', 'integrations not filtered', 'config/sentry.php', "    'integrations' => ErrorReportScrubber::class.'::integrations',\n", '', $errors],
+    ['ER25', 'release not set', 'config/sentry.php', '\'release\' => env(\'APP_VERSION\') ?: null,', '\'release\' => null,', $errors],
+    ['ER26', 'DSN read from another variable', 'config/sentry.php', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\') ?: null,', '\'dsn\' => env(\'SENTRY_DSN\') ?: null,', $errors],
+    ['ER27', 'an empty DSN kept as a DSN', 'config/sentry.php', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\') ?: null,', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\'),', $errors],
+    ['ER28', 'errors never reported', 'bootstrap/app.php', "        Integration::handles(\$exceptions);\n", '', $errors],
+    ['ER29', 'the tracing provider loaded', 'bootstrap/providers.php', "    SentryServiceProvider::class,\n", "    SentryServiceProvider::class,\n    Sentry\\Laravel\\Tracing\\ServiceProvider::class,\n", $errors],
+
+    // public routes counted per signed-in user (Phase 16c follow-up): 4
+    ['RL1', 'signed-in requests to public routes counted per address', 'app/Providers/AppServiceProvider.php', "            ?? (\$request->bearerToken() !== null ? \$request->user('sanctum') : null);\n", "            ?? null;\n", $limits],
+    ['RL2', 'estimates of signed-in customers counted per address', 'app/Providers/AppServiceProvider.php', "->by('estimate:'.(\$requester(\$request)?->getKey() ?? \$request->ip())));", "->by('estimate:'.(\$request->user()?->getKey() ?? \$request->ip())));", $limits],
+    ['RL3', 'a larger allowance per user', 'app/Providers/AppServiceProvider.php', '> 0 ? $limit : 120;', '> 0 ? $limit : 240;', $limits],
+    ['RL4', 'a larger allowance per address', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(60)->by('ip:'", "Limit::perMinute(120)->by('ip:'", $limits],
+    // the allowance a test environment sets (API_RATE_LIMIT_PER_USER, e2e): 2
+    ['RL5', 'the configured allowance per user ignored', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(\$perUser())->by('user:'", "Limit::perMinute(120)->by('user:'", $limits],
+    ['RL6', 'an allowance of 0 accepted', 'app/Providers/AppServiceProvider.php', '> 0 ? $limit : 120;', '>= 0 ? $limit : 120;', $limits],
+
+    // persistent database connections (Phase 16c follow-up): 2
+    ['PC1', 'connections kept by default', 'config/database.php', "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),", "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),", $connections],
+    ['PC2', 'DB_PERSISTENT ignored', 'config/database.php', "                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),\n", '', $connections],
 ];

@@ -476,6 +476,12 @@ abstract class AppLocalizations {
   /// **'Bu ilova korxona xodimlari uchun. Hisobingizda faol korxona ruxsati yoʻq — egasiga murojaat qiling.'**
   String get accountNoAccess;
 
+  /// No description provided for @accountForAdminPanel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu hisob administrator paneli uchun. Ilovaga korxona xodimi hisobi bilan kiring.'**
+  String get accountForAdminPanel;
+
   /// No description provided for @signInTitle.
   ///
   /// In uz, this message translates to:
