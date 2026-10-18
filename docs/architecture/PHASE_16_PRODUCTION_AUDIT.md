@@ -370,7 +370,7 @@ Outcome:
 | Q11 | (a) Dependabot, `composer audit`, `npm audit`, image scan in CI | `.github/dependabot.yml`, `ci.yml`, `deploy/ci/scan-images.sh` |
 | Q12 | **Open (owner):** map tiles, Firebase, Play Console, privacy-policy URL, upload keystore | [`RELEASE_CHECKLIST.md`](../mobile/RELEASE_CHECKLIST.md) §2 |
 | Q13 | (a) the small interim feature, approved: the Super Admin resets a customer's password (endpoint, admin screen, tests) | 16b |
-| Q14 | PR #1 merged; `main` is the default branch (2026-10-18). **Open (owner):** protection of `main`; review of the catalogue branch | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §3 |
+| Q14 | PR #1 merged; `main` is the default branch and protected by a ruleset (2026-10-18). **Open (owner):** review of the catalogue branch | [`DEPLOYMENT.md`](../operations/DEPLOYMENT.md) §3 |
 
 ## 9. Planned execution (after approval)
 

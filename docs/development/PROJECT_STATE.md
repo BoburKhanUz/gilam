@@ -101,9 +101,13 @@ GATE:
     CI does not start GlitchTip, so 6.2.6 was checked locally with the
     production settings: migrations, health, an event stored with its
     e-mail address filtered
+[x] 2026-10-18: main is protected (owner, Q14 done): a repository
+    ruleset on the default branch requires a pull request (no
+    approvals: one owner) and the nine CI jobs, and blocks force
+    pushes and deletion (DEPLOYMENT.md §3)
 [ ] Owner: the first deploy on a real VM (DEPLOYMENT.md §6), accounts
-    and decisions Q1, Q4, Q12, the protection of main (Q14), the
-    account deletion decision (RELEASE_CHECKLIST.md §7)
+    and decisions Q1, Q4, Q12, the account deletion decision
+    (RELEASE_CHECKLIST.md §7)
 
 KNOWN ISSUES / LIMITATIONS: PHASE_16C_COMPLETION.md §6 (account deletion
 blocks the customer app's Play release; the owner's accounts); upstream
@@ -1362,8 +1366,7 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 ## Pending Tasks
 
 - The owner's decisions and accounts before the first deploy and the
-  Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12; Q14:
-  protecting `main`),
+  Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12),
   PHASE_16C_COMPLETION.md §6, RELEASE_CHECKLIST.md §2 and §7.
 - The first deploy (DEPLOYMENT.md §6), then the Final System Check
   (IMPLEMENTATION_PLAN.md).
@@ -1405,6 +1408,10 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
   the limits off in end-to-end runs).
 - 2026-10-18: `main` is the repository's default branch (owner, Q14);
   Dependabot targets it, and its open pull requests moved there.
+- 2026-10-18: `main` is protected by a repository ruleset (owner, Q14
+  closed): pull request required with no approvals (the owner cannot
+  approve their own pull requests), the nine CI jobs required, force
+  pushes and deletion blocked (DEPLOYMENT.md §3).
 
 ## Database State
 
