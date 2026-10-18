@@ -653,8 +653,11 @@ return [
     // public routes counted per signed-in user (Phase 16c follow-up): 4
     ['RL1', 'signed-in requests to public routes counted per address', 'app/Providers/AppServiceProvider.php', "            ?? (\$request->bearerToken() !== null ? \$request->user('sanctum') : null);\n", "            ?? null;\n", $limits],
     ['RL2', 'estimates of signed-in customers counted per address', 'app/Providers/AppServiceProvider.php', "->by('estimate:'.(\$requester(\$request)?->getKey() ?? \$request->ip())));", "->by('estimate:'.(\$request->user()?->getKey() ?? \$request->ip())));", $limits],
-    ['RL3', 'a larger allowance per user', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(120)->by('user:'", "Limit::perMinute(240)->by('user:'", $limits],
+    ['RL3', 'a larger allowance per user', 'app/Providers/AppServiceProvider.php', '> 0 ? $limit : 120;', '> 0 ? $limit : 240;', $limits],
     ['RL4', 'a larger allowance per address', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(60)->by('ip:'", "Limit::perMinute(120)->by('ip:'", $limits],
+    // the allowance a test environment sets (API_RATE_LIMIT_PER_USER, e2e): 2
+    ['RL5', 'the configured allowance per user ignored', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(\$perUser())->by('user:'", "Limit::perMinute(120)->by('user:'", $limits],
+    ['RL6', 'an allowance of 0 accepted', 'app/Providers/AppServiceProvider.php', '> 0 ? $limit : 120;', '>= 0 ? $limit : 120;', $limits],
 
     // persistent database connections (Phase 16c follow-up): 2
     ['PC1', 'connections kept by default', 'config/database.php', "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),", "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),", $connections],

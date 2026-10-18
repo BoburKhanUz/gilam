@@ -58,10 +58,10 @@ GATE:
     public routes counted per user; the customer app refuses staff and
     Super Admin accounts with their own message and revokes the token;
     the flaky search test fixed (fixed phone numbers)
-[x] Backend 898 tests / 38,728 assertions green; Pint clean (559
+[x] Backend 900 tests / 39,127 assertions green; Pint clean (559
     files); 33 migrations, none pending; 144 routes = 144 OpenAPI
     operations
-[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29, RL1–RL4, PC1–PC2
+[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29, RL1–RL6, PC1–PC2
     and the 12 older mutants on bootstrap/app.php and
     AppServiceProvider.php re-run — all killed
 [x] Web: Vitest 144, tsc, eslint, production build; Playwright 28 / 28
@@ -80,6 +80,20 @@ GATE:
     refused for billing. The first real run of the production smoke
     test found backend/resources/views missing from fresh checkouts (an
     empty directory) — kept with a .gitkeep
+[x] After the merge (main 41a8f05) the first CI run on main failed one
+    end-to-end test: an unreachable API did not recover on retry. Cause:
+    as one Super Admin the suite makes about 140 API requests in its
+    first minute, over the 120 per user; that run was fast enough for
+    the retry to land in the full minute, and it got 429. Reproduced
+    locally on the unchanged test. The end-to-end API now allows 1000 a
+    minute per user (API_RATE_LIMIT_PER_USER, test environments only;
+    production keeps 120), the navigation checks also fail on an error
+    state (they passed despite 429 answers), and CI uploads the
+    Playwright traces from frontend/test-results (the old path was
+    wrong). With its data loaded, the 390 px check found a real layout
+    bug: once payments are recorded, the dashboard chart's hidden table
+    (for screen readers) widened a phone-width page by 58 px; it is now
+    hidden by a wrapper and stays a table for assistive technology
 [ ] Owner: the first deploy on a real VM (DEPLOYMENT.md §6), accounts
     and decisions Q1, Q4, Q12, Q14, the account deletion decision
     (RELEASE_CHECKLIST.md §7)
@@ -1376,6 +1390,11 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 - 2026-10-17: The repository is public (owner's decision): GitHub
   Actions minutes are free. Its whole history was then checked: no
   keys, tokens, credentials, `.env` files or real personal data.
+- 2026-10-18: The per-user API allowance is configurable
+  (`API_RATE_LIMIT_PER_USER`, empty = 120) only so the end-to-end run
+  can allow 1000 a minute; production and the backend tests keep 120
+  (owner's choice over a separate Super Admin per test file or turning
+  the limits off in end-to-end runs).
 
 ## Database State
 
