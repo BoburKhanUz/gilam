@@ -11,6 +11,7 @@ states the consequence; the Server Action runs once, the page refreshes.
 | Screen | Route | API | Actions |
 |---|---|---|---|
 | Login | `/login` | `auth/login`, `auth/me` (route handler) | sign in, language |
+| Login — code step (Phase 16b) | `/login` (while the sealed challenge cookie lives, 5 minutes) | `auth/two-factor/challenge`, `auth/me` (route handler `/auth/two-factor`) | the 6-digit code, or a recovery code (disclosure); start over with another account |
 | Dashboard | `/` | `GET admin/dashboard` | period: today / week / month (default) / quarter / year / custom, previous / next |
 | Factories | `/factories` | `GET admin/factories` (+ plans for the filter) | search, status, plan (latest term), pagination, new |
 | New factory | `/factories/new` | `GET admin/subscription-plans`, `POST admin/factories` | factory + owner + starting plan; first payment when the plan has no trial |
@@ -22,6 +23,8 @@ states the consequence; the Server Action runs once, the page refreshes.
 | Plan | `/plans/new`, `/plans/[id]` | `POST` / `PATCH admin/subscription-plans` | form built from `features_catalogue` (flag → checkbox, limit → number, blank = unlimited); code fixed after creation |
 | Subscription payments | `/payments` | `GET admin/subscription-payments` | period (or all time), plan (incl. "plan not recorded"), method, factory (from a factory page); totals by plan and method |
 | Audit log | `/audit` | `GET admin/audit-logs` | scope, action, period, factory; platform entries with details, factory-internal entries withheld (D2) |
+| Customers (Phase 16b, Q13) | `/customers` | `GET admin/customers/lookup`, `POST admin/customers/{id}/reset-password` | find one customer by the exact phone or e-mail (no list); reset a forgotten password (confirmed; every session of the customer ends) |
+| Security (Phase 16b, Q10) | `/security` | `GET`/`POST auth/two-factor`, `…/confirm`, `…/recovery-codes`, `…/disable` | two-factor status; turn on (password → QR code + key → first code → ten recovery codes shown once: copy, download, "saved"); new recovery codes (password + code); turn off (password + code or recovery code). Where the server requires it, every other page leads here until it is on |
 
 Responsive: 1440 / 1280 (sidebar), 1024 (narrow sidebar), 768 (top
 navigation); no horizontal page scroll at any of them (checked

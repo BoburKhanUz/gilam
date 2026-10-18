@@ -19,8 +19,93 @@ Living document. Update after every completed phase / major milestone.
 - Phase 12 — Super Admin Web Application (Next.js): **COMPLETED**
 - Phase 13 — Notifications & Integrations: **COMPLETED**
 - Phase 14 — Security Audit: **COMPLETED**
-- Phase 15 — Testing & QA: **COMPLETED** (awaiting approval; first CI run on GitHub pending)
-- Phase 16 — Production Readiness: **NEXT**
+- Phase 15 — Testing & QA: **COMPLETED** (CI green on GitHub since
+  2026-10-17)
+- Phase 16 — Production Readiness: **COMPLETED** (16a, 16b, 16c; verified
+  locally and in CI — the first deploy and the owner's accounts are
+  pending)
+- Post-Phase-16 — Final System Check: **NEXT**
+
+## Phase 16 Checkpoint
+
+```
+PHASE: 16
+STATUS: COMPLETED (verified locally and in CI; first deploy on a real
+server and the owner's accounts pending)
+
+BASELINE: main at 6c8cb89 (Phase 15 and PR #1, the customer app redesign)
+— 796 tests / 35,697 assertions, 136 API routes, 32 migrations. Audit at
+e0d77ad (PHASE_16_PRODUCTION_AUDIT.md: PF1–PF14, packages A–I,
+decisions Q1–Q14).
+
+GATE:
+[x] 16a — production images (backend, nginx, Caddy, admin web, ops),
+    docker-compose.prod.yml, Caddy TLS + HSTS, secrets layout, encrypted
+    off-host backups with restore, drill and media copy, disk check,
+    ops:heartbeat + Telegram alerts, CI production-stack smoke test,
+    image and dependency scanning, Dependabot, release and deploy
+    workflows (manual approval), docs/operations/ (audit §10.1)
+[x] 16b — Super Admin resets a customer's password (Q13); Super Admin
+    TOTP two-factor, required in production (Q10)
+    (PHASE_16B_ACCOUNT_SECURITY.md §3)
+[x] 16c — error tracking in the API, the admin web and both apps to
+    self-hosted GlitchTip, scrubbed before sending (Q7); both apps answer
+    the two-factor challenge with their own message; signed release
+    bundles workflow, version-code policy, RELEASE_CHECKLIST.md
+    (package G); load-test baseline (PF14) (PHASE_16C_COMPLETION.md)
+[x] 16c follow-ups (approved after the 16c report): persistent database
+    connections (DB_PERSISTENT, app container); signed-in requests to
+    public routes counted per user; the customer app refuses staff and
+    Super Admin accounts with their own message and revokes the token;
+    the flaky search test fixed (fixed phone numbers)
+[x] Backend 900 tests / 39,127 assertions green; Pint clean (559
+    files); 33 migrations, none pending; 144 routes = 144 OpenAPI
+    operations
+[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29, RL1–RL6, PC1–PC2
+    and the 12 older mutants on bootstrap/app.php and
+    AppServiceProvider.php re-run — all killed
+[x] Web: Vitest 144, tsc, eslint, production build; Playwright 28 / 28
+    (throwaway database)
+[x] Mobile: core 25, customer 141, organization 96 tests (the live-API
+    tests skip without a server); analyze and format clean; debug APKs
+    of both apps; a release bundle signed with a throwaway upload key
+    verifies
+[x] Production stack: smoke test with the follow-up images (40 requests
+    open a few database sessions, not 40); GlitchTip end to end (API,
+    admin web, Dart; no personal data stored); load test, 0 errors — as
+    first configured ~80 requests/s (one database connection per
+    request), with the follow-ups ~190 requests/s, p95 62 ms at 100
+[x] CI on GitHub green on ebdebab (all nine jobs, push and pull
+    request; PR #23). Until the repository became public the jobs were
+    refused for billing. The first real run of the production smoke
+    test found backend/resources/views missing from fresh checkouts (an
+    empty directory) — kept with a .gitkeep
+[x] After the merge (main 41a8f05) the first CI run on main failed one
+    end-to-end test: an unreachable API did not recover on retry. Cause:
+    as one Super Admin the suite makes about 140 API requests in its
+    first minute, over the 120 per user; that run was fast enough for
+    the retry to land in the full minute, and it got 429. Reproduced
+    locally on the unchanged test. The end-to-end API now allows 1000 a
+    minute per user (API_RATE_LIMIT_PER_USER, test environments only;
+    production keeps 120), the navigation checks also fail on an error
+    state (they passed despite 429 answers), and CI uploads the
+    Playwright traces from frontend/test-results (the old path was
+    wrong). With its data loaded, the 390 px check found a real layout
+    bug: once payments are recorded, the dashboard chart's hidden table
+    (for screen readers) widened a phone-width page by 58 px; it is now
+    hidden by a wrapper and stays a table for assistive technology
+[ ] Owner: the first deploy on a real VM (DEPLOYMENT.md §6), accounts
+    and decisions Q1, Q4, Q12, Q14, the account deletion decision
+    (RELEASE_CHECKLIST.md §7)
+
+KNOWN ISSUES / LIMITATIONS: PHASE_16C_COMPLETION.md §6 (account deletion
+blocks the customer app's Play release; the owner's accounts); upstream
+image findings (audit §10.2).
+
+NEXT PHASE:
+Post-Phase-16 — Final System Check (IMPLEMENTATION_PLAN.md), after the
+owner's decisions and the first deploy
+```
 
 ## Phase 15 Checkpoint
 
@@ -1269,8 +1354,11 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 
 ## Pending Tasks
 
-- Phase 4 — Factory Management (see IMPLEMENTATION_PLAN.md, including the
-  items carried into Phase 4+).
+- The owner's decisions and accounts before the first deploy and the
+  Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12, Q14),
+  PHASE_16C_COMPLETION.md §6, RELEASE_CHECKLIST.md §2 and §7.
+- The first deploy (DEPLOYMENT.md §6), then the Final System Check
+  (IMPLEMENTATION_PLAN.md).
 - Confirm the four Phase 3 decisions listed above.
 - Development object storage stays on the frozen Bitnami MinIO image
   (owner decision, Phase 1 approval) until technically necessary.
@@ -1299,17 +1387,24 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
   community images.
 - 2026-09-27: One PHP image serves app, queue and scheduler (different
   commands, identical code and configuration).
+- 2026-10-17: The repository is public (owner's decision): GitHub
+  Actions minutes are free. Its whole history was then checked: no
+  keys, tokens, credentials, `.env` files or real personal data.
+- 2026-10-18: The per-user API allowance is configurable
+  (`API_RATE_LIMIT_PER_USER`, empty = 120) only so the end-to-end run
+  can allow 1000 a minute; production and the backend tests keep 120
+  (owner's choice over a separate Super Admin per test file or turning
+  the limits off in end-to-end runs).
 
 ## Database State
 
 PostgreSQL 16. Development database `carpet_platform` (migrated forward,
 optional demo data); test database `carpet_platform_test` (tests only).
-14 migrations: identity (Phase 2) + 9 domain migrations (Phase 3) — see
+33 migrations (Phase 16), none pending — see
 `docs/database/DATABASE_DESIGN.md`. Migrations are append-only.
 
 ## API State
 
-7 endpoints (Phase 2): auth register/login/logout/me/change-password,
-admin/permissions, organization/context (now resolving real factory
-memberships). Domain endpoints start in Phase 4. Contract:
-`docs/api/openapi.yaml`.
+144 API routes (Phase 16), each one an operation in the contract
+`docs/api/openapi.yaml`; real responses are validated against it
+(`OpenApiResponseContractTest`).

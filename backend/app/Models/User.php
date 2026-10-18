@@ -8,9 +8,11 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\NewAccessToken;
 
@@ -20,6 +22,9 @@ use Laravel\Sanctum\NewAccessToken;
  *
  * @property UserRole $role
  * @property UserStatus $status
+ * @property string|null $two_factor_secret
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_used_step
  */
 class User extends Authenticatable
 {
@@ -45,6 +50,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
     ];
 
     protected function casts(): array
@@ -56,6 +62,10 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            // Phase 16b: the TOTP secret is encrypted with APP_KEY.
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_used_step' => 'integer',
         ];
     }
 
@@ -72,6 +82,28 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === UserStatus::ACTIVE;
+    }
+
+    /** Two-factor authentication is set up and confirmed (Super Admins, Phase 16b). */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->hasTwoFactorSecret();
+    }
+
+    /**
+     * A two-factor key is stored (confirmed or not). Checked on the stored
+     * value without decrypting it, so it also answers when the key cannot
+     * be read (an APP_KEY change without APP_PREVIOUS_KEYS).
+     */
+    public function hasTwoFactorSecret(): bool
+    {
+        return ($this->getAttributes()['two_factor_secret'] ?? null) !== null;
+    }
+
+    /** @return HasMany<TwoFactorRecoveryCode, $this> */
+    public function twoFactorRecoveryCodes(): HasMany
+    {
+        return $this->hasMany(TwoFactorRecoveryCode::class);
     }
 
     /** Customers only. @return HasOne<CustomerProfile, $this> */

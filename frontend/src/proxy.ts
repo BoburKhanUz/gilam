@@ -12,7 +12,8 @@ import { trustIncomingForwardedFor } from "@/lib/forwarded";
  *    security boundary.
  */
 const SESSION_COOKIE = "cp_admin_session";
-const PUBLIC_PATHS = ["/login", "/auth/login", "/auth/logout", "/auth/expired"];
+// /auth/two-factor: the second step of a sign-in (Phase 16b), before any session.
+const PUBLIC_PATHS = ["/login", "/auth/login", "/auth/two-factor", "/auth/logout", "/auth/expired"];
 
 export function contentSecurityPolicy(nonce: string, dev: boolean): string {
   return [

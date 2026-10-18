@@ -4,6 +4,7 @@ namespace Tests\Feature\Infrastructure;
 
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Tests\Support\RecordingSentryHttpClient;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,16 @@ class TestEnvironmentIsolationTest extends TestCase
         $this->assertSame('sync', config('queue.default'));
         $this->assertSame('array', config('session.driver'));
         $this->assertSame('local', config('filesystems.default'));
+    }
+
+    public function test_suite_never_sends_error_reports(): void
+    {
+        $this->assertNull(config('sentry.dsn'));
+        $reports = RecordingSentryHttpClient::install($this->app);
+
+        report(new RuntimeException('Reported without a DSN.'));
+
+        $this->assertSame([], $reports->envelopes);
     }
 
     public function test_guard_refuses_a_non_test_database(): void

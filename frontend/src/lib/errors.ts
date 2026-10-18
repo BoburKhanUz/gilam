@@ -46,6 +46,8 @@ export type FormState = {
   values?: Record<string, string>;
   /** Changes on every result so dialogs can react to a new outcome. */
   at?: number;
+  /** What a successful lookup found (Phase 16b: the customer). */
+  result?: Record<string, unknown>;
 };
 
 export const IDLE: FormState = { status: "idle" };

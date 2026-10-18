@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dictionary } from "@/lib/i18n";
-import { createFactorySchema, passwordSchema, paymentSchema, planSchema, reasonSchema } from "@/lib/schemas";
+import { createFactorySchema, disableTwoFactorSchema, passwordSchema, paymentSchema, planSchema, reasonSchema, recoveryCodesSchema, twoFactorCodeSchema } from "@/lib/schemas";
 import { toInt, validate } from "@/lib/validation";
 
 const t = dictionary("ru");
@@ -50,6 +50,17 @@ describe("form rules mirror the API", () => {
     expect(validate({ password: "abc12345", password_confirmation: "abc12345" }, passwordSchema, t)).toEqual({});
     expect(validate({ password: "12345678", password_confirmation: "12345678" }, passwordSchema, t).password).toBeDefined();
     expect(validate({ password: "пароль123", password_confirmation: "пароль123" }, passwordSchema, t)).toEqual({});
+  });
+
+  it("Phase 16b: a code is six digits (spaces allowed); turning off needs a code or a recovery code", () => {
+    for (const code of ["123456", "123 456", " 123456 "]) expect(validate({ code }, twoFactorCodeSchema, t)).toEqual({});
+    for (const code of ["12345", "1234567", "12345a", "", "abcdef"]) expect(validate({ code }, twoFactorCodeSchema, t).code, code).toBeDefined();
+    expect(validate({ password: "x", code: "123456" }, recoveryCodesSchema, t)).toEqual({});
+    expect(Object.keys(validate({ password: "", code: "" }, recoveryCodesSchema, t)).sort()).toEqual(["code", "password"]);
+    expect(validate({ password: "x", code: "", recovery_code: "" }, disableTwoFactorSchema, t).code[0]).toBe(t.security.codeOrRecoveryRequired);
+    expect(validate({ password: "x", code: "", recovery_code: "7KQ2M-XH4PD" }, disableTwoFactorSchema, t)).toEqual({});
+    expect(validate({ password: "x", code: "123 456", recovery_code: "" }, disableTwoFactorSchema, t)).toEqual({});
+    expect(validate({ password: "x", code: "12", recovery_code: "" }, disableTwoFactorSchema, t).code[0]).toBe(t.validation.totp);
   });
 
   it("toInt accepts grouped digits only", () => {

@@ -1,0 +1,44 @@
+/* Phase 16b: the security page — QR code, key and recovery codes. */
+.setup {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Always black on white, whatever the theme: scanners need the contrast. */
+.qr {
+  display: block;
+  width: 13rem;
+  height: 13rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.key {
+  display: block;
+  margin-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding-left: 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}

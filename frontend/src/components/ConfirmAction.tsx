@@ -31,6 +31,7 @@ export function ConfirmAction({
   wide,
   small,
   testId,
+  onDone,
 }: {
   label: string;
   icon?: React.ReactNode;
@@ -48,6 +49,8 @@ export function ConfirmAction({
   /** Compact trigger (inside cards / table rows). */
   small?: boolean;
   testId?: string;
+  /** Receives the successful result once the dialog has closed (e.g. codes to show). */
+  onDone?: (state: FormState) => void;
 }) {
   const { t } = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -67,8 +70,9 @@ export function ConfirmAction({
     (state: FormState) => {
       dialogRef.current?.close();
       setDone(state.message ?? successMessage ?? t.common.done);
+      onDone?.(state);
     },
-    [successMessage, t.common.done],
+    [successMessage, t.common.done, onDone],
   );
 
   return (

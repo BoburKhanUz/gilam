@@ -1,7 +1,7 @@
 name: carpet_organization
 description: Carpet Platform organization app (factory staff, Uzbekistan) — a client of the Laravel API.
 publish_to: 'none'
-version: 0.9.0+1
+version: 0.9.0+90000
 
 environment:
   sdk: ^3.13.0
@@ -22,14 +22,14 @@ dependencies:
   # Token in Android Keystore / iOS Keychain
   flutter_secure_storage: ^11.2.0
   # Read-only cache and the chosen language
-  shared_preferences: ^2.5.5
+  shared_preferences: ^2.5.6
   intl: ^0.20.2
   # Calling a customer
-  url_launcher: ^6.3.2
+  url_launcher: ^6.3.3
   # Expense receipt photos (camera / gallery)
-  image_picker: ^1.2.3
+  image_picker: ^1.2.4
   # Sharing a CSV export (Phase 11, decision D7)
-  share_plus: ^13.3.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

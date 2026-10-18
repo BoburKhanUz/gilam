@@ -20,6 +20,8 @@ x-backend-environment: &backend-environment
   APP_ENV: ${APP_ENV:-production}
   APP_DEBUG: "false"
   APP_KEY: ${APP_KEY:?APP_KEY is required (php artisan key:generate --show)}
+  # Earlier keys, comma-separated, still decrypt what they encrypted (RUNBOOK.md §9).
+  APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
   APP_URL: https://${API_DOMAIN:?API_DOMAIN is required}
   # Shared by every container (Redis), so `php artisan down` applies to all.
   APP_MAINTENANCE_DRIVER: cache
@@ -56,6 +58,8 @@ x-backend-environment: &backend-environment
   TRUSTED_PROXIES: 172.30.0.2,172.30.0.4
   AUTH_TOKEN_TTL_MINUTES: ${AUTH_TOKEN_TTL_MINUTES:-43200}
   AUTH_ADMIN_TOKEN_TTL_MINUTES: ${AUTH_ADMIN_TOKEN_TTL_MINUTES:-480}
+  # Phase 16b (Q10): Super Admins must set up two-factor authentication.
+  AUTH_SUPER_ADMIN_TWO_FACTOR: ${AUTH_SUPER_ADMIN_TWO_FACTOR:-required}
   ORDER_NUMBER_PREFIX: ${ORDER_NUMBER_PREFIX:-GW}
   SUBSCRIPTION_GRACE_DAYS: ${SUBSCRIPTION_GRACE_DAYS:-7}
   PAYMENT_DRIVER: manual
@@ -73,6 +77,9 @@ x-backend-environment: &backend-environment
   OPS_HEARTBEAT_URL: ${OPS_HEARTBEAT_URL:-}
   OPS_TELEGRAM_BOT_TOKEN: ${OPS_TELEGRAM_BOT_TOKEN:-}
   OPS_TELEGRAM_CHAT_ID: ${OPS_TELEGRAM_CHAT_ID:-}
+  # Error reports to GlitchTip (Phase 16c; empty: none). The release is the image tag.
+  SENTRY_LARAVEL_DSN: ${BACKEND_ERROR_DSN:-}
+  APP_VERSION: ${APP_VERSION}
   PHP_FPM_MAX_CHILDREN: ${PHP_FPM_MAX_CHILDREN:-24}
 
 x-backend: &backend
@@ -142,6 +149,12 @@ services:
 
   app:
     <<: *backend
+    environment:
+      <<: *backend-environment
+      # Phase 16c: each PHP-FPM worker keeps one database connection between
+      # requests — at most PHP_FPM_MAX_CHILDREN of them (LOAD_TEST.md). The
+      # queue worker and the scheduler are long-running and keep theirs anyway.
+      DB_PERSISTENT: ${DB_PERSISTENT:-true}
     healthcheck:
       test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
       interval: 15s
@@ -182,6 +195,10 @@ services:
       ADMIN_WEB_SECURE_COOKIES: "true"
       # Caddy overwrites X-Forwarded-For with the browser's address.
       ADMIN_WEB_TRUST_FORWARDED_FOR: "true"
+      # Error reports to GlitchTip (Phase 16c; empty: none).
+      ADMIN_WEB_ERROR_DSN: ${ADMIN_WEB_ERROR_DSN:-}
+      ADMIN_WEB_ENVIRONMENT: ${APP_ENV:-production}
+      APP_VERSION: ${APP_VERSION}
     depends_on:
       nginx:
         condition: service_healthy
@@ -322,10 +339,15 @@ services:
       VALKEY_URL: ""
       SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
       GLITCHTIP_DOMAIN: https://${ERRORS_DOMAIN:-errors.localhost}
-      ALLOWED_HOSTS: ${ERRORS_DOMAIN:-errors.localhost}
+      # "glitchtip": the API and the Super Admin web report over the internal
+      # networks (http://<key>@glitchtip:8000/<project>, MONITORING.md §2.4).
+      ALLOWED_HOSTS: ${ERRORS_DOMAIN:-errors.localhost},glitchtip
       CSRF_TRUSTED_ORIGINS: https://${ERRORS_DOMAIN:-errors.localhost}
       DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-errors@localhost}
       EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      # A second line behind the applications' own scrubbing (Phase 16c):
+      # secrets, card numbers and e-mail addresses are redacted at ingest.
+      GLITCHTIP_PII_SCRUB_DEFAULT: '{"enabled": true, "scrub_emails": true}'
       # Accounts are created by the owner (createsuperuser), never by sign-up.
       ENABLE_USER_REGISTRATION: "False"
       ENABLE_ORGANIZATION_CREATION: "False"

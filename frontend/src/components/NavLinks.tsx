@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Factory, LayoutDashboard, Receipt, ScrollText } from "lucide-react";
+import { CreditCard, Factory, LayoutDashboard, Receipt, ScrollText, ShieldCheck, UserSearch } from "lucide-react";
 import { useT } from "./I18nProvider";
 import styles from "./Shell.module.css";
 
@@ -14,7 +14,9 @@ export function NavLinks() {
     { href: "/factories", label: t.nav.factories, Icon: Factory },
     { href: "/plans", label: t.nav.plans, Icon: CreditCard },
     { href: "/payments", label: t.nav.payments, Icon: Receipt },
+    { href: "/customers", label: t.nav.customers, Icon: UserSearch },
     { href: "/audit", label: t.nav.audit, Icon: ScrollText },
+    { href: "/security", label: t.nav.security, Icon: ShieldCheck },
   ];
   return (
     <ul className={styles.nav}>

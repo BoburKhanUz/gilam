@@ -27,7 +27,7 @@ Full suite: `docker compose exec app php artisan test` — see PROJECT_STATE.
 cd frontend && npm test
 ```
 
-75 tests: session sealing (round trip, tamper, wrong key, expiry, fresh
+144 tests (Phase 16c; 110 in Phase 16b, 75 in Phase 12): session sealing (round trip, tamper, wrong key, expiry, fresh
 IV), the API transport (envelope, pagination, 422 fields, codes,
 `Retry-After`, unreachable API, non-JSON), error mapping for 401 / 403 /
 404 / 409 / 422 / 429 / 5xx / network, validation rules mirroring the API,
@@ -44,6 +44,35 @@ confirmation dialog labelling / cancel / single run, pagination, error
 state), uz / ru dictionaries (same keys, placeholders, no revenue wording)
 and an **API contract test** against captured admin responses
 (`tests/fixtures/`).
+
+Phase 16b adds: the sealed two-factor challenge (round trip, never in
+clear, a session never opens as a challenge nor the reverse, expiry,
+tamper, foreign key); the login route's 202 (challenge cookie HttpOnly,
+SameSite=Strict, ≤ 5 minutes, no session, no `auth/me` call; no-JS
+redirect); the `/auth/two-factor` route (code with spaces stripped,
+recovery code, session only for a Super Admin with any other account's
+token revoked, wrong code keeps the challenge, 401 clears it and goes back
+to the password, 429 with the wait, cross-site refused, empty code and
+start-over without an API call, no-JS redirects); `api()` sending
+`two_factor_setup_required` to `/security`; the QR code (square modules
+only, quiet zone, the three finder patterns); the code step of the login
+form (focus, client checks, recovery code alone, expiry back to the
+password, start over); the security panel (set-up with the grouped key
+and QR code, recovery codes shown once and focused, "saved" refreshes;
+six-digit check before any request; low-codes warning; regenerate and
+turn-off dialogs); the code and code-or-recovery-code rules.
+
+Phase 16c adds the error reports (`tests/unit/error-report.test.ts`,
+`client-error-report.test.tsx`): the DSN parsing (endpoint, key, prefix;
+refused shapes), the message scrubbing (the API's rules), the stack parser
+(V8 and Firefox/Safari, oldest first, queries dropped, 50 frames), the
+event (method and path only, route, digest, environment, release, the
+cause chain innermost first, nothing personal in the JSON, thrown objects
+never serialized), the sender (nothing without a DSN, one envelope with
+the key and a timeout, never throws, one digest twice is sent once, 30 a
+minute), `onRequestError` (never the headers), the client-error action
+(nothing without a session, bounded values, paths only) and the error
+boundary (reports a browser error, leaves a digest to the server).
 
 ## End-to-end + accessibility (Playwright + axe)
 
@@ -63,6 +92,11 @@ and serves the web app against that API (`127.0.0.1:3191`), runs
 Playwright, and — also after a failure or Ctrl-C — removes the web server,
 the container, the database and the run's Redis keys. Ports:
 `E2E_API_PORT`, `E2E_WEB_PORT`; skip the build with `E2E_SKIP_BUILD=1`.
+The run's API allows 1000 requests a minute per user
+(`API_RATE_LIMIT_PER_USER`): as one Super Admin the suite makes about 140
+in its first minute, over production's 120, and a fast run (CI) got 429
+answers. Every other limit is as in production; backend tests cover the
+120.
 Running Playwright directly (`npm run e2e:playwright`) is refused unless
 `E2E_ISOLATED=1`, which only the script sets. Playwright is the
 environment's (D10); `@axe-core/playwright` is a dev dependency.
@@ -74,7 +108,7 @@ and their 18 `E2E_T…` / `E2E_P…` plans — each verified to be a Playwright
 artifact with no order, customer, payment, service or employee depending
 on it (PHASE_15_QA_FINAL.md).
 
-18 tests (serial; in the throwaway database they create plans `E2E_T…` /
+28 tests (serial; in the throwaway database they create plans `E2E_T…` /
 `E2E_P…` and a factory `E2E Wash …`):
 
 - **auth** — protected page → login with `next`; empty fields refused
@@ -104,11 +138,29 @@ on it (PHASE_15_QA_FINAL.md).
   database) sends the next request to sign-in with the expired notice and
   the cookie removed; a form submitted after the session ended creates
   nothing; an unreachable API (the run's API container paused) shows the
-  error state, and retry recovers. The session tests sign in as a second
-  Super Admin seeded for the run (`E2E_ADMIN2_*`), so the shared session
-  of the other tests is untouched.
+  error state, and retry recovers. A page passes only with its data: an
+  error state (a refused or failed API request) fails the refresh,
+  history and 390 px checks, not just a missing heading. With the data
+  loaded, the 390 px check found the dashboard chart's hidden table
+  (its figures for screen readers) widening the page by 58 px once
+  payments were recorded; the table is now hidden by a wrapper. The
+  session tests sign in as a second Super Admin seeded for the run
+  (`E2E_ADMIN2_*`), so the shared session of the other tests is
+  untouched.
+- **customers** (Phase 16b, in `admin.spec.ts`) — exact lookup only, the
+  password reset dialog.
+- **two-factor** (Phase 16b; `e2e/two-factor.spec.ts`) — a third Super
+  Admin of the run (`E2E_ADMIN3_*`) turns two-factor on (the key read from
+  the page, codes computed by the test as an authenticator app would),
+  sees the ten recovery codes once; the password alone then leads to the
+  code step (no session cookie yet, the challenge cookie HttpOnly and
+  SameSite=Strict); a wrong code is refused, the right one signs in; a
+  recovery code signs in once; new recovery codes replace the old ones;
+  turning it off with a recovery code lets the password alone sign in
+  again. axe on the security page (off, set-up, recovery codes) and on the
+  code step.
 
-Result (Docker stack, throwaway database): **26 passed** (18 + 8 navigation).
+Result (Docker stack, throwaway database): **28 passed** (19 + 8 navigation + 1 two-factor).
 
 ## Live verification (Phase 12 checks 1–16)
 
