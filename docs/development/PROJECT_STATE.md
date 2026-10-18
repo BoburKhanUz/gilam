@@ -24,7 +24,10 @@ Living document. Update after every completed phase / major milestone.
 - Phase 16 — Production Readiness: **COMPLETED** (16a, 16b, 16c; verified
   locally and in CI — the first deploy and the owner's accounts are
   pending)
-- Post-Phase-16 — Final System Check: **NEXT**
+- Post-Phase-16 — Final System Check: **A1 and A2 DONE** (2026-10-18,
+  `docs/architecture/FINAL_SYSTEM_CHECK.md`, runner in
+  `deploy/final-check/`); findings C1–C7, the owner's decisions in its
+  §11; part D after the first deploy
 
 ## Phase 16 Checkpoint
 
@@ -1368,8 +1371,9 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 - The owner's decisions and accounts before the first deploy and the
   Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12),
   PHASE_16C_COMPLETION.md §6, RELEASE_CHECKLIST.md §2 and §7.
-- The first deploy (DEPLOYMENT.md §6), then the Final System Check
-  (IMPLEMENTATION_PLAN.md).
+- The Final System Check's fixes of C1, C2, C3, C5 and C6 and the owner's
+  decision on C7 (FINAL_SYSTEM_CHECK.md §11); the first deploy
+  (DEPLOYMENT.md §6), then part D of the check (FINAL_SYSTEM_CHECK.md §9).
 - Confirm the four Phase 3 decisions listed above.
 - Development object storage stays on the frozen Bitnami MinIO image
   (owner decision, Phase 1 approval) until technically necessary.

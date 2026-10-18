@@ -200,6 +200,7 @@ permissions (403, no mutation).
 | Employee profile edits (name, phone, position) | API exists (`PATCH employees/{id}`); the app covers create, permissions and access |
 | Offline mutation queue | Never: every action needs the live server state (`staff_actions`) |
 | Refunds | Phase 10 (finance) |
+| Delivery, pickup and their addresses on an existing order | The API allows it while the order is pending or accepted (`PATCH organization/orders/{order}`). Not in this version, by the owner's decision of 2026-10-18 (FINAL_SYSTEM_CHECK.md C4): the staff choose delivery or pickup when they create an order, the customer when they place one |
 
 ## 12. Decisions required
 
