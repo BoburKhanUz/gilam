@@ -89,6 +89,48 @@ void main() {
     expect(backend.sent('GET auth/me'), isEmpty);
   });
 
+  for (final (role, message) in [
+    ('factory_owner', 'Bu hisob korxona ilovasi uchun. Ilovaga mijoz hisobingiz bilan kiring.'),
+    ('employee', 'Bu hisob korxona ilovasi uchun. Ilovaga mijoz hisobingiz bilan kiring.'),
+    ('super_admin', 'Bu hisob administrator paneli uchun. Ilovaga mijoz hisobingiz bilan kiring.'),
+  ]) {
+    testWidgets('a $role account is told where it belongs and its new token is revoked (Phase 16c)', (tester) async {
+      final backend = FakeBackend.withFixtures();
+      backend.on(
+        'POST auth/login',
+        (_) => FakeResponse(200, {
+          'success': true,
+          'message': 'Login successful.',
+          'data': {
+            'user': {...fixtureData('me')['user'] as Map<String, dynamic>, 'role': role},
+            'token': {
+              'type': 'Bearer',
+              'access_token': 'cp_other_app_token',
+              'expires_at': '2099-01-01T00:00:00+00:00',
+            },
+          },
+        }),
+      );
+      final h = await pumpApp(tester, backend: backend, signedIn: false);
+
+      await tester.tap(find.text('Kirish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, '90 000 00 21');
+      await tester.enterText(find.byType(TextFormField).last, 'secret123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Kirish'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Hisobingiz bloklangan.'), findsNothing, reason: 'the account is not blocked');
+      expect(find.byType(HomeScreen), findsNothing);
+      final logout = backend.sent('POST auth/logout');
+      expect(logout, hasLength(1), reason: 'the token the API just issued is revoked');
+      expect(logout.single.headers['Authorization'], 'Bearer cp_other_app_token');
+      expect(h.tokens.value, isNull, reason: 'nothing is kept on the device');
+      expect(backend.sent('GET auth/me'), isEmpty);
+    });
+  }
+
   testWidgets('registration sends only customer fields; server field errors land under the field', (tester) async {
     final backend = FakeBackend.withFixtures();
     var attempts = 0;
