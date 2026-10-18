@@ -125,8 +125,19 @@ class AppServiceProvider extends ServiceProvider
     /** Limits are documented in docs/api/README.md. */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('api', fn (Request $request) => $request->user()
-            ? Limit::perMinute(120)->by('user:'.$request->user()->getKey())
+        // Who a request counts for. The public routes (factory directory,
+        // estimates) have no auth middleware, so their bearer token is resolved
+        // here: signed-in customers behind one carrier address (CGNAT) then do
+        // not share that address's allowance (Phase 16c). No valid token: none.
+        $requester = fn (Request $request) => $request->user()
+            ?? ($request->bearerToken() !== null ? $request->user('sanctum') : null);
+
+        // 120 a minute per signed-in user; only a test environment sets
+        // another allowance (API_RATE_LIMIT_PER_USER, config/platform.php).
+        $perUser = fn (): int => ($limit = (int) config('platform.rate_limits.api_per_user')) > 0 ? $limit : 120;
+
+        RateLimiter::for('api', fn (Request $request) => ($user = $requester($request)) !== null
+            ? Limit::perMinute($perUser())->by('user:'.$user->getKey())
             : Limit::perMinute(60)->by('ip:'.$request->ip()));
 
         // Per account (identifier + IP) to stop password guessing, plus a looser
@@ -147,7 +158,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Price estimates: open to everyone, so bounded per user / IP.
         RateLimiter::for('estimates', fn (Request $request) => Limit::perMinute(30)
-            ->by('estimate:'.($request->user()?->getKey() ?? $request->ip())));
+            ->by('estimate:'.($requester($request)?->getKey() ?? $request->ip())));
 
         // Order placement from the customer app.
         RateLimiter::for('customer-orders', fn (Request $request) => Limit::perMinute(10)

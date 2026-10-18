@@ -149,6 +149,12 @@ services:
 
   app:
     <<: *backend
+    environment:
+      <<: *backend-environment
+      # Phase 16c: each PHP-FPM worker keeps one database connection between
+      # requests — at most PHP_FPM_MAX_CHILDREN of them (LOAD_TEST.md). The
+      # queue worker and the scheduler are long-running and keep theirs anyway.
+      DB_PERSISTENT: ${DB_PERSISTENT:-true}
     healthcheck:
       test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
       interval: 15s

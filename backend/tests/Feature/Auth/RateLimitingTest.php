@@ -73,4 +73,30 @@ class RateLimitingTest extends TestCase
             $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
         }
     }
+
+    /** API_RATE_LIMIT_PER_USER: the end-to-end suite raises it (frontend/e2e/run-isolated.sh). */
+    public function test_a_test_environment_can_set_the_allowance_per_user(): void
+    {
+        config(['platform.rate_limits.api_per_user' => '3']);
+        $token = $this->tokenFor(User::factory()->create());
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+        }
+        $this->assertApiError($this->withToken($token)->getJson('/api/v1/auth/me'), 429);
+    }
+
+    public function test_an_allowance_that_is_not_a_positive_number_keeps_120(): void
+    {
+        foreach (['0', '-5', 'many'] as $value) {
+            config(['platform.rate_limits.api_per_user' => $value]);
+            $this->forgetAuthenticatedUser();
+            $token = $this->tokenFor(User::factory()->create());
+
+            for ($i = 0; $i < 120; $i++) {
+                $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+            }
+            $this->assertApiError($this->withToken($token)->getJson('/api/v1/auth/me'), 429);
+        }
+    }
 }

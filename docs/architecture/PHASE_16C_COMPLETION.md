@@ -161,9 +161,16 @@ message, in Uzbek and Russian:
 
 No token exists, so nothing is stored or revoked and no further request
 is made (the tests check that no `auth/me`, organization context or
-logout request follows). Accounts that belong elsewhere without a
-challenge — staff in the customer app, a Super Admin who has not set up
-two-factor — get the refusal they got before (§6).
+logout request follows).
+
+Follow-up (approved after the 16c report): accounts that get a token but
+belong elsewhere — a factory owner or employee, a Super Admin who has not
+set up two-factor — were refused by the customer app as "Hisobingiz
+bloklangan." and their new token was left valid on the server. Now the app
+revokes that token (`auth/logout`) and says where the account belongs:
+"Bu hisob korxona ilovasi uchun. Ilovaga mijoz hisobingiz bilan kiring."
+(Russian: "Этот аккаунт — для приложения предприятия…"), or the admin
+panel message above. The organization app already revoked such tokens.
 
 ## 3. Mobile release (package G)
 
@@ -211,11 +218,17 @@ measure the limiter. Method, numbers and how to repeat it:
   as much CPU as PHP. With persistent PDO connections (an experiment in the
   sandbox container only, not in the repository): about **170 requests a
   second**, p95 77 ms at 100, 70 sessions in all, now limited by PHP CPU.
-- **Found on the way:** the public directory (`GET /factories…`) is
+- **Found on the way:** the public directory (`GET /factories…`) was
   limited per IP address (60 a minute) even with a token; customers behind
-  one carrier address share it.
-
-Both are proposals for the owner (§6), not changes made here.
+  one carrier address shared it.
+- **Follow-ups, approved after the report and done:** `DB_PERSISTENT`
+  (one kept connection per PHP-FPM worker, on in the app container; the
+  smoke test checks it) — the same test then levelled off at **about 190
+  requests a second**, p95 62 ms at 100 and 106 ms at 150, 0 errors; and
+  signed-in requests to public routes count per user (a minute of 5
+  directory requests a second from one address: none refused). PHP-FPM's
+  on-demand workers can delay a sudden rise in traffic by a few seconds —
+  noted in LOAD_TEST.md §3, not changed.
 
 ## 5. Verification
 
@@ -234,9 +247,9 @@ Both are proposals for the owner (§6), not changes made here.
   action (session, sizes) and the error boundary (34 new tests); lint,
   typecheck, Vitest (144), build, Playwright (28).
 - **Mobile:** scrubbing and set-up tests in the core (25), the 202 refusal
-  and the version formula in both apps (customer 138, organization 96
-  tests passed; the live-API tests skip without a live server); analyze
-  and format. Debug APKs of both apps contain the native
+  and the version formula in both apps; analyze and format. With the
+  follow-ups: customer 141, organization 96 tests passed (the live-API
+  tests skip without a live server). Debug APKs of both apps contain the native
   SDK; a release bundle signed with a throwaway upload key verifies
   (`jarsigner`), version 0.8.0 / 80000.
 - **GlitchTip end to end** in the sandbox, with the production images and
@@ -251,20 +264,29 @@ Both are proposals for the owner (§6), not changes made here.
   values) appears in any stored event; a storage outage was not sent.
   Ingest scrubbing on, events still accepted.
 - The production smoke test with the new images; the load test (§4).
+- **Follow-ups:** backend 898 tests (38 728 assertions) and Pint clean;
+  `PublicRouteLimitTest` (an address that used up its 60 still serves
+  signed-in customers, 120 a minute per user, estimates per user) and
+  `PersistentConnectionTest` (off unless set; a kept connection comes
+  back with no transaction open and its `SET LOCAL` gone); mutants
+  RL1–RL4 and PC1–PC2 killed, the 5 older ones on
+  `AppServiceProvider.php` re-run and killed. The production smoke test
+  with the changed files (the new step: 40 requests opened 1 database
+  session; with `DB_PERSISTENT=false` the same requests opened 40) and
+  the load test again (§4). The customer app: a factory owner, an
+  employee and a Super Admin each see their message, the issued token is
+  revoked, nothing is stored (fails with the old refusal).
 
 ## 6. Open (for the owner)
+
+The four follow-ups the 16c report proposed were approved and are done:
+persistent database connections and the directory limit per user (§4),
+the customer app's refusal of staff accounts (§2) and the flaky search
+test (its fixture now has fixed phone numbers). Still open:
 
 - **Account deletion** (Play policy; [RELEASE_CHECKLIST.md](../mobile/RELEASE_CHECKLIST.md)
   §7): needs a decision on what is deleted and what the factories keep,
   and its own implementation — blocks the customer app's production
   release.
-- **Persistent database connections** or PgBouncer (§4): roughly doubles
-  capacity; its own change and test pass.
-- **Directory limit per user** when a token is sent (§4).
-- **Customer app, staff accounts:** a staff account or a Super Admin
-  without a challenge is refused with "Hisobingiz bloklangan." (the
-  generic sign-in refusal), and the token the API issued is not revoked
-  (the organization app revokes it). A small change of its own: the
-  "this account is for another app" message and a logout.
 - Accounts and decisions of Q12 (Play Console, upload key, Firebase, map
   tiles, privacy-policy URL) and the GitHub environment `mobile-release`.

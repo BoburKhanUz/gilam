@@ -424,7 +424,7 @@ build + widget tests; Next.js type-check/lint/build. Fix all critical
 failures before proceeding — no disabling failing tests.
 
 **Status: COMPLETED** (GitHub Actions enabled by the owner on 2026-10-03;
-first CI run pending). Audit: `docs/architecture/PHASE_15_QA_AUDIT.md`
+first green CI run on 2026-10-17). Audit: `docs/architecture/PHASE_15_QA_AUDIT.md`
 (QF1–QF11). As built: `docs/architecture/PHASE_15_QA_FINAL.md`.
 - Uploads refused with 503 `storage_unavailable` when storage fails (no
   bogus path); idempotency keys for order placement, staff orders, order

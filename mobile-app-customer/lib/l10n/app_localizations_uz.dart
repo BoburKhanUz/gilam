@@ -131,6 +131,9 @@ class AppLocalizationsUz extends AppLocalizations {
   String get accountForAdminPanel => 'Bu hisob administrator paneli uchun. Ilovaga mijoz hisobingiz bilan kiring.';
 
   @override
+  String get accountForOrganizationApp => 'Bu hisob korxona ilovasi uchun. Ilovaga mijoz hisobingiz bilan kiring.';
+
+  @override
   String get offlineBanner => 'Internet yoʻq — maʼlumotlar yangilanmagan boʻlishi mumkin.';
 
   @override

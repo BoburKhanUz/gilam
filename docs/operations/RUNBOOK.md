@@ -36,7 +36,9 @@ Signs: `- database: …` in the heartbeat alert, API errors, `/up` answering 500
   cause, then `./dc.sh up -d`.
 - A query that runs for minutes: `./dc.sh exec ops psql -d postgres -c 'SELECT pg_terminate_backend(<pid>)'`.
 - "too many connections" (limit 100): look for stuck queries as above;
-  `PHP_FPM_MAX_CHILDREN` must stay well below the limit.
+  every PHP-FPM worker keeps one connection (`DB_PERSISTENT`), so
+  `PHP_FPM_MAX_CHILDREN` must stay well below the limit
+  ([DEPLOYMENT.md](DEPLOYMENT.md) §8).
 - Password refused after a change: §9.
 - Wrong or lost data: [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3.4 (copy
   rows from a backup) or §3.3 (restore everything).

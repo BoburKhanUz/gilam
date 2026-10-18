@@ -8,7 +8,7 @@
 # The tokens come from deploy/load/prepare.php (throwaway stacks only).
 # Environment: API_HOST (default api.carpet.test), API_ADDRESS (where that
 # host is reached, default 127.0.0.1), CA_FILE (a CA to trust, e.g. Caddy's
-# local CA of the smoke stack), STEPS / STEP_SECONDS (see api.js),
+# local CA of the smoke stack), STEPS / STEP_SECONDS / DIRECTORY_RATE (see api.js),
 # STATS_FILTER (the containers to sample, default carpet-smoke).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -39,5 +39,5 @@ docker run --rm --network host --add-host "$host:${API_ADDRESS:-127.0.0.1}" \
     -v "$tokens:/load/tokens.json:ro" -v "$PWD/deploy/load/api.js:/load/api.js:ro" -v "$out:/out" \
     "${ca_args[@]}" \
     -e TOKENS=/load/tokens.json -e API="https://$host/api/v1" \
-    -e STEPS="${STEPS:-25,50,100,200,300}" -e STEP_SECONDS="${STEP_SECONDS:-60}" \
+    -e STEPS="${STEPS:-25,50,100,200,300}" -e STEP_SECONDS="${STEP_SECONDS:-60}" -e DIRECTORY_RATE="${DIRECTORY_RATE:-9}" \
     grafana/k6:2.3.0 run --summary-export /out/summary.json /load/api.js | tee "$out/k6.txt"

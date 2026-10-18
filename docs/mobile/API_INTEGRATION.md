@@ -47,7 +47,9 @@ an order, and a `final_priced` history event.
 Token + `expires_at` in `flutter_secure_storage`; loaded once into memory
 (`TokenHolder`). Start: no token → Welcome; expired → wiped, Welcome;
 otherwise `auth/me` (401/403 → wiped; offline → signed in with the cached
-user). Staff accounts are refused (they belong to the organization app).
+user). Staff and Super Admin accounts are refused at sign-in with a message
+saying where they belong (the organization app, the admin panel) and the
+token the API just issued is revoked (Phase 16c).
 Logout: `auth/logout` (best effort), wipe token and personal cache.
 No refresh tokens exist (30-day expiry).
 

@@ -7,8 +7,8 @@
 //    profile, the addresses, the account), stepped up in requests per
 //    second (STEPS, default 25,50,100,150,200; STEP_SECONDS each);
 //  - directory: the public factory list and a factory with its prices,
-//    0.9 per second — the API allows 60 a minute per address on public
-//    routes, signed in or not, and this generator is one address;
+//    signed in, DIRECTORY_RATE per 10 seconds (default 9, as in the first
+//    baseline, when public routes still counted per address);
 //  - orders: customers placing orders, 1 per second;
 //  - staff: the organization app's reads, 4 per second.
 // Requests are spread over the prepared accounts (deploy/load/prepare.php)
@@ -55,7 +55,7 @@ export const options = {
     directory: {
       executor: 'constant-arrival-rate',
       exec: 'directory',
-      rate: 9,
+      rate: Number(__ENV.DIRECTORY_RATE || 9),
       timeUnit: '10s',
       duration: `${TOTAL_SECONDS}s`,
       preAllocatedVUs: 2,
@@ -110,8 +110,7 @@ function request(method, path, token, { body = null, name = path, kind = 'read',
   return response;
 }
 
-// The factories and their services, read once (as a customer: the public
-// directory is limited per address, and every request here comes from one).
+// The factories and their services, read once, as a customer.
 export function setup() {
   const token = accounts.customers[0];
   const list = http.get(`${API}/factories?per_page=50`, { headers: headers(token) });

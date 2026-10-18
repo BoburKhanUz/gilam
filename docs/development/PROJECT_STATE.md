@@ -19,18 +19,19 @@ Living document. Update after every completed phase / major milestone.
 - Phase 12 — Super Admin Web Application (Next.js): **COMPLETED**
 - Phase 13 — Notifications & Integrations: **COMPLETED**
 - Phase 14 — Security Audit: **COMPLETED**
-- Phase 15 — Testing & QA: **COMPLETED** (CI on GitHub: jobs are not started
-  until the account's billing is fixed — owner)
+- Phase 15 — Testing & QA: **COMPLETED** (CI green on GitHub since
+  2026-10-17)
 - Phase 16 — Production Readiness: **COMPLETED** (16a, 16b, 16c; verified
-  locally — the first deploy and the owner's accounts are pending)
+  locally and in CI — the first deploy and the owner's accounts are
+  pending)
 - Post-Phase-16 — Final System Check: **NEXT**
 
 ## Phase 16 Checkpoint
 
 ```
 PHASE: 16
-STATUS: COMPLETED (verified locally; first deploy on a real server and
-the owner's accounts pending)
+STATUS: COMPLETED (verified locally and in CI; first deploy on a real
+server and the owner's accounts pending)
 
 BASELINE: main at 6c8cb89 (Phase 15 and PR #1, the customer app redesign)
 — 796 tests / 35,697 assertions, 136 API routes, 32 migrations. Audit at
@@ -52,36 +53,54 @@ GATE:
     the two-factor challenge with their own message; signed release
     bundles workflow, version-code policy, RELEASE_CHECKLIST.md
     (package G); load-test baseline (PF14) (PHASE_16C_COMPLETION.md)
-[x] Backend 893 tests / 38,244 assertions green; Pint clean (557
+[x] 16c follow-ups (approved after the 16c report): persistent database
+    connections (DB_PERSISTENT, app container); signed-in requests to
+    public routes counted per user; the customer app refuses staff and
+    Super Admin accounts with their own message and revokes the token;
+    the flaky search test fixed (fixed phone numbers)
+[x] Backend 900 tests / 39,127 assertions green; Pint clean (559
     files); 33 migrations, none pending; 144 routes = 144 OpenAPI
     operations
-[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29 and the 7 older
-    mutants on bootstrap/app.php re-run — all killed
+[x] Mutation: 16b 45 new + 66 re-run; 16c ER1–ER29, RL1–RL6, PC1–PC2
+    and the 12 older mutants on bootstrap/app.php and
+    AppServiceProvider.php re-run — all killed
 [x] Web: Vitest 144, tsc, eslint, production build; Playwright 28 / 28
     (throwaway database)
-[x] Mobile: core 25, customer 138, organization 96 tests (live-API
-    tests skipped: no live server); analyze and format clean; debug APKs of both apps; a release bundle signed with
-    a throwaway upload key verifies
-[x] Production stack: smoke test with the 16c images; GlitchTip end to
-    end (API, admin web, Dart; no personal data stored); load test —
-    0 errors, p95 139 ms at 54 requests/s, levels off at ~80 requests/s
-    (one database connection per request; ~170 with persistent
-    connections, experiment only)
-[ ] CI on GitHub: every job of the last runs (this branch and the
-    Dependabot PRs) was refused before it started — "recent account
-    payments have failed or your spending limit needs to be increased"
-    (Billing & plans, owner)
+[x] Mobile: core 25, customer 141, organization 96 tests (the live-API
+    tests skip without a server); analyze and format clean; debug APKs
+    of both apps; a release bundle signed with a throwaway upload key
+    verifies
+[x] Production stack: smoke test with the follow-up images (40 requests
+    open a few database sessions, not 40); GlitchTip end to end (API,
+    admin web, Dart; no personal data stored); load test, 0 errors — as
+    first configured ~80 requests/s (one database connection per
+    request), with the follow-ups ~190 requests/s, p95 62 ms at 100
+[x] CI on GitHub green on ebdebab (all nine jobs, push and pull
+    request; PR #23). Until the repository became public the jobs were
+    refused for billing. The first real run of the production smoke
+    test found backend/resources/views missing from fresh checkouts (an
+    empty directory) — kept with a .gitkeep
+[x] After the merge (main 41a8f05) the first CI run on main failed one
+    end-to-end test: an unreachable API did not recover on retry. Cause:
+    as one Super Admin the suite makes about 140 API requests in its
+    first minute, over the 120 per user; that run was fast enough for
+    the retry to land in the full minute, and it got 429. Reproduced
+    locally on the unchanged test. The end-to-end API now allows 1000 a
+    minute per user (API_RATE_LIMIT_PER_USER, test environments only;
+    production keeps 120), the navigation checks also fail on an error
+    state (they passed despite 429 answers), and CI uploads the
+    Playwright traces from frontend/test-results (the old path was
+    wrong). With its data loaded, the 390 px check found a real layout
+    bug: once payments are recorded, the dashboard chart's hidden table
+    (for screen readers) widened a phone-width page by 58 px; it is now
+    hidden by a wrapper and stays a table for assistive technology
 [ ] Owner: the first deploy on a real VM (DEPLOYMENT.md §6), accounts
     and decisions Q1, Q4, Q12, Q14, the account deletion decision
     (RELEASE_CHECKLIST.md §7)
 
 KNOWN ISSUES / LIMITATIONS: PHASE_16C_COMPLETION.md §6 (account deletion
-blocks the customer app's Play release; persistent database connections
-and the directory's per-address limit proposed; the customer app's
-refusal of staff accounts); the ListEndpointsTest search test fails in
-a few per cent of runs (its search "100%" also matches a random factory
-phone containing 100; a test-only fix is proposed, not applied);
-upstream image findings (audit §10.2).
+blocks the customer app's Play release; the owner's accounts); upstream
+image findings (audit §10.2).
 
 NEXT PHASE:
 Post-Phase-16 — Final System Check (IMPLEMENTATION_PLAN.md), after the
@@ -1337,8 +1356,7 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 
 - The owner's decisions and accounts before the first deploy and the
   Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12, Q14),
-  PHASE_16C_COMPLETION.md §6, RELEASE_CHECKLIST.md §2 and §7; GitHub
-  billing (CI jobs are refused before they start).
+  PHASE_16C_COMPLETION.md §6, RELEASE_CHECKLIST.md §2 and §7.
 - The first deploy (DEPLOYMENT.md §6), then the Final System Check
   (IMPLEMENTATION_PLAN.md).
 - Confirm the four Phase 3 decisions listed above.
@@ -1369,6 +1387,14 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
   community images.
 - 2026-09-27: One PHP image serves app, queue and scheduler (different
   commands, identical code and configuration).
+- 2026-10-17: The repository is public (owner's decision): GitHub
+  Actions minutes are free. Its whole history was then checked: no
+  keys, tokens, credentials, `.env` files or real personal data.
+- 2026-10-18: The per-user API allowance is configurable
+  (`API_RATE_LIMIT_PER_USER`, empty = 120) only so the end-to-end run
+  can allow 1000 a minute; production and the backend tests keep 120
+  (owner's choice over a separate Super Admin per test file or turning
+  the limits off in end-to-end runs).
 
 ## Database State
 

@@ -265,6 +265,11 @@ made-up accounts.
 | `POSTGRES_EFFECTIVE_CACHE_SIZE` | `3GB` | `1536MB` |
 | `REDIS_MAXMEMORY` | `512mb` | `256mb` |
 
+Each PHP-FPM worker keeps one database connection (`DB_PERSISTENT`, on in
+the app container; [LOAD_TEST.md](LOAD_TEST.md)): `PHP_FPM_MAX_CHILDREN`,
+plus the queue worker, the scheduler, the ops jobs and GlitchTip, stays
+below PostgreSQL's `max_connections=100`.
+
 Disk: the database, four local dumps per database, about 1.1 GB of images
 per release, container logs capped at 100 MB per container. The disk check
 alerts at 80 % ([RUNBOOK.md](RUNBOOK.md) §6).

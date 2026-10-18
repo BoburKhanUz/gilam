@@ -314,6 +314,12 @@ abstract class AppLocalizations {
   /// **'Bu hisob administrator paneli uchun. Ilovaga mijoz hisobingiz bilan kiring.'**
   String get accountForAdminPanel;
 
+  /// No description provided for @accountForOrganizationApp.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu hisob korxona ilovasi uchun. Ilovaga mijoz hisobingiz bilan kiring.'**
+  String get accountForOrganizationApp;
+
   /// No description provided for @offlineBanner.
   ///
   /// In uz, this message translates to:
