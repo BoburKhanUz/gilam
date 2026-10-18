@@ -143,7 +143,10 @@ mutations, in-progress and success feedback.
   secure storage → Home. Server field errors are shown under the fields.
 - **Login:** phone or e-mail + password → `POST auth/login`. 401 → "Telefon
   raqam yoki parol notoʻgʻri"; 403 → "Hisobingiz bloklangan"; 429 → wait
-  message with `Retry-After`.
+  message with `Retry-After`. An account of another app — a factory owner
+  or employee, or a Super Admin (also the 202 two-factor challenge) — reads
+  "Bu hisob korxona ilovasi uchun…" / "Bu hisob administrator paneli
+  uchun…", and the token the API issued is revoked (Phase 16c).
 - **Session:** the token and its `expires_at` live in
   `flutter_secure_storage` (Android Keystore / iOS Keychain). On start the
   app restores the token and calls `auth/me`; an expired or revoked token

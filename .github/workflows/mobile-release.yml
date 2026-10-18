@@ -1,0 +1,120 @@
+# Phase 16c: signed Android App Bundles for Google Play
+# (docs/mobile/RELEASE_CHECKLIST.md). Run by hand: Actions → "Mobile release
+# bundles" → Run workflow. Both apps are tested, then built with the
+# production --dart-defines and signed with the upload key from the
+# secrets; the .aab files are kept as workflow artifacts for a person to
+# upload to Play Console. Nothing is published from here.
+#
+# Secrets (environment "mobile-release"): ANDROID_UPLOAD_KEYSTORE_BASE64,
+# ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS,
+# ANDROID_UPLOAD_KEY_PASSWORD, CUSTOMER_APP_GOOGLE_SERVICES_JSON,
+# ORGANIZATION_APP_GOOGLE_SERVICES_JSON. Variables: MOBILE_API_BASE_URL,
+# MOBILE_MAP_TILE_URL, CUSTOMER_APP_ERROR_DSN, ORGANIZATION_APP_ERROR_DSN.
+name: Mobile release bundles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.47.5"
+
+jobs:
+  bundle:
+    name: Bundle ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: mobile-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: mobile-app-customer
+            maps: true
+            error_dsn: CUSTOMER_APP_ERROR_DSN
+            google_services: CUSTOMER_APP_GOOGLE_SERVICES_JSON
+          - app: mobile-app-organization
+            maps: false
+            error_dsn: ORGANIZATION_APP_ERROR_DSN
+            google_services: ORGANIZATION_APP_GOOGLE_SERVICES_JSON
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      # Everything, the version-code policy included, before anything is signed.
+      - run: flutter test
+
+      - name: Production settings
+        env:
+          API_BASE_URL: ${{ vars.MOBILE_API_BASE_URL }}
+          MAP_TILE_URL: ${{ vars.MOBILE_MAP_TILE_URL }}
+          ERROR_DSN: ${{ vars[matrix.error_dsn] }}
+          NEEDS_MAP: ${{ matrix.maps }}
+        run: |
+          [ -n "$API_BASE_URL" ] || { echo "::error::variable MOBILE_API_BASE_URL is not set"; exit 1; }
+          if [ "$NEEDS_MAP" = "true" ] && [ -z "$MAP_TILE_URL" ]; then
+            echo "::error::variable MOBILE_MAP_TILE_URL is not set"; exit 1
+          fi
+          [ -n "$ERROR_DSN" ] || echo "::warning::no ${{ matrix.error_dsn }}: this build reports no crashes"
+
+      - name: Upload key and Firebase configuration
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ secrets[matrix.google_services] }}
+        run: |
+          set -euo pipefail
+          for name in UPLOAD_KEYSTORE_BASE64 UPLOAD_KEYSTORE_PASSWORD UPLOAD_KEY_ALIAS UPLOAD_KEY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::secret ANDROID_${name} is not set"; exit 1; }
+          done
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/upload.jks" "$UPLOAD_KEYSTORE_PASSWORD" "$UPLOAD_KEY_ALIAS" "$UPLOAD_KEY_PASSWORD" > android/key.properties
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else
+            echo "::warning::no ${{ matrix.google_services }}: push notifications are off in this build"
+          fi
+
+      - name: Build the signed bundle
+        env:
+          API_BASE_URL: ${{ vars.MOBILE_API_BASE_URL }}
+          MAP_TILE_URL: ${{ vars.MOBILE_MAP_TILE_URL }}
+          ERROR_DSN: ${{ vars[matrix.error_dsn] }}
+        run: >-
+          flutter build appbundle --release
+          --dart-define=APP_ENV=production
+          --dart-define=API_BASE_URL="$API_BASE_URL"
+          --dart-define=MAP_TILE_URL="$MAP_TILE_URL"
+          --dart-define=ERROR_DSN="$ERROR_DSN"
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f android/key.properties android/app/google-services.json "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-${{ github.sha }}
+          path: ${{ matrix.app }}/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30

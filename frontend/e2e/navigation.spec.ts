@@ -9,7 +9,9 @@ import { t, watchConsole } from "./helpers";
  * viewport, logout in another tab, a session revoked or expired on the
  * server, a stale form after the session ended, and the API being
  * unreachable. Session tests use a second Super Admin of this throwaway run
- * and change its token in the throwaway database only.
+ * and change its token in the throwaway database only. A page passes only
+ * with its data: an error state (a refused or failed API request) fails it,
+ * not just a missing heading.
  */
 const pages = [
   { path: "/", heading: t.dashboard.title },
@@ -55,8 +57,10 @@ test("refresh and direct URLs keep every protected page", async ({ page }) => {
   for (const p of pages) {
     await page.goto(p.path);
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
+    await expect(page.getByTestId("error-state")).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
+    await expect(page.getByTestId("error-state")).toHaveCount(0);
   }
   await page.goto("/factories");
   await page.getByTestId("factories-table").locator("tbody a").first().click();
@@ -65,6 +69,7 @@ test("refresh and direct URLs keep every protected page", async ({ page }) => {
   await page.reload();
   await expect(page).toHaveURL(detail);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("error-state")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
@@ -73,15 +78,20 @@ test("back and forward walk the history without errors", async ({ page }) => {
   for (const p of pages.slice(0, 3)) {
     await page.goto(p.path);
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
+    await expect(page.getByTestId("error-state")).toHaveCount(0);
   }
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: t.factories.title })).toBeVisible();
+  await expect(page.getByTestId("error-state")).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
+  await expect(page.getByTestId("error-state")).toHaveCount(0);
   await page.goForward();
   await expect(page.getByRole("heading", { level: 1, name: t.factories.title })).toBeVisible();
+  await expect(page.getByTestId("error-state")).toHaveCount(0);
   await page.goForward();
   await expect(page.getByRole("heading", { level: 1, name: t.plans.title })).toBeVisible();
+  await expect(page.getByTestId("error-state")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
@@ -90,6 +100,7 @@ test("a 390 px viewport needs no horizontal scrolling on any main page", async (
   for (const p of pages) {
     await page.goto(p.path);
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
+    await expect(page.getByTestId("error-state")).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${p.path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
   }

@@ -32,5 +32,7 @@ export default defineConfig({
     { name: "admin", testMatch: /admin\.spec\.ts/, use: { storageState: "e2e/.auth/admin.json" }, dependencies: ["auth"] },
     // Phase 15 (QF8): navigation, sessions and outages — after the others (it pauses the API once).
     { name: "navigation", testMatch: /navigation\.spec\.ts/, use: { storageState: "e2e/.auth/admin.json" }, dependencies: ["admin"] },
+    // Phase 16b: two-factor authentication of a third Super Admin, signed in by the test itself.
+    { name: "two-factor", testMatch: /two-factor\.spec\.ts/, dependencies: ["navigation"] },
   ],
 });

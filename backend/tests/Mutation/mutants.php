@@ -23,6 +23,14 @@ declare(strict_types=1);
  *   prohibited_if and required_with rules, so the request is refused anyway.
  * - P6-M15 remaining_amount without GREATEST in the Phase 6 migration: the
  *   column is dropped and redefined by 2026_10_02_000003 (Phase 7).
+ * - Phase 16c, the SDK settings that back up ErrorReportScrubber
+ *   (send_default_pii, max_request_body_size, the breadcrumb switches):
+ *   whatever they let through, before_send removes, so no report differs.
+ *   The two guards against trace headers on outgoing requests
+ *   (tracing.http_client_requests, trace_propagation_targets) likewise
+ *   cover each other; the timeouts need a slow server to tell apart.
+ * - Phase 16c, DB_PERSISTENT's production default in docker-compose.prod.yml
+ *   is no PHP code: the production smoke test checks it (database sessions).
  * Phase 5–13 mutants whose code was later rewritten were not carried over.
  */
 
@@ -31,6 +39,12 @@ $idempotency = ['tests/Feature/Idempotency'];
 $storage = ['tests/Feature/Storage', 'tests/Feature/Integrity/TransactionRollbackTest.php', 'tests/Feature/FactoryManagement/FactoryProfileTest.php',
     'tests/Feature/CustomerManagement/CustomerProfileTest.php'];
 $outage = ['tests/Feature/Storage', 'tests/Feature/Infrastructure/RedisOutageTest.php'];
+$support = ['tests/Feature/Platform/CustomerPasswordResetTest.php'];
+$twoFactor = ['tests/Feature/Auth/TwoFactorLoginTest.php', 'tests/Feature/Auth/TwoFactorManagementTest.php', 'tests/Unit/Support/Auth'];
+$errors = ['tests/Feature/Infrastructure/ErrorReportingTest.php', 'tests/Unit/Support/Operations/ErrorReportScrubberTest.php',
+    'tests/Feature/Infrastructure/TestEnvironmentIsolationTest.php'];
+$limits = ['tests/Feature/Security/PublicRouteLimitTest.php', 'tests/Feature/Auth/RateLimitingTest.php', 'tests/Feature/Pricing/PublicEstimateTest.php'];
+$connections = ['tests/Feature/Infrastructure/PersistentConnectionTest.php'];
 
 return [
     // customer management, tenant scope (Phase 5): 21
@@ -377,7 +391,7 @@ return [
     ['P12-P7', 'unknown plan accepted', 'app/Http/Requests/Api/V1/Admin/ListSubscriptionPaymentsRequest.php', '&& ! SubscriptionPlan::query()->whereKey((int) $plan)->exists()', '&& false', ['tests/Feature/Platform']],
     ['P12-P8', 'plan_recorded always', 'app/Http/Resources/PlatformSubscriptionPaymentResource.php', '\'plan_recorded\' => $this->subscription_plan_id !== null,', '\'plan_recorded\' => true,', ['tests/Feature/Platform']],
     ['P12-A1', 'scope inverted', 'app/Domain/Platform/PlatformAuditScope.php', 'self::PLATFORM_PREFIXES, true) ? self::PLATFORM : self::FACTORY;', 'self::PLATFORM_PREFIXES, true) ? self::FACTORY : self::PLATFORM;', ['tests/Feature/Platform']],
-    ['P12-A2', 'customers are platform', 'app/Domain/Platform/PlatformAuditScope.php', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\'];', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\', \'customer\'];', ['tests/Feature/Platform']],
+    ['P12-A2', 'customers are platform', 'app/Domain/Platform/PlatformAuditScope.php', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\', \'admin\'];', 'public const PLATFORM_PREFIXES = [\'factory\', \'owner\', \'subscription\', \'subscription_payment\', \'subscription_plan\', \'admin\', \'customer\'];', ['tests/Feature/Platform']],
     ['P12-A3', 'metadata always', 'app/Http/Resources/PlatformAuditLogResource.php', '\'metadata\' => $platform ? (object) ($this->metadata ?? []) : null,', '\'metadata\' => (object) ($this->metadata ?? []),', ['tests/Feature/Platform']],
     ['P12-A4', 'actor name always', 'app/Http/Resources/PlatformAuditLogResource.php', '\'name\' => $platform ? $this->actor->name : null,', '\'name\' => $this->actor->name,', ['tests/Feature/Platform']],
     ['P12-A5', 'platform scope AND', 'app/Domain/Platform/PlatformAuditScope.php', '                    $q->orWhere(\'action\', \'like\', $pattern);', '                    $q->where(\'action\', \'like\', $pattern);', ['tests/Feature/Platform']],
@@ -392,7 +406,7 @@ return [
     ['P12-F1', 'plan filter ignored', 'app/Http/Controllers/Api/V1/Admin/FactoryController.php', "->when(\$request->validated('plan_id'), fn (Builder \$q, int|string \$plan) => \$q\n                ->whereHas('latestSubscription',", "->when(false, fn (Builder \$q, int|string \$plan) => \$q\n                ->whereHas('latestSubscription',", ['tests/Feature/Platform']],
     ['P12-F2', 'plan filter any term', 'app/Http/Controllers/Api/V1/Admin/FactoryController.php', '->whereHas(\'latestSubscription\',', '->whereHas(\'subscriptions\',', ['tests/Feature/Platform']],
     ['P12-C1', 'catalogue types swapped', 'app/Http/Controllers/Api/V1/Admin/SubscriptionPlanController.php', '\'type\' => $f->isLimit() ? \'limit\' : \'flag\'', '\'type\' => $f->isLimit() ? \'flag\' : \'limit\'', ['tests/Feature/Platform']],
-    ['P12-R1', 'platform routes open to owners', 'routes/api/v1.php', 'Route::middleware([\'auth:sanctum\', \'active\', \'role:super_admin\'])->prefix(\'admin\')', 'Route::middleware([\'auth:sanctum\', \'active\', \'role:super_admin,factory_owner\'])->prefix(\'admin\')', ['tests/Feature/Platform']],
+    ['P12-R1', 'platform routes open to owners', 'routes/api/v1.php', 'Route::middleware([\'auth:sanctum\', \'active\', \'role:super_admin\', \'two-factor\'])->prefix(\'admin\')', 'Route::middleware([\'auth:sanctum\', \'active\', \'role:super_admin,factory_owner\', \'two-factor\'])->prefix(\'admin\')', ['tests/Feature/Platform']],
 
     // notifications, recipients, push, storage URLs (Phase 13): 78
     ['P13-R1', 'suspended customer', 'app/Domain/Notifications/RecipientResolver.php', "            ->where('role', UserRole::CUSTOMER)\n            ->where('status', UserStatus::ACTIVE)", '            ->where(\'role\', UserRole::CUSTOMER)', ['tests/Feature/Notifications']],
@@ -555,4 +569,97 @@ return [
     ['DU3', 'no stable code', 'app/Exceptions/ApiExceptionRenderer.php', 'return ApiResponse::error($e->getMessage(), 503, extra: [\'code\' => $e->rule],', 'return ApiResponse::error($e->getMessage(), 503,', $outage],
     ['RO1', 'Redis outage not recognised', 'app/Exceptions/ApiExceptionRenderer.php', '        if (self::isCacheOutage($e)) {', '        if (false) {', $outage],
     ['RO2', 'cause chain not walked', 'app/Exceptions/ApiExceptionRenderer.php', '$current = $current->getPrevious()', '$current = null', $outage],
+
+    // Phase 16b: customer password reset by the Super Admin (Q13)
+    ['CS1', 'lookup finds any role', 'app/Domain/Platform/CustomerSupport.php', "            ->where('role', UserRole::CUSTOMER)\n", '', $support],
+    ['CS2', 'lookup by partial value', 'app/Domain/Platform/CustomerSupport.php', "->where(str_contains(\$identifier, '@') ? 'email' : 'phone', \$identifier)", "->where(str_contains(\$identifier, '@') ? 'email' : 'phone', 'like', '%'.\$identifier.'%')", $support],
+    ['CS3', 'lookup not normalised', 'app/Domain/Platform/CustomerSupport.php', '$identifier = PhoneNumber::normalizeLoginIdentifier($login);', '$identifier = $login;', $support],
+    ['CS4', 'reset accepts any role', 'app/Domain/Platform/CustomerSupport.php', '        if ($customer->role !== UserRole::CUSTOMER) {', '        if (false) {', $support],
+    ['CS5', 'sessions survive the reset', 'app/Domain/Platform/CustomerSupport.php', "            \$customer->tokens()->delete();\n", '', $support],
+    ['CS6', 'lock not lifted', 'app/Domain/Platform/CustomerSupport.php', '            RateLimiter::clear(AuthenticateUser::failuresKey($login));', '', $support],
+    ['CS7', 'only the phone unlocked', 'app/Domain/Platform/CustomerSupport.php', 'array_filter([$customer->phone, $customer->email])', 'array_filter([$customer->phone])', $support],
+    ['CS8', 'reset not audited', 'app/Domain/Platform/CustomerSupport.php', "            \$this->audit->record(\$admin, AuditAction::ADMIN_CUSTOMER_PASSWORD_RESET, \$customer);\n", '', $support],
+    ['CS9', 'support actions are factory scope', 'app/Domain/Platform/PlatformAuditScope.php', "'subscription_plan', 'admin'];", "'subscription_plan'];", $support],
+
+    // Phase 16b: Super Admin two-factor authentication (Q10)
+    ['TF1', 'the password alone signs in', 'app/Actions/Auth/AuthenticateUser.php', '        if ($user->hasTwoFactorEnabled()) {', '        if (false) {', $twoFactor],
+    ['TF2', 'a key waiting for its first code counts as on', 'app/Models/User.php', 'return $this->two_factor_confirmed_at !== null && $this->hasTwoFactorSecret();', 'return $this->hasTwoFactorSecret();', $twoFactor],
+    ['TF3', 'used steps accepted again', 'app/Support/Auth/Totp.php', 'if ($after !== null && $step <= $after) {', 'if (false) {', $twoFactor],
+    ['TF4', 'replay check not atomic', 'app/Actions/Auth/TwoFactorAuthentication.php', "            ->where(fn (\$q) => \$q->whereNull('two_factor_last_used_step')->orWhere('two_factor_last_used_step', '<', \$step))\n", '', $twoFactor],
+    ['TF5', 'window of two steps', 'app/Support/Auth/Totp.php', 'public const WINDOW = 1;', 'public const WINDOW = 2;', $twoFactor],
+    ['TF6', 'no clock drift allowed', 'app/Support/Auth/Totp.php', 'public const WINDOW = 1;', 'public const WINDOW = 0;', $twoFactor],
+    ['TF7', 'HOTP truncation offset fixed', 'app/Support/Auth/Totp.php', '$offset = ord($hash[19]) & 0x0F;', '$offset = 0;', $twoFactor],
+    ['TF8', 'no account lock', 'app/Actions/Auth/TwoFactorAuthentication.php', 'if (RateLimiter::tooManyAttempts($key, self::MAX_FAILURES)) {', 'if (false) {', $twoFactor],
+    ['TF9', 'wrong codes not counted', 'app/Actions/Auth/TwoFactorAuthentication.php', '        RateLimiter::hit($key, self::FAILURE_WINDOW_SECONDS);', '', $twoFactor],
+    ['TF10', 'no warning on the lock', 'app/Actions/Auth/TwoFactorAuthentication.php', 'if (RateLimiter::attempts($key) === self::MAX_FAILURES) {', 'if (false) {', $twoFactor],
+    ['TF11', 'a right code does not clear the count', 'app/Actions/Auth/TwoFactorAuthentication.php', '        RateLimiter::clear(self::failuresKey($user));', '', $twoFactor],
+    ['TF12', 'the lock not checked at login', 'app/Actions/Auth/AuthenticateUser.php', '            $this->twoFactor->assertNotLocked($user, $ip);', '', $twoFactor],
+    ['TF13', 'recovery codes reusable', 'app/Actions/Auth/TwoFactorAuthentication.php', "            ->whereNull('used_at')\n            ->where('code_hash'", "            ->where('code_hash'", $twoFactor],
+    ['TF14', 'recovery codes stored as typed', 'app/Support/Auth/RecoveryCodes.php', "return hash('sha256', self::normalize(\$code));", 'return self::normalize($code);', $twoFactor],
+    ['TF15', 'challenge outlives a suspension', 'app/Actions/Auth/CompleteTwoFactorLogin.php', '|| ! $user->isActive() ||', '||', $twoFactor],
+    ['TF16', 'challenge outlives a password change', 'app/Actions/Auth/CompleteTwoFactorLogin.php', ' || ! TwoFactorChallenges::passwordUnchanged($pending, $user)) {', ') {', $twoFactor],
+    ['TF17', 'challenge never expires', 'app/Actions/Auth/TwoFactorChallenges.php', '        ], $expiresAt);', '        ]);', $twoFactor],
+    ['TF18', 'challenge attempts unlimited', 'app/Actions/Auth/TwoFactorChallenges.php', "if (RateLimiter::hit(self::key(\$challenge).':attempts', self::TTL_SECONDS) >= self::MAX_ATTEMPTS) {", 'if (false) {', $twoFactor],
+    ['TF19', 'challenge works twice', 'app/Actions/Auth/CompleteTwoFactorLogin.php', "        \$this->challenges->forget(\$challenge);\n        \$user->forceFill", '        $user->forceFill', $twoFactor],
+    ['TF20', 'other sessions survive turning it on', 'app/Actions/Auth/TwoFactorAuthentication.php', "            \$codes = \$this->replaceRecoveryCodes(\$user);\n            \$revoked = \$this->endSessions(\$user, \$keepTokenId);", "            \$codes = \$this->replaceRecoveryCodes(\$user);\n            \$revoked = 0;", $twoFactor],
+    ['TF21', 'the current session ends too', 'app/Actions/Auth/TwoFactorAuthentication.php', '->when($keepTokenId !== null, fn ($query) => $query->whereKeyNot($keepTokenId))', '', $twoFactor],
+    ['TF22', 'set-up restarted while on', 'app/Actions/Auth/TwoFactorAuthentication.php', "        if (\$user->hasTwoFactorEnabled()) {\n            throw TwoFactorRefused::alreadyEnabled();\n        }\n\n        \$secret", "        if (false) {\n            throw TwoFactorRefused::alreadyEnabled();\n        }\n\n        \$secret", $twoFactor],
+    ['TF23', 'set-up without the password', 'app/Http/Requests/Api/V1/Auth/TwoFactorRequest.php', "'store' => ['password' => self::password()],", "'store' => [],", $twoFactor],
+    ['TF24', 'new recovery codes without a code', 'app/Actions/Auth/TwoFactorAuthentication.php', 'if ($this->accept($user, $code, null, $ip) === null) {', 'if (false) {', $twoFactor],
+    ['TF25', 'turned off without a code', 'app/Actions/Auth/TwoFactorAuthentication.php', 'if ($this->accept($user, $code, $recoveryCode, $ip) === null) {', 'if (false) {', $twoFactor],
+    ['TF26', '/admin not gated', 'app/Http/Middleware/EnsureTwoFactorEnabled.php', ' && ! $user->hasTwoFactorEnabled()) {', ' && false) {', $twoFactor],
+    ['TF27', 'admin routes without the gate', 'routes/api/v1.php', "'role:super_admin', 'two-factor'])->prefix('admin')", "'role:super_admin'])->prefix('admin')", [...$twoFactor, 'tests/Feature/Security/RouteMatrixTest.php']],
+    ['TF28', 'fails open on an unexpected setting', 'app/Actions/Auth/TwoFactorAuthentication.php', "return config('platform.auth.super_admin_two_factor') !== 'optional';", "return config('platform.auth.super_admin_two_factor') === 'required';", $twoFactor],
+    ['TF29', 'key stored in clear', 'app/Models/User.php', "            'two_factor_secret' => 'encrypted',\n", '', $twoFactor],
+    ['TF30', 'console finds any role', 'app/Console/Commands/DisableTwoFactor.php', "            ->where('role', UserRole::SUPER_ADMIN)\n", '', $twoFactor],
+    ['TF31', 'turning it on not audited', 'app/Actions/Auth/TwoFactorAuthentication.php', "            \$this->audit->record(\$user, AuditAction::ADMIN_TWO_FACTOR_ENABLED, \$user);\n", '', $twoFactor],
+    ['TF32', 'turning it off not audited', 'app/Actions/Auth/TwoFactorAuthentication.php', "            \$this->audit->record(\$via === 'console' ? null : \$user, AuditAction::ADMIN_TWO_FACTOR_DISABLED, \$user, ['via' => \$via]);\n", '', $twoFactor],
+    ['TF33', 'confirm without a key waiting', 'app/Actions/Auth/TwoFactorAuthentication.php', '        if ($user->two_factor_secret === null) {', '        if (false) {', $twoFactor],
+    ['TF34', 'the server command needs a readable key', 'app/Console/Commands/DisableTwoFactor.php', 'if (! $user->hasTwoFactorSecret()) {', 'if ($user->two_factor_secret === null) {', $twoFactor],
+    ['TF35', 'on-check decrypts the key', 'app/Models/User.php', "return (\$this->getAttributes()['two_factor_secret'] ?? null) !== null;", 'return $this->two_factor_secret !== null;', $twoFactor],
+    ['TF36', 'the gate runs after route-model binding', 'bootstrap/app.php', '$middleware->prependToPriorityList(ResolveFactoryContext::class, EnsureTwoFactorEnabled::class);', '$middleware->appendToPriorityList(EnsureUserHasRole::class, EnsureTwoFactorEnabled::class);', $twoFactor],
+
+    // Phase 16c: error reports to GlitchTip (Q7), without personal data
+    ['ER1', 'the request kept whole', 'app/Support/Operations/ErrorReportScrubber.php', "        \$request = \$event->getRequest();\n        \$event->setRequest(array_filter([\n            'method' => \$request['method'] ?? null,\n            'url' => isset(\$request['url']) ? preg_replace('/[?#].*\$/s', '', (string) \$request['url']) : null,\n        ]));\n", '', $errors],
+    ['ER2', 'the query kept in the URL', 'app/Support/Operations/ErrorReportScrubber.php', 'preg_replace(\'/[?#].*$/s\', \'\', (string) $request[\'url\'])', '(string) $request[\'url\']', $errors],
+    ['ER3', 'argument values kept in the stack trace', 'app/Support/Operations/ErrorReportScrubber.php', "            self::withoutArguments(\$exception->getStacktrace());\n", '', $errors],
+    ['ER4', 'exception messages not scrubbed', 'app/Support/Operations/ErrorReportScrubber.php', "            \$exception->setValue(self::message(\$exception->getValue()));\n", '', $errors],
+    ['ER5', 'a user kept', 'app/Support/Operations/ErrorReportScrubber.php', "        \$event->setUser(null);\n", '', $errors],
+    ['ER6', 'breadcrumbs kept', 'app/Support/Operations/ErrorReportScrubber.php', "        \$event->setBreadcrumb([]);\n", '', $errors],
+    ['ER7', 'an exception\'s context kept', 'app/Support/Operations/ErrorReportScrubber.php', "        \$event->setExtra([]);\n", '', $errors],
+    ['ER8', 'Laravel\'s context (user id) kept', 'app/Support/Operations/ErrorReportScrubber.php', 'static fn (IntegrationInterface $integration): bool => ! $integration instanceof LaravelContextIntegration,', 'static fn (IntegrationInterface $integration): bool => true,', $errors],
+    ['ER9', 'request id not tagged', 'app/Support/Operations/ErrorReportScrubber.php', '        if (is_string($requestId) && $requestId !== \'\') {', '        if (false) {', $errors],
+    ['ER10', 'SQL errors kept whole', 'app/Support/Operations/ErrorReportScrubber.php', 'str_contains($message, \'SQLSTATE[\')', 'str_contains($message, \'SQLSTATE[X\')', $errors],
+    ['ER11', 'quoted SQL values kept', 'app/Support/Operations/ErrorReportScrubber.php', ': "[^"]*"/', ': "X[^"]*"/', $errors],
+    ['ER12', 'e-mail addresses kept', 'app/Support/Operations/ErrorReportScrubber.php', '@[A-Z0-9.-]+\\.[A-Z]{2,}', '@X[A-Z0-9.-]+\\.[A-Z]{2,}', $errors],
+    ['ER13', 'phone numbers kept', 'app/Support/Operations/ErrorReportScrubber.php', '\\+?\\d(?:[\\s().-]*\\d){6,}', '\\+?\\d(?:[\\s().-]*\\d){60,}', $errors],
+    ['ER14', 'bearer tokens kept', 'app/Support/Operations/ErrorReportScrubber.php', '\\bBearer\\s+', '\\bBearerX\\s+', $errors],
+    ['ER15', 'URL query strings kept', 'app/Support/Operations/ErrorReportScrubber.php', '(https?:\\/\\/', '(httpsX:\\/\\/', $errors],
+    ['ER16', 'the Telegram bot token kept', 'app/Support/Operations/ErrorReportScrubber.php', 'api\\.telegram\\.org\\/bot)', 'api\\.telegramX\\.org\\/bot)', $errors],
+    ['ER17', 'tokens with digits kept', 'app/Support/Operations/ErrorReportScrubber.php', '(?=[\\w-]*\\d)[\\w-]{32,}', '(?=[\\w-]*\\d)[\\w-]{320,}', $errors],
+    ['ER18', 'mixed-case keys kept', 'app/Support/Operations/ErrorReportScrubber.php', '(?=[\\w-]*[a-z])[\\w-]{32,}', '(?=[\\w-]*[a-z])[\\w-]{320,}', $errors],
+    ['ER19', 'messages not shortened', 'app/Support/Operations/ErrorReportScrubber.php', 'private const MAX_MESSAGE_LENGTH = 1000;', 'private const MAX_MESSAGE_LENGTH = 100000;', $errors],
+    ['ER20', 'business rule refusals reported', 'config/sentry.php', "        DomainRuleViolation::class,\n", '', $errors],
+    ['ER21', 'storage outages reported', 'config/sentry.php', "        DependencyUnavailable::class,\n", '', $errors],
+    ['ER22', 'Redis outages reported', 'config/sentry.php', "        RedisException::class,\n", '', $errors],
+    ['ER23', 'reports sent unscrubbed', 'config/sentry.php', "    'before_send' => [ErrorReportScrubber::class, 'beforeSend'],\n", '', $errors],
+    ['ER24', 'integrations not filtered', 'config/sentry.php', "    'integrations' => ErrorReportScrubber::class.'::integrations',\n", '', $errors],
+    ['ER25', 'release not set', 'config/sentry.php', '\'release\' => env(\'APP_VERSION\') ?: null,', '\'release\' => null,', $errors],
+    ['ER26', 'DSN read from another variable', 'config/sentry.php', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\') ?: null,', '\'dsn\' => env(\'SENTRY_DSN\') ?: null,', $errors],
+    ['ER27', 'an empty DSN kept as a DSN', 'config/sentry.php', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\') ?: null,', '\'dsn\' => env(\'SENTRY_LARAVEL_DSN\'),', $errors],
+    ['ER28', 'errors never reported', 'bootstrap/app.php', "        Integration::handles(\$exceptions);\n", '', $errors],
+    ['ER29', 'the tracing provider loaded', 'bootstrap/providers.php', "    SentryServiceProvider::class,\n", "    SentryServiceProvider::class,\n    Sentry\\Laravel\\Tracing\\ServiceProvider::class,\n", $errors],
+
+    // public routes counted per signed-in user (Phase 16c follow-up): 4
+    ['RL1', 'signed-in requests to public routes counted per address', 'app/Providers/AppServiceProvider.php', "            ?? (\$request->bearerToken() !== null ? \$request->user('sanctum') : null);\n", "            ?? null;\n", $limits],
+    ['RL2', 'estimates of signed-in customers counted per address', 'app/Providers/AppServiceProvider.php', "->by('estimate:'.(\$requester(\$request)?->getKey() ?? \$request->ip())));", "->by('estimate:'.(\$request->user()?->getKey() ?? \$request->ip())));", $limits],
+    ['RL3', 'a larger allowance per user', 'app/Providers/AppServiceProvider.php', '> 0 ? $limit : 120;', '> 0 ? $limit : 240;', $limits],
+    ['RL4', 'a larger allowance per address', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(60)->by('ip:'", "Limit::perMinute(120)->by('ip:'", $limits],
+    // the allowance a test environment sets (API_RATE_LIMIT_PER_USER, e2e): 2
+    ['RL5', 'the configured allowance per user ignored', 'app/Providers/AppServiceProvider.php', "Limit::perMinute(\$perUser())->by('user:'", "Limit::perMinute(120)->by('user:'", $limits],
+    ['RL6', 'an allowance of 0 accepted', 'app/Providers/AppServiceProvider.php', '> 0 ? $limit : 120;', '>= 0 ? $limit : 120;', $limits],
+
+    // persistent database connections (Phase 16c follow-up): 2
+    ['PC1', 'connections kept by default', 'config/database.php', "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),", "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),", $connections],
+    ['PC2', 'DB_PERSISTENT ignored', 'config/database.php', "                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),\n", '', $connections],
 ];

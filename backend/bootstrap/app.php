@@ -5,6 +5,7 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\EnsureSubscriptionWritable;
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\ForceJsonResponse;
@@ -19,6 +20,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -55,6 +57,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // id exists, so refusals reveal nothing about other records.
         $middleware->prependToPriorityList(ResolveFactoryContext::class, EnsureUserHasRole::class);
         $middleware->prependToPriorityList(EnsureUserHasRole::class, EnsureUserIsActive::class);
+        // Phase 16b: a Super Admin without two-factor is refused after the
+        // role check and before any record is looked up. (Prepends are applied
+        // after appends, so this is a prepend: EnsureUserHasRole is not in the
+        // list yet when appends run.)
+        $middleware->prependToPriorityList(ResolveFactoryContext::class, EnsureTwoFactorEnabled::class);
 
         // Subscription gates run last: after binding (foreign ids stay 404)
         // and after the permission check (a missing permission stays a
@@ -70,6 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => RequirePlanFeature::class,
             'member' => EnsureActiveMembership::class,
             'idempotent' => EnsureIdempotency::class,
+            'two-factor' => EnsureTwoFactorEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -83,4 +91,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Never let credentials reach logs or error reports.
         $exceptions->dontFlash(['password', 'password_confirmation', 'current_password']);
+
+        // Phase 16c: reported errors also go to GlitchTip when a DSN is set
+        // (config/sentry.php); Laravel's own dontReport list applies first.
+        Integration::handles($exceptions);
     })->create();

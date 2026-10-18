@@ -71,7 +71,7 @@ paths:
   /auth/login:
     post:
       operationId: login
-      description: 'Throttled per account and IP, per IP, and per account: after 10 wrong passwords for one login (phone normalized, e-mail lower-cased) within 15 minutes, every attempt — even with the correct password, from any IP — is 429 with Retry-After until the window ends; unknown logins are locked the same way. A successful login clears the count.'
+      description: 'Throttled per account and IP, per IP, and per account: after 10 wrong passwords for one login (phone normalized, e-mail lower-cased) within 15 minutes, every attempt — even with the correct password, from any IP — is 429 with Retry-After until the window ends; unknown logins are locked the same way. A successful login clears the count. Phase 16b: an account with two-factor authentication on (Super Admins) gets no token for the password alone — 202 with a challenge for POST /auth/two-factor/challenge; while its second factor is locked (5 wrong codes within 15 minutes) the right password is 429 too.'
       tags: [Auth]
       summary: Log in with phone or email
       security: []
@@ -89,6 +89,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthSuccess' }
+        '202':
+          description: 'Phase 16b: the password was right and two-factor authentication is on — no token yet. Send `two_factor.challenge` with a code from the authenticator app (or a recovery code) to POST /auth/two-factor/challenge within 5 minutes.'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [two_factor]
+                        properties:
+                          two_factor: { $ref: '#/components/schemas/TwoFactorChallenge' }
+              example: { success: true, message: Enter the code from your authenticator app., data: { two_factor: { challenge: 'pZ4…(64 characters)', expires_at: '2026-10-17T09:05:00+05:00' } } }
         '401':
           description: Invalid credentials (unknown account and wrong password are indistinguishable)
           content:
@@ -163,6 +178,211 @@ paths:
               schema: { $ref: '#/components/schemas/EmptySuccess' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/two-factor/challenge:
+    post:
+      operationId: completeTwoFactorLogin
+      tags: [Auth]
+      summary: Second step of a sign-in with two-factor authentication
+      description: 'Phase 16b (Q10; docs/architecture/PHASE_16B_ACCOUNT_SECURITY.md §2). `challenge` comes from the 202 of POST /auth/login and is valid 5 minutes for 5 attempts: a wrong code is 422 and the same challenge can be retried until its attempts are spent, then 401. The token is for the device named at login. Each code works once — a 30-second step already used is refused, also in parallel requests — and codes one step either side of now are accepted (clock drift). A recovery code instead of the code works once. 5 wrong second factors for one account within 15 minutes (any challenge, any IP) lock it for the rest of the window: 429 with Retry-After — here and at POST /auth/login — and a Telegram warning to the operators.'
+      security: []
+      x-rate-limit: '10/minute per IP; 5 attempts per challenge; 5 wrong codes per account within 15 minutes'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwoFactorChallengeRequest' }
+            example: { challenge: 'pZ4…(64 characters)', code: '492039' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Signed in; a new token for the device named at login
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSuccess' }
+        '401':
+          description: '`code: two_factor_challenge_invalid` — the challenge is unknown, expired or out of attempts, or the account changed since the password step (suspended, two-factor turned off, password changed): sign in again'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: 'The sign-in has expired; sign in again.', errors: {}, code: two_factor_challenge_invalid }
+        '422':
+          description: 'Missing fields, or a wrong code (`errors.code`) / recovery code (`errors.recovery_code`) — counted toward both limits'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: The code is not valid., errors: { code: [The code is not valid.] } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/two-factor:
+    get:
+      operationId: getTwoFactorStatus
+      tags: [Auth]
+      summary: Two-factor authentication of the signed-in Super Admin
+      description: 'SUPER_ADMIN only (Phase 16b, Q10). Also while /admin answers 403 `two_factor_setup_required`, so the set-up can be done.'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [two_factor]
+                        properties:
+                          two_factor: { $ref: '#/components/schemas/TwoFactorStatus' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: startTwoFactorSetup
+      tags: [Auth]
+      summary: Start setting up two-factor authentication
+      description: 'SUPER_ADMIN only, with the current password (Phase 16b). A new key for the authenticator app — as Base32 to type in and as an otpauth:// URI for a QR code. Nothing is on until POST /auth/two-factor/confirm with its first code; starting again replaces a key that was never confirmed. The key is stored encrypted with APP_KEY and never shown again.'
+      x-rate-limit: 5/minute per user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwoFactorPasswordRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The key, waiting for its first code
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [setup]
+                        properties:
+                          setup: { $ref: '#/components/schemas/TwoFactorSetup' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`code: two_factor_already_enabled` — it is on; turn it off first'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: 'Two-factor authentication is already on; turn it off first.', errors: {}, code: two_factor_already_enabled }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/two-factor/confirm:
+    post:
+      operationId: confirmTwoFactor
+      tags: [Auth]
+      summary: Turn two-factor authentication on with the first code
+      description: 'SUPER_ADMIN only (Phase 16b). The first code of the key from POST /auth/two-factor turns it on: every other session of the account ends (this one stays) and the 10 recovery codes are returned — the only time they are shown. A wrong code is 422. Audited `admin.two_factor_enabled`.'
+      x-rate-limit: 5/minute per user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwoFactorCodeRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: On; the recovery codes, shown once
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [recovery_codes]
+                        properties:
+                          recovery_codes: { $ref: '#/components/schemas/RecoveryCodes' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`code: two_factor_not_pending` — no key is waiting for its first code (start with POST /auth/two-factor); `two_factor_already_enabled` — it is on'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: 'Start the set-up first: there is no key waiting for its first code.', errors: {}, code: two_factor_not_pending }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/two-factor/recovery-codes:
+    post:
+      operationId: regenerateTwoFactorRecoveryCodes
+      tags: [Auth]
+      summary: New recovery codes; the old ones stop working
+      description: 'SUPER_ADMIN only (Phase 16b), with the current password and a current code — a session alone cannot mint lasting access. A wrong code is 422 and counts toward the account''s lock, as at sign-in. Every earlier recovery code stops working. Audited `admin.recovery_codes_regenerated`.'
+      x-rate-limit: 5/minute per user; wrong codes count toward the 15-minute account lock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwoFactorRecoveryCodesRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The new recovery codes, shown once
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [recovery_codes]
+                        properties:
+                          recovery_codes: { $ref: '#/components/schemas/RecoveryCodes' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`code: two_factor_not_enabled` — it is off'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: 'Two-factor authentication is not on.', errors: {}, code: two_factor_not_enabled }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/two-factor/disable:
+    post:
+      operationId: disableTwoFactor
+      tags: [Auth]
+      summary: Turn two-factor authentication off
+      description: 'SUPER_ADMIN only (Phase 16b), with the current password and a code or a recovery code (a wrong one counts toward the account''s lock). The key and every recovery code are removed; every other session ends (this one stays). Where two-factor is required, /admin answers 403 `two_factor_setup_required` until it is set up again. Audited `admin.two_factor_disabled` (`via: self`). Lost the device and every recovery code: `php artisan auth:two-factor:disable` on the server (docs/operations/RUNBOOK.md §12).'
+      x-rate-limit: 5/minute per user; wrong codes count toward the 15-minute account lock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwoFactorDisableRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Off; the other sessions ended
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptySuccess' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`code: two_factor_not_enabled` — it is off'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: 'Two-factor authentication is not on.', errors: {}, code: two_factor_not_enabled }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -838,6 +1058,63 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /admin/customers/lookup:
+    get:
+      operationId: adminLookupCustomer
+      tags: [Admin]
+      summary: Find a customer by the exact phone or e-mail they sign in with
+      description: 'SUPER_ADMIN only (Phase 16b, customer support). The login is normalized like the sign-in: a phone may contain spaces, dashes, dots, parentheses or a 00 prefix; an e-mail is case-insensitive. Customer accounts only, exact matches only — there is no customer list or partial search; anything else is 404.'
+      parameters:
+        - name: login
+          in: query
+          required: true
+          description: The customer's phone (E.164 after normalization) or e-mail
+          schema: { type: string, maxLength: 255 }
+          example: '+998901112233'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The customer
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [customer]
+                        properties:
+                          customer: { $ref: '#/components/schemas/AdminCustomer' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/customers/{customer}/reset-password:
+    post:
+      operationId: adminResetCustomerPassword
+      tags: [Admin]
+      summary: Set a new password for a customer; all their sessions end
+      description: 'SUPER_ADMIN only (Phase 16b, Q13). Customer accounts only (any other account → 404). Every token of the customer is revoked and the failed-login lock of their phone and e-mail is lifted, so the new password works at once; the account status is unchanged. Audited as `admin.customer_password_reset`, without the password.'
+      parameters:
+        - $ref: '#/components/parameters/CustomerAccountPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordResetRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Password reset
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmptySuccess' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /organization/profile:
     get:
       operationId: getFactoryProfile
@@ -6016,6 +6293,15 @@ components:
         type: integer
         minimum: 1
         maximum: 999999999999999999
+    CustomerAccountPath:
+      name: customer
+      in: path
+      required: true
+      description: User id of a customer account (Super Admin support, Phase 16b)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 999999999999999999
     ReportPeriodType:
       name: period
       in: query
@@ -6105,12 +6391,13 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { success: false, message: Unauthenticated., errors: {} }
     Forbidden:
-      description: 'Authenticated but not allowed (wrong role, missing permission, suspended account, no factory membership). Organization routes also answer 403 with `code: subscription_read_only` for any write while the subscription is read-only, and `code: feature_not_in_plan` (+ `feature`) when the plan lacks a feature — always after the permission check (Phase 11).'
+      description: 'Authenticated but not allowed (wrong role, missing permission, suspended account, no factory membership). Organization routes also answer 403 with `code: subscription_read_only` for any write while the subscription is read-only, and `code: feature_not_in_plan` (+ `feature`) when the plan lacks a feature — always after the permission check (Phase 11). Phase 16b: where two-factor authentication is required (AUTH_SUPER_ADMIN_TWO_FACTOR=required, production), every /admin endpoint answers a Super Admin without it `code: two_factor_setup_required` — set it up at /auth/two-factor.'
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           examples:
             permission: { value: { success: false, message: This action is unauthorized., errors: {} } }
+            twoFactorSetup: { value: { success: false, message: Set up two-factor authentication to continue., errors: {}, code: two_factor_setup_required } }
             readOnly: { value: { success: false, message: 'The subscription has ended: the factory is read-only until it is renewed.', errors: {}, code: subscription_read_only } }
             feature: { value: { success: false, message: This feature is not included in the factory's plan., errors: {}, code: feature_not_in_plan, feature: exports } }
     ValidationError:
@@ -6189,8 +6476,8 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable]
-          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6).'
+          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid]
+          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`.'
         feature:
           type: string
           enum: [analytics, exports, advanced_reports]
@@ -6214,6 +6501,18 @@ components:
         phone_verified_at: { type: [string, 'null'], format: date-time }
         email_verified_at: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
+    AdminCustomer:
+      type: object
+      description: A customer account as the Super Admin's support lookup shows it (Phase 16b) — enough to confirm who is calling.
+      required: [id, name, phone, email, status, created_at, last_login_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: [string, 'null'], description: 'E.164, e.g. +998901112233' }
+        email: { type: [string, 'null'], format: email }
+        status: { type: string, enum: [active, suspended] }
+        created_at: { type: [string, 'null'], format: date-time }
+        last_login_at: { type: [string, 'null'], format: date-time }
     Token:
       type: object
       required: [type, access_token, expires_at]
@@ -6249,6 +6548,63 @@ components:
         login: { type: string, maxLength: 255, description: Phone number (any common formatting) or email address. }
         password: { type: string, maxLength: 255 }
         device_name: { type: string, maxLength: 100 }
+    TwoFactorChallenge:
+      type: object
+      description: Phase 16b — the password step of a sign-in with two-factor authentication.
+      required: [challenge, expires_at]
+      properties:
+        challenge: { type: string, minLength: 64, maxLength: 64, description: 'For POST /auth/two-factor/challenge: 5 attempts. Only its hash is stored.' }
+        expires_at: { type: string, format: date-time, description: 5 minutes after the password step }
+    TwoFactorChallengeRequest:
+      type: object
+      required: [challenge]
+      properties:
+        challenge: { type: string, maxLength: 128 }
+        code: { type: [string, 'null'], maxLength: 16, description: The 6-digit code from the authenticator app; required without recovery_code. }
+        recovery_code: { type: [string, 'null'], maxLength: 32, description: 'A recovery code instead (case, spaces and dashes do not matter); required without code.' }
+    TwoFactorStatus:
+      type: object
+      required: [enabled, confirmed_at, recovery_codes_left, required]
+      properties:
+        enabled: { type: boolean, description: Set up and confirmed with a first code (a key still waiting for it is off) }
+        confirmed_at: { type: [string, 'null'], format: date-time }
+        recovery_codes_left: { type: integer, minimum: 0, maximum: 10, description: Unused recovery codes; 0 while off }
+        required: { type: boolean, description: 'This server refuses /admin without it (AUTH_SUPER_ADMIN_TWO_FACTOR=required — production)' }
+    TwoFactorSetup:
+      type: object
+      required: [secret, otpauth_url]
+      properties:
+        secret: { type: string, pattern: '^[A-Z2-7]{32}$', description: 'The key (160 bits, Base32) to type into the authenticator app; shown only now' }
+        otpauth_url: { type: string, pattern: '^otpauth://totp/', description: 'The same key as a Key Uri Format URI for a QR code: SHA1, 6 digits, 30 seconds' }
+    RecoveryCodes:
+      type: array
+      description: 'Single-use codes for a lost device: shown only now, only their hashes are stored. Case, spaces and dashes do not matter when typed.'
+      minItems: 10
+      maxItems: 10
+      items: { type: string, pattern: '^[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$' }
+    TwoFactorPasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, description: The current password }
+    TwoFactorCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, maxLength: 16, description: The 6-digit code from the authenticator app }
+    TwoFactorRecoveryCodesRequest:
+      type: object
+      required: [password, code]
+      properties:
+        password: { type: string, description: The current password }
+        code: { type: string, maxLength: 16, description: A current code from the authenticator app }
+    TwoFactorDisableRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, description: The current password }
+        code: { type: [string, 'null'], maxLength: 16, description: A current code; required without recovery_code }
+        recovery_code: { type: [string, 'null'], maxLength: 32, description: A recovery code instead; required without code }
     ChangePasswordRequest:
       type: object
       required: [current_password, password, password_confirmation]

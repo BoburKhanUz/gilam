@@ -22,6 +22,9 @@ describe("proxy: CSP nonce and login redirect", () => {
   it("lets public paths and sessions through with a fresh nonce each time", () => {
     const login = proxy(new NextRequest("http://localhost:3000/login"));
     expect(login.status).toBe(200);
+    // Phase 16b: the second step of a sign-in has no session yet.
+    expect(proxy(new NextRequest("http://localhost:3000/auth/two-factor", { method: "POST" })).status).toBe(200);
+    expect(proxy(new NextRequest("http://localhost:3000/security")).status).toBe(303);
     const a = proxy(new NextRequest("http://localhost:3000/", { headers: { cookie: "cp_admin_session=x" } }));
     const b = proxy(new NextRequest("http://localhost:3000/", { headers: { cookie: "cp_admin_session=x" } }));
     expect(a.status).toBe(200);

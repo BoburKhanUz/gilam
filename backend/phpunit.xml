@@ -40,6 +40,10 @@
         <!-- Phase 14: tests never inherit the Docker proxy / CORS settings. -->
         <server name="TRUSTED_PROXIES" value=""/>
         <server name="CORS_ALLOWED_ORIGINS" value=""/>
+        <!-- Phase 16c: the suite never sends error reports. -->
+        <server name="SENTRY_LARAVEL_DSN" value=""/>
+        <!-- Rate limits as in production, whatever the environment raised. -->
+        <server name="API_RATE_LIMIT_PER_USER" value=""/>
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
@@ -58,5 +62,8 @@
         <env name="NIGHTWATCH_ENABLED" value="false" force="true"/>
         <env name="TRUSTED_PROXIES" value="" force="true"/>
         <env name="CORS_ALLOWED_ORIGINS" value="" force="true"/>
+        <env name="SENTRY_LARAVEL_DSN" value="" force="true"/>
+        <env name="API_RATE_LIMIT_PER_USER" value="" force="true"/>
+        <env name="AUTH_SUPER_ADMIN_TWO_FACTOR" value="optional" force="true"/>
     </php>
 </phpunit>

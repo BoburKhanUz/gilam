@@ -7,6 +7,7 @@ use App\Models\Factory;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Support\Auth\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -25,7 +26,7 @@ use Tests\TestCase;
  * response is validated against docs/api/openapi.yaml — success bodies
  * (required fields, types, nullable fields, enums, dates, money integers,
  * arrays, pagination) and the main error responses. The last assertion
- * proves all 136 operations were covered with a 2xx.
+ * proves all 144 operations were covered with a 2xx.
  */
 class OpenApiResponseContractTest extends TestCase
 {
@@ -315,6 +316,20 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($asAdmin, 'POST', "{$fo}/suspend", ['reason' => 'Security check']);
         $this->hit($asAdmin, 'POST', "{$fo}/activate");
         $this->hit($asAdmin, 'POST', "{$fo}/reset-password", ['password' => 'Owner5678', 'password_confirmation' => 'Owner5678']);
+        // Customer support (Phase 16b, Q13).
+        $this->hit($asAdmin, 'GET', '/admin/customers/lookup?'.http_build_query(['login' => $customerUser->phone]));
+        $this->hit($asAdmin, 'POST', "/admin/customers/{$customerUser->id}/reset-password", ['password' => 'Client5678', 'password_confirmation' => 'Client5678']);
+        // Super Admin two-factor authentication (Phase 16b, Q10): set up, renew, sign in, turn off.
+        $secured = User::factory()->superAdmin()->create(['email' => 'secure@example.uz', 'password' => 'Admin1234']);
+        $asSecured = fn () => $this->signedInAs($secured);
+        $this->hit($asSecured, 'GET', '/auth/two-factor');
+        $secret = $this->hit($asSecured, 'POST', '/auth/two-factor', ['password' => 'Admin1234'])['setup']['secret'];
+        $this->hit($asSecured, 'POST', '/auth/two-factor/confirm', ['code' => Totp::codeAt($secret, Totp::step(now()->getTimestamp()))]);
+        // The next step's code: the one just used works once.
+        $codes = $this->hit($asSecured, 'POST', '/auth/two-factor/recovery-codes', ['password' => 'Admin1234', 'code' => Totp::codeAt($secret, Totp::step(now()->getTimestamp()) + 1)])['recovery_codes'];
+        $challenge = $this->hit($anon, 'POST', '/auth/login', ['login' => 'secure@example.uz', 'password' => 'Admin1234', 'device_name' => 'contract'], 202)['two_factor']['challenge'];
+        $this->hit($anon, 'POST', '/auth/two-factor/challenge', ['challenge' => $challenge, 'recovery_code' => $codes[0]]);
+        $this->hit($asSecured, 'POST', '/auth/two-factor/disable', ['password' => 'Admin1234', 'recovery_code' => $codes[1]]);
         $sub = "{$f}/subscription";
         $this->hit($asAdmin, 'GET', $sub);
         $this->hit($asAdmin, 'POST', "{$sub}/payments", ['amount' => 249_000, 'method' => 'bank_transfer', 'reference' => 'BANK-1'], 201, ['Idempotency-Key' => (string) Str::uuid()]);
@@ -331,6 +346,11 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($customer, 'POST', "/customer/factories/{$factory->id}/orders", ['items' => []], 422);
         $this->hit($asAdmin, 'GET', '/admin/factories/999999', status: 404);
         $this->hit($owner, 'POST', "{$o}/payments", ['amount' => 1, 'method' => 'cash'], 422, ['Idempotency-Key' => 'short']);
+        $this->hit($anon, 'POST', '/auth/two-factor/challenge', ['challenge' => Str::random(64), 'code' => '123456'], 401);
+        $this->hit($asSecured, 'POST', '/auth/two-factor/confirm', ['code' => '123456'], 409);
+        config(['platform.auth.super_admin_two_factor' => 'required']);
+        $this->hit($asAdmin, 'GET', '/admin/permissions', status: 403);
+        config(['platform.auth.super_admin_two_factor' => 'optional']);
 
         // Object storage down (QF1): 503 storage_unavailable, as documented.
         config(['filesystems.disks.broken' => ['driver' => 'local', 'root' => '/dev/null/contract', 'throw' => false], 'filesystems.default' => 'broken']);
@@ -345,6 +365,6 @@ class OpenApiResponseContractTest extends TestCase
         // ---- Every documented operation was exercised with a success.
         $missing = array_values(array_diff(self::documentedOperations(), array_keys(self::$validatedSuccess)));
         $this->assertSame([], $missing, 'operations never validated with a 2xx');
-        $this->assertCount(136, self::documentedOperations());
+        $this->assertCount(144, self::documentedOperations());
     }
 }

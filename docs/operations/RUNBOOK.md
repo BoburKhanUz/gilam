@@ -36,7 +36,9 @@ Signs: `- database: …` in the heartbeat alert, API errors, `/up` answering 500
   cause, then `./dc.sh up -d`.
 - A query that runs for minutes: `./dc.sh exec ops psql -d postgres -c 'SELECT pg_terminate_backend(<pid>)'`.
 - "too many connections" (limit 100): look for stuck queries as above;
-  `PHP_FPM_MAX_CHILDREN` must stay well below the limit.
+  every PHP-FPM worker keeps one connection (`DB_PERSISTENT`), so
+  `PHP_FPM_MAX_CHILDREN` must stay well below the limit
+  ([DEPLOYMENT.md](DEPLOYMENT.md) §8).
 - Password refused after a change: §9.
 - Wrong or lost data: [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3.4 (copy
   rows from a backup) or §3.3 (restore everything).
@@ -162,24 +164,31 @@ in step.
 | Deploy SSH key | a new pair; replace the line in `~deploy/.ssh/authorized_keys` and `DEPLOY_SSH_KEY` in GitHub; run a deploy |
 | GHCR token | a new one (`read:packages`), `docker login ghcr.io` again, revoke the old |
 | Backup key | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §5 |
-| `APP_KEY` | **do not change.** Nothing stored depends on it yet; from Phase 16b the Super Admin's two-factor secrets do, and a new key makes them unreadable |
+| `APP_KEY` | only if it may have leaked: it encrypts the Super Admins' two-factor keys. Never just replace it: append the old value to `APP_PREVIOUS_KEYS` (comma-separated), set the new one (`echo "base64:$(openssl rand -base64 32)"`), `./dc.sh up -d`. The two-factor keys stay readable through the old value; sign-ins waiting for their code (5 minutes) and the failed-login counts start over. Keep the old value in `APP_PREVIOUS_KEYS` until every Super Admin has turned two-factor off and on again (their key is then encrypted with the new one): without it they cannot sign in (§12) |
 
 The Super Admin's own password: the admin web has no screen for it yet.
 Through the API, with the values typed in (not kept in the shell history
 or shown in the process list; passwords without `"` or `\`, which would
-break the JSON):
+break the JSON). With two-factor authentication on, the password step
+answers a challenge and the code from the app completes the sign-in:
 
 ```bash
 read -rs PW; read -rs NEW_PW
 API=https://api.<domain>/api/v1
-TOKEN="$(printf '{"login":"%s","password":"%s","device_name":"cli"}' '<email>' "$PW" \
-  | curl -fsS "$API/auth/login" -H 'Content-Type: application/json' -H 'Accept: application/json' --data-binary @- \
-  | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"
+SIGNIN="$(printf '{"login":"%s","password":"%s","device_name":"cli"}' '<email>' "$PW" \
+  | curl -fsS "$API/auth/login" -H 'Content-Type: application/json' -H 'Accept: application/json' --data-binary @-)"
+CHALLENGE="$(printf '%s' "$SIGNIN" | sed -n 's/.*"challenge":"\([^"]*\)".*/\1/p')"
+if [ -n "$CHALLENGE" ]; then
+  read -r -p 'Code from the app: ' CODE
+  SIGNIN="$(printf '{"challenge":"%s","code":"%s"}' "$CHALLENGE" "$CODE" \
+    | curl -fsS "$API/auth/two-factor/challenge" -H 'Content-Type: application/json' -H 'Accept: application/json' --data-binary @-)"
+fi
+TOKEN="$(printf '%s' "$SIGNIN" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"
 printf '{"current_password":"%s","password":"%s","password_confirmation":"%s"}' "$PW" "$NEW_PW" "$NEW_PW" \
   | curl -sS "$API/auth/change-password" -H "Authorization: Bearer $TOKEN" \
       -H 'Content-Type: application/json' -H 'Accept: application/json' --data-binary @-
 curl -sS -X POST "$API/auth/logout" -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
-unset PW NEW_PW TOKEN
+unset PW NEW_PW SIGNIN CHALLENGE CODE TOKEN
 ```
 
 ## 10. A failed deploy
@@ -210,6 +219,15 @@ alerts after 10 minutes: pause that check for longer work.
 ## 12. The Super Admin cannot sign in
 
 - Too many attempts: 5 a minute per account and address; wait a minute.
+  10 wrong passwords within 15 minutes lock the account for the rest of
+  the window, from any address.
+- Two-factor (Phase 16b), "the code is not valid" although it is the
+  app's current code: the phone's clock is more than 30 seconds off —
+  turn on automatic date and time on the phone.
+- Five wrong two-factor codes within 15 minutes lock the second factor for
+  the rest of the window, and Telegram says so ([MONITORING.md](MONITORING.md) §3).
+  If it was not the Super Admin typing, someone knows the password:
+  change it (§9) once the window ends.
 - Forgotten password (there is no reset for this account): create a
   second Super Admin, then keep using that one.
 
@@ -220,8 +238,26 @@ alerts after 10 minutes: pause that check for longer work.
   ```
 
   The seeder never changes an existing account; the old one stays as it is.
-- A lost two-factor device: Phase 16b adds recovery codes and a server
-  command; this section is completed then.
+- A lost two-factor device:
+  1. Sign in with a recovery code (on the code step: "Ilovaga kira
+     olmayapsizmi? Zaxira kod bilan kiring"); each code works once. Then
+     **Xavfsizlik** → turn it off and set it up again on the new phone,
+     which also makes new recovery codes.
+  2. No recovery code left: on the server
+
+     ```bash
+     ./dc.sh exec app php artisan auth:two-factor:disable <e-mail>
+     ```
+
+     asks for confirmation, turns two-factor off for that Super Admin and
+     ends all their sessions (security log `auth.two_factor.disabled` with
+     `via: console`; audit log `admin.two_factor_disabled` without an
+     actor). The next sign-in needs only the password and leads straight
+     to setting it up again (it is required in production).
+- Every Super Admin with two-factor gets a server error at sign-in after
+  an `APP_KEY` change: the old value is missing from `APP_PREVIOUS_KEYS` (§9) —
+  put it back and `./dc.sh up -d`. If it is lost for good, run the command
+  above for each Super Admin.
 
 ## 13. Suspected break-in
 
@@ -236,3 +272,20 @@ alerts after 10 minutes: pause that check for longer work.
    restoring a backup from before the break-in.
 5. The owner checks the duty to report a personal-data breach with the
    lawyer ([`PHASE_16_PRODUCTION_AUDIT.md`](../architecture/PHASE_16_PRODUCTION_AUDIT.md) §5).
+
+## 14. A new issue in GlitchTip
+
+Phase 16c ([MONITORING.md](MONITORING.md) §2.4). An issue is an unhandled
+error; the report holds the error, its stack trace, the route and — for
+the API — the `request_id` tag, never who it happened to.
+
+1. The request's log lines (with the user and factory ids the report
+   leaves out): `./dc.sh logs --since 24h app | grep <request_id>`.
+2. Many events at once usually means a dependency, not code: §1, then the
+   heartbeat alert. Redis and storage outages are not reported (the
+   heartbeat alerts on them); a database outage is, as one issue.
+3. Fixed in a release: mark the issue resolved; it reopens if the error
+   comes back.
+4. GlitchTip itself down: nothing else is affected — the API and the admin
+   web drop their reports, the apps keep theirs. `./dc.sh logs --tail=100 glitchtip`,
+   then `./dc.sh up -d`. It uses the same PostgreSQL (its own database).

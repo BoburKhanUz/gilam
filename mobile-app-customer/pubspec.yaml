@@ -1,7 +1,7 @@
 name: carpet_customer
 description: Carpet Platform customer app (Uzbekistan) — a client of the Laravel API.
 publish_to: 'none'
-version: 0.8.0+1
+version: 0.8.0+80000
 
 environment:
   sdk: ^3.13.0
@@ -23,14 +23,14 @@ dependencies:
   # Token in Android Keystore / iOS Keychain
   flutter_secure_storage: ^11.2.0
   # Read-only cache, language, notification last-seen marker
-  shared_preferences: ^2.5.5
+  shared_preferences: ^2.5.6
   intl: ^0.20.2
   # Calling a factory
-  url_launcher: ^6.3.2
+  url_launcher: ^6.3.3
   # Avatar from camera / gallery
-  image_picker: ^1.2.3
+  image_picker: ^1.2.4
   # "Use my location" for nearby factories and addresses
-  geolocator: ^14.1.0
+  geolocator: ^14.1.1
   # OpenStreetMap tiles (D6), no API key
   flutter_map: ^8.3.2
   latlong2: ^0.10.1

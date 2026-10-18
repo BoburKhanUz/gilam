@@ -282,6 +282,42 @@ test("payments ledger: factory filter, plan snapshot, totals", async ({ page }) 
   await expect(page.locator("main")).toContainText(t.payments.planNotRecorded);
 });
 
+test("customers: exact lookup only, reset a forgotten password", async ({ page }) => {
+  await page.goto("/customers");
+  await expect(page.getByRole("heading", { level: 1, name: t.customers.title })).toBeVisible();
+  await expectAccessible(page);
+
+  // An owner's phone is not a customer's: nothing is shown.
+  await field(page, "login").fill(ownerPhone);
+  await page.getByRole("button", { name: t.customers.find }).click();
+  await expect(page.getByText(t.customers.notFound)).toBeVisible();
+  await expect(page.getByTestId("customer-card")).toHaveCount(0);
+
+  // The demo customer, typed the way people say a number.
+  await field(page, "login").fill("+998 90 000 00 21");
+  await page.getByRole("button", { name: t.customers.find }).click();
+  await expect(page.getByTestId("customer-card")).toContainText("Demo Customer");
+  await expectAccessible(page);
+
+  const dialog = await openDialog(page, "customer-reset-password");
+  await dialog.locator('[name="password"]').fill("client123");
+  await dialog.locator('[name="password_confirmation"]').fill("client124");
+  await dialog.getByRole("button", { name: t.customers.resetPassword }).click();
+  await expect(dialog.getByText(t.validation.passwordMismatch)).toBeVisible();
+  await dialog.locator('[name="password_confirmation"]').fill("client123");
+  await dialog.getByRole("button", { name: t.customers.resetPassword }).click();
+  await expect(page.getByRole("status").filter({ hasText: t.customers.reset })).toBeVisible();
+
+  // A new lookup that finds nobody hides the previous customer at once.
+  await field(page, "login").fill("nobody@example.invalid");
+  await page.getByRole("button", { name: t.customers.find }).click();
+  await expect(page.getByText(t.customers.notFound)).toBeVisible();
+  await expect(page.getByTestId("customer-card")).toHaveCount(0);
+
+  await page.goto("/audit?scope=platform&action=admin.customer_password_reset");
+  await expect(page.getByTestId("audit-table")).toContainText("admin.customer_password_reset");
+});
+
 test("audit log: platform entries in full, factory-internal entries withheld", async ({ page }) => {
   await page.goto("/audit?scope=platform&action=subscription_plan.created");
   const row = page.getByTestId("audit-table").locator("tbody tr").first();
