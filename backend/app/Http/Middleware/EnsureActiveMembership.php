@@ -6,11 +6,11 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Tenancy\FactoryMembershipResolver;
+use App\Tenancy\MembershipRefused;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * `member`: factory staff (owner, employee) need an active membership —
@@ -31,7 +31,7 @@ class EnsureActiveMembership
         }
 
         if ($user->role->isOrganizationMember() && $this->resolver->resolve($user) === null) {
-            throw new AccessDeniedHttpException('You do not have an active factory membership.');
+            throw MembershipRefused::for($user);
         }
 
         return $next($request);

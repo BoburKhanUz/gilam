@@ -12,6 +12,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use RedisException;
@@ -207,6 +208,20 @@ class ErrorReportingTest extends TestCase
         $this->probe('api/v1/_probe/failure', fn () => throw new RuntimeException('Broken.'));
         $this->assertApiError($this->getJson('/api/v1/_probe/failure'), 500);
         $this->assertSame('Broken.', $this->reports->onlyEvent()[1]['exception']['values'][0]['value']);
+    }
+
+    /** FINAL_SYSTEM_CHECK.md C6: an answer, like a validation failure — not an ERROR in the application log. */
+    public function test_a_business_rule_refusal_is_not_logged_either(): void
+    {
+        Exceptions::fake();
+        $this->probe('api/v1/_probe/rule', fn () => throw new DomainRuleViolation('The customer is blocked.', DomainRuleViolation::CUSTOMER_BLOCKED));
+        $this->probe('api/v1/_probe/broken', fn () => throw new RuntimeException('Broken.'));
+
+        $this->assertApiError($this->getJson('/api/v1/_probe/rule'), 422)->assertJsonPath('code', 'customer_blocked');
+        $this->assertApiError($this->getJson('/api/v1/_probe/broken'), 500);
+
+        Exceptions::assertNotReported(DomainRuleViolation::class);
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_an_unreachable_glitchtip_does_not_change_the_response(): void

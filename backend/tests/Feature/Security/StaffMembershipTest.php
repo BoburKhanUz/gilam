@@ -100,6 +100,26 @@ class StaffMembershipTest extends TestCase
         $this->assertRefusedEverywhere($employee->user, 'employee of a suspended factory');
     }
 
+    /** FINAL_SYSTEM_CHECK.md C2: the suspension is named, so the apps can say only the platform can lift it. */
+    public function test_a_suspended_factory_is_named_in_the_refusal(): void
+    {
+        $factory = Factory::factory()->create();
+        $employee = $this->employeeOf($factory);
+        $factory->forceFill(['status' => FactoryStatus::SUSPENDED])->save();
+
+        foreach (['owner' => $factory->owner, 'employee' => $employee->user] as $who => $user) {
+            foreach (['/api/v1/organization/context', '/api/v1/organization/orders', '/api/v1/notifications'] as $uri) {
+                $this->assertApiError($this->signedInAs($user)->getJson($uri), 403)->assertJsonPath('code', 'factory_suspended');
+            }
+        }
+
+        // The employee's own access off as well: the plain refusal (the owner decides), as for any inactive employee.
+        $employee->forceFill(['status' => EmployeeStatus::INACTIVE])->save();
+        $this->assertApiError($this->signedInAs($employee->user)->getJson('/api/v1/organization/context'), 403)->assertJsonMissingPath('code');
+        $factory->forceFill(['status' => FactoryStatus::ACTIVE])->save();
+        $this->assertApiError($this->signedInAs($employee->user)->getJson('/api/v1/organization/context'), 403)->assertJsonMissingPath('code');
+    }
+
     public function test_a_customer_is_never_affected_by_factory_state(): void
     {
         $factory = Factory::factory()->suspended()->create();

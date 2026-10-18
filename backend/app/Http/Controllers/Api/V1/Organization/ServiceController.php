@@ -27,6 +27,8 @@ class ServiceController extends Controller
     {
         $page = Service::query()
             ->with('currentPrice')
+            // Without services.view (orders.update only): what can be added to an order.
+            ->unless($request->user()->can(Permission::SERVICES_VIEW->value), fn (Builder $q) => $q->where('is_active', true))
             ->when($request->likePattern(), fn (Builder $q, string $p) => $q->where('name', 'ilike', $p))
             ->when($request->validated('status'), fn (Builder $q, string $s) => $q->where('is_active', $s === 'active'))
             ->orderBy('sort_order')->orderBy('id')

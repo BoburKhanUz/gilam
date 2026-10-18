@@ -6,13 +6,13 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Tenancy\FactoryMembershipResolver;
+use App\Tenancy\MembershipRefused;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Establishes the tenant for organization routes from the authenticated
@@ -36,7 +36,7 @@ class ResolveFactoryContext
         $membership = $user->role->isOrganizationMember() ? $this->resolver->resolve($user) : null;
 
         if ($membership === null) {
-            throw new AccessDeniedHttpException('You do not have an active factory membership.');
+            throw MembershipRefused::for($user);
         }
 
         $this->context->set($membership);

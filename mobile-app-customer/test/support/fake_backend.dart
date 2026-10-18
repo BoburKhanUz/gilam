@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -54,6 +55,9 @@ class FakeBackend implements HttpClientAdapter {
   /// Simulated server time per request (loading states; Phase 15).
   var latency = Duration.zero;
 
+  /// A slow answer: the route answers once the test completes its completer.
+  final holds = <String, Completer<void>>{};
+
   void on(String route, FakeHandler handler) => routes[route] = handler;
 
   void json(String route, Map<String, dynamic> body, {int status = 200}) =>
@@ -71,6 +75,7 @@ class FakeBackend implements HttpClientAdapter {
   ) async {
     requests.add(options);
     if (latency > Duration.zero) await Future<void>.delayed(latency);
+    await holds['${options.method} ${_path(options)}']?.future;
     if (offline) {
       throw DioException.connectionError(requestOptions: options, reason: 'offline (fake)');
     }

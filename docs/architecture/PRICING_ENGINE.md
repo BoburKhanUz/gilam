@@ -126,6 +126,7 @@ paid      = paid_amount (Σ completed payments − Σ completed refunds, ≥ 0)
 remaining = max(payable − paid, 0)          generated column
 credit    = max(paid − payable, 0)          generated column (owed to the customer)
 state     = unpaid (paid = 0, payable > 0) | partially_paid | paid (remaining = 0, credit = 0) | overpaid (credit > 0)
+            | none (null): a cancelled or rejected order nothing was paid on (FINAL_SYSTEM_CHECK.md C7)
 ```
 
 Examples: payable 80,000 / paid 100,000 → remaining 0, credit 20,000,

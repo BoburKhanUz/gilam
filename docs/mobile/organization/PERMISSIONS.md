@@ -15,7 +15,7 @@ with more grants. Keys are the backend's (`App\Enums\Permission`).
 |---|---|
 | `orders.view` | Buyurtmalar tab, order detail, work queue and status counts, activity feed, customer order history, "due now" |
 | `orders.create` | New order (with `customers.view` to pick the customer) |
-| `orders.update` | Add items, internal note, discount (with `pricing.manage`) — via `staff_actions` |
+| `orders.update` | Add items (the active services are listed for it), internal note, discount (with `pricing.manage`) — via `staff_actions` |
 | `orders.measure` | Measurement and final price calculation — via `staff_actions` |
 | `orders.status_update` | Accept, reject, cancel, the next statuses, confirm on the customer's behalf — via `staff_actions` |
 | `payments.view` | Toʻlovlar tab (journal), payments on orders and customers |

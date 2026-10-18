@@ -1794,7 +1794,7 @@ paths:
       tags:
       - Organization
       summary: List services in display order
-      description: 'Permission: `services.view`.'
+      description: 'Permission: `services.view`, or `orders.update` (adding a service to an order; then the active services only, FINAL_SYSTEM_CHECK.md C1).'
       parameters:
       - *id005
       - *id006
@@ -6476,8 +6476,8 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid]
-          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`.'
+          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, factory_suspended]
+          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`. 403 `factory_suspended`: the owner and staff of a suspended factory, on every organization, notification and device endpoint (FINAL_SYSTEM_CHECK.md C2).'
         feature:
           type: string
           enum: [analytics, exports, advanced_reports]
@@ -8740,13 +8740,16 @@ components:
           type: integer
           description: 'Owed back to the customer: max(paid − payable, 0)'
         payment_state:
-          type: string
+          type:
+          - string
+          - 'null'
           enum:
           - unpaid
           - partially_paid
           - paid
           - overpaid
-          description: Derived by the server (a cancelled / rejected order owes nothing)
+          - null
+          description: 'Derived by the server; null for a cancelled or rejected order nothing was paid on: it owes nothing (FINAL_SYSTEM_CHECK.md C7).'
         awaiting_final_confirmation:
           type: boolean
           description: Finally priced and waiting for the customer to confirm or decline
@@ -9019,12 +9022,16 @@ components:
               type: integer
               description: 'max(paid − payable, 0): owed to the customer'
             state:
-              type: string
+              type:
+              - string
+              - 'null'
               enum:
               - unpaid
               - partially_paid
               - paid
               - overpaid
+              - null
+              description: 'Null for a cancelled or rejected order nothing was paid on: it owes nothing (FINAL_SYSTEM_CHECK.md C7).'
     EstimateRequest:
       type: object
       required:
@@ -9509,12 +9516,16 @@ components:
               type: integer
               description: Owed back to the customer
             state:
-              type: string
+              type:
+              - string
+              - 'null'
               enum:
               - unpaid
               - partially_paid
               - paid
               - overpaid
+              - null
+              description: 'Null for a cancelled or rejected order nothing was paid on: it owes nothing (FINAL_SYSTEM_CHECK.md C7).'
         items:
           type: array
           items:
@@ -9623,12 +9634,16 @@ components:
           type: integer
           description: Whole UZS
         payment_state:
-          type: string
+          type:
+          - string
+          - 'null'
           enum:
           - unpaid
           - partially_paid
           - paid
           - overpaid
+          - null
+          description: 'Null for a cancelled or rejected order nothing was paid on: it owes nothing (FINAL_SYSTEM_CHECK.md C7).'
         finally_priced:
           type: boolean
           description: The final price has been calculated (Phase 9)

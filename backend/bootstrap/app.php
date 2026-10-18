@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\DomainRuleViolation;
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureActiveMembership;
@@ -91,6 +92,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Never let credentials reach logs or error reports.
         $exceptions->dontFlash(['password', 'password_confirmation', 'current_password']);
+
+        // A business-rule refusal is an answer (422 with its code), not an
+        // error: like a validation failure it is neither logged nor reported
+        // (FINAL_SYSTEM_CHECK.md C6).
+        $exceptions->dontReport(DomainRuleViolation::class);
 
         // Phase 16c: reported errors also go to GlitchTip when a DSN is set
         // (config/sentry.php); Laravel's own dontReport list applies first.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Domain\Orders\OrderWorkflow;
-use App\Enums\OrderPaymentState;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,7 +27,7 @@ class OrderListResource extends JsonResource
             'paid_amount' => $this->paid_amount,
             'remaining_amount' => $this->remaining_amount,
             'credit_amount' => $this->credit_amount,
-            'payment_state' => OrderPaymentState::of($this->payableTotal(), (int) $this->paid_amount)->value,
+            'payment_state' => $this->paymentState()?->value,
             'finally_priced' => $this->isFinallyPriced(),
             'awaiting_final_confirmation' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
             'items_count' => (int) $this->items_count,

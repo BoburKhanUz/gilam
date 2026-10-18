@@ -42,7 +42,7 @@
     "paid_amount": 0,
     "remaining_amount": 0,
     "credit_amount": 0,
-    "state": "paid"
+    "state": null
    },
    "items": [
     {

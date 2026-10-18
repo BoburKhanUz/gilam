@@ -72,7 +72,7 @@ Rendered centrally by `App\Exceptions\ApiExceptionRenderer` for every
 | Status | When | `message` | `errors` |
 |---|---|---|---|
 | 401 | missing/invalid/expired token; wrong credentials on login; an unknown or expired two-factor challenge (`code: two_factor_challenge_invalid`, Phase 16b) | `Unauthenticated.` / `Invalid credentials.` / `The sign-in has expired; sign in again.` | `{}` |
-| 403 | authenticated but not allowed (role, permission, suspended, no factory membership — also on `notifications` / `devices` for staff since Phase 14; Phase 11: read-only subscription, feature not in plan — with a `code`; Phase 16b: `/admin` for a Super Admin without required two-factor authentication — `code: two_factor_setup_required`) | reason | `{}` |
+| 403 | authenticated but not allowed (role, permission, suspended, no factory membership — also on `notifications` / `devices` for staff since Phase 14; Phase 11: read-only subscription, feature not in plan — with a `code`; Phase 16b: `/admin` for a Super Admin without required two-factor authentication — `code: two_factor_setup_required`; the owner and staff of a suspended factory — `code: factory_suspended`, only the platform can lift it) | reason | `{}` |
 | 404 | unknown route or record | `Resource not found.` (never names models or routes) | `{}` |
 | 405 | wrong HTTP method | `Method not allowed.` | `{}` |
 | 422 | validation failed | `The given data was invalid.` | field → messages |

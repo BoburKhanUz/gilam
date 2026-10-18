@@ -23,6 +23,35 @@ class OrderListAndIsolationTest extends TestCase
 {
     use ActsInOrganization, BuildsCustomers, BuildsOrders, RefreshDatabase;
 
+    /** FINAL_SYSTEM_CHECK.md C7: a cancelled or rejected order nothing was paid on is neither paid nor owing. */
+    public function test_a_cancelled_or_rejected_order_without_payments_has_no_payment_state(): void
+    {
+        $c = $this->factoryWithCatalog();
+        $owner = $c['factory']->owner;
+        $workflow = $this->app->make(OrderWorkflow::class);
+        $paid = $this->manualOrder($c);
+        (new RecordPayment)->handle($paid, 108_200, PaymentMethod::CASH, $owner);
+        $cancelled = $workflow->cancelByStaff($this->manualOrder($c), $owner, 'The customer changed their mind');
+        $rejected = $workflow->reject($this->manualOrder($c), $owner, 'Fully booked');
+        $refundable = $this->manualOrder($c);
+        (new RecordPayment)->handle($refundable, 50_000, PaymentMethod::CASH, $owner);
+        $refundable = $workflow->cancelByStaff($refundable, $owner, 'Washed elsewhere');
+
+        $api = $this->asEmployeeOf($c['factory'], [Permission::ORDERS_VIEW]);
+        $rows = collect($this->assertApiSuccess($api->getJson('/api/v1/organization/orders'))['items'])->keyBy('id');
+        $this->assertSame([null, null, 'overpaid', 'paid'], [$rows[$cancelled->id]['payment_state'],
+            $rows[$rejected->id]['payment_state'], $rows[$refundable->id]['payment_state'], $rows[$paid->id]['payment_state']]);
+        foreach ([$cancelled, $rejected] as $order) {
+            $this->assertNull($this->assertApiSuccess($api->getJson("/api/v1/organization/orders/{$order->id}"))['order']['payment']['state']);
+            $this->assertNull($this->assertApiSuccess($api->getJson("/api/v1/organization/orders/{$order->id}/calculation"))['calculation']['payment']['state']);
+        }
+
+        $ids = fn (string $query) => array_column($this->assertApiSuccess($api->getJson('/api/v1/organization/orders'.$query))['items'], 'id');
+        $this->assertSame([$paid->id], $ids('?payment_state=paid'), 'neither the cancelled nor the rejected order');
+        $this->assertSame([$refundable->id], $ids('?payment_state=overpaid'), 'the money paid on a cancelled order is owed back');
+        $this->assertSame([], $ids('?payment_state=unpaid'));
+    }
+
     public function test_filters_search_and_pagination(): void
     {
         $c = $this->factoryWithCatalog();
@@ -65,7 +94,7 @@ class OrderListAndIsolationTest extends TestCase
             array_intersect_key($api->getJson('/api/v1/organization/orders?per_page=2&page=2')->json('meta.pagination'), array_flip(['current_page', 'per_page', 'total', 'last_page'])));
 
         $row = $this->assertApiSuccess($api->getJson('/api/v1/organization/orders?status=rejected'))['items'][0];
-        $this->assertSame(['rejected', 0, 0, 'paid', 2], [$row['status'], $row['remaining_amount'], $row['credit_amount'], $row['payment_state'], $row['items_count']]);
+        $this->assertSame(['rejected', 0, 0, null, 2], [$row['status'], $row['remaining_amount'], $row['credit_amount'], $row['payment_state'], $row['items_count']]);
 
         foreach (['?status=bogus', '?payment_state=free', '?from=2026-13-01', '?from=2026-05-02&to=2026-05-01', '?per_page=101', '?source=web', '?balance=all'] as $bad) {
             $this->assertApiError($api->getJson('/api/v1/organization/orders'.$bad), 422);

@@ -8,6 +8,7 @@ use App\Actions\Auth\TwoFactorRefused;
 use App\Domain\DomainRuleViolation;
 use App\Domain\Subscriptions\SubscriptionAccessDenied;
 use App\Http\Responses\ApiResponse;
+use App\Tenancy\MembershipRefused;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -40,6 +41,10 @@ final class ApiExceptionRenderer
 
         if ($e instanceof TwoFactorRefused) {
             return ApiResponse::error($e->getMessage(), $e->getStatusCode(), extra: ['code' => $e->rule]);
+        }
+
+        if ($e instanceof MembershipRefused) {
+            return ApiResponse::error($e->getMessage(), 403, extra: $e->rule === null ? [] : ['code' => $e->rule]);
         }
 
         if (self::isCacheOutage($e)) {

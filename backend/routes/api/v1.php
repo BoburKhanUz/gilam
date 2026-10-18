@@ -201,7 +201,8 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
 
         Route::prefix('services')->name('services.')->group(function () {
             Route::controller(ServiceController::class)->group(function () {
-                Route::get('/', 'index')->middleware('can:services.view')->name('index');
+                // services.view, or orders.update to add one to an order (the active ones only).
+                Route::get('/', 'index')->middleware('can:services.list')->name('index');
                 Route::post('/', 'store')->middleware('can:services.manage')->name('store');
                 Route::put('order', 'reorder')->middleware('can:services.manage')->name('reorder');
                 Route::get('{service}', 'show')->middleware('can:services.view')->name('show');

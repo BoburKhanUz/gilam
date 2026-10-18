@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:carpet_customer/features/notifications/application/notification_providers.dart';
 import 'package:carpet_customer/features/orders/presentation/order_detail_screen.dart';
 import 'package:carpet_mobile_core/push/push_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_backend.dart';
@@ -66,6 +70,49 @@ void main() {
     expect(find.byType(OrderDetailScreen), findsOneWidget);
     expect(backend.sent('GET customer/orders/7'), isNotEmpty);
     expect(backend.sent('POST notifications/${first['id']}/read'), hasLength(1));
+  });
+
+  testWidgets('a push about the open order reloads its screen', (tester) async {
+    // FINAL_SYSTEM_CHECK C5: the open order kept "waiting" after the final price arrived.
+    final h = await pumpApp(tester);
+    h.push.tap({'type': 'order.washing', 'order_id': '8'});
+    await tester.pumpAndSettle();
+    expect(find.byType(OrderDetailScreen), findsOneWidget);
+    final loads = h.backend.sent('GET customer/orders/8').length;
+
+    h.push.receive({'notification_id': 'x', 'type': 'order.final_priced', 'order_id': '8'});
+    await tester.pumpAndSettle();
+    expect(h.backend.sent('GET customer/orders/8').length, greaterThan(loads), reason: 'foreground push');
+
+    final again = h.backend.sent('GET customer/orders/8').length;
+    h.push.receive({'notification_id': 'y', 'type': 'order.ready', 'order_id': '999999'});
+    await tester.pumpAndSettle();
+    expect(h.backend.sent('GET customer/orders/8'), hasLength(again), reason: 'another order: this one stays');
+  });
+
+  test('a slow mark-read outlives the list it was tapped in: no error, the badge re-read', () async {
+    // FINAL_SYSTEM_CHECK C3: the tap navigates away, the list's provider goes, the answer comes later.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final backend = FakeBackend.withFixtures();
+    final container = ProviderContainer(
+      overrides: await testOverrides(backend: backend, tokens: signedInTokens()),
+    );
+    addTearDown(container.dispose);
+    container.listen(unreadCountProvider, (_, _) {}); // the bell
+    final list = container.listen(notificationsProvider, (_, _) {});
+    final unread = (await container.read(notificationsProvider.future)).items.firstWhere((n) => !n.isRead);
+    final slow = backend.holds['POST notifications/${unread.id}/read'] = Completer<void>();
+
+    final marking = container.read(notificationsProvider.notifier).markRead(unread);
+    list.close();
+    await Future<void>.delayed(Duration.zero); // an unwatched list is disposed here
+    final counts = backend.sent('GET notifications/unread-count').length;
+    slow.complete();
+    await marking;
+    await container.read(unreadCountProvider.future);
+
+    expect(backend.sent('POST notifications/${unread.id}/read'), hasLength(1));
+    expect(backend.sent('GET notifications/unread-count').length, greaterThan(counts), reason: 'the badge re-read');
   });
 
   testWidgets('a push that launched the app opens its order after start', (tester) async {

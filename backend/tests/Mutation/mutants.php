@@ -45,6 +45,9 @@ $errors = ['tests/Feature/Infrastructure/ErrorReportingTest.php', 'tests/Unit/Su
     'tests/Feature/Infrastructure/TestEnvironmentIsolationTest.php'];
 $limits = ['tests/Feature/Security/PublicRouteLimitTest.php', 'tests/Feature/Auth/RateLimitingTest.php', 'tests/Feature/Pricing/PublicEstimateTest.php'];
 $connections = ['tests/Feature/Infrastructure/PersistentConnectionTest.php'];
+$finalCheck = ['tests/Feature/FactoryManagement/ServiceCatalogTest.php', 'tests/Feature/Security/RouteMatrixTest.php',
+    'tests/Feature/Security/StaffMembershipTest.php', 'tests/Feature/Infrastructure/ErrorReportingTest.php'];
+$paymentState = ['tests/Feature/Orders/OrderListAndIsolationTest.php', 'tests/Feature/CustomerApp/CustomerAppSupportTest.php'];
 
 return [
     // customer management, tenant scope (Phase 5): 21
@@ -134,7 +137,7 @@ return [
     ['P8-P1', 'factory list shows suspended/unlocated factories', 'app/Http/Controllers/Api/V1/Public/FactoryDirectoryController.php', '$page = $this->directory->visible()', '$page = \\App\\Models\\Factory::query()', ['tests/Feature/CustomerApp']],
     ['P8-P2', 'factory search not escaped', 'app/Http/Requests/Api/V1/Organization/ListRequest.php', 'return $search === null ? null : \'%\'.addcslashes($search, \'%_\\\\\').\'%\';', 'return $search === null ? null : \'%\'.$search.\'%\';', ['tests/Feature/CustomerApp']],
     ['P8-P3', 'open/closed filter inverted', 'app/Http/Controllers/Api/V1/Customer/OrderController.php', 'fn ($q, string $state) => $state === \'closed\'', 'fn ($q, string $state) => $state !== \'closed\'', ['tests/Feature/CustomerApp']],
-    ['P8-P4', 'payment state not server-derived (always unpaid)', 'app/Http/Resources/CustomerOrderResource.php', '\'payment_state\' => OrderPaymentState::of($this->payableTotal(), (int) $this->paid_amount)->value,', '\'payment_state\' => \'unpaid\',', ['tests/Feature/CustomerApp']],
+    ['P8-P4', 'payment state not server-derived (always unpaid)', 'app/Http/Resources/CustomerOrderResource.php', '\'payment_state\' => $this->paymentState()?->value,', '\'payment_state\' => \'unpaid\',', ['tests/Feature/CustomerApp']],
     ['P8-P5', 'customer may cancel after receipt (actions)', 'app/Domain/Orders/OrderWorkflow.php', "return in_array(\$order->status, [OrderStatus::PENDING, OrderStatus::ACCEPTED], true)\n            || self::awaitsFinalConfirmation(\$order);", 'return ! $order->status->isTerminal();', ['tests/Feature/CustomerApp']],
     ['P8-P6', 'confirmation flag ignores confirmed orders', 'app/Domain/Orders/OrderWorkflow.php', 'return $order->status === OrderStatus::MEASURING && $order->isFinallyPriced() && ! $order->isFinalConfirmed();', 'return $order->status === OrderStatus::MEASURING && $order->isFinallyPriced();', ['tests/Feature/CustomerApp']],
     ['P8-P7', 'notifications not owner-scoped', 'app/Http/Controllers/Api/V1/Customer/NotificationController.php', '->whereIn(\'order_id\', Order::query()->forCustomer($request->user())->select(\'id\'))', '', ['tests/Feature/CustomerApp']],
@@ -662,4 +665,16 @@ return [
     // persistent database connections (Phase 16c follow-up): 2
     ['PC1', 'connections kept by default', 'config/database.php', "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),", "PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),", $connections],
     ['PC2', 'DB_PERSISTENT ignored', 'config/database.php', "                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),\n", '', $connections],
+
+    // the Final System Check's fixes (FINAL_SYSTEM_CHECK.md §5, §11): 10
+    ['FC1', 'the services list without its gate', 'routes/api/v1.php', '->middleware(\'can:services.list\')', '', $finalCheck],
+    ['FC2', 'orders.update lists inactive services too', 'app/Http/Controllers/Api/V1/Organization/ServiceController.php', '->unless($request->user()->can(Permission::SERVICES_VIEW->value),', '->unless(true,', $finalCheck],
+    ['FC3', 'a composite ability needs all its permissions', 'app/Providers/AppServiceProvider.php', 'array_any($permissions,', 'array_all($permissions,', $finalCheck],
+    ['FC4', 'orders.view opens the services list', 'app/Enums/Permission.php', "'services.list' => [self::SERVICES_VIEW, self::ORDERS_UPDATE]", "'services.list' => [self::SERVICES_VIEW, self::ORDERS_UPDATE, self::ORDERS_VIEW]", $finalCheck],
+    ['FC5', 'a suspended factory not named', 'app/Tenancy/MembershipRefused.php', 'self::ofSuspendedFactory($user) ? self::FACTORY_SUSPENDED : null', 'null', $finalCheck],
+    ['FC6', 'an inactive employee told the factory is suspended', 'app/Tenancy/MembershipRefused.php', "                ->where('status', EmployeeStatus::ACTIVE)\n", '', $finalCheck],
+    ['FC7', 'business rule refusals logged', 'bootstrap/app.php', "        \$exceptions->dontReport(DomainRuleViolation::class);\n", '', $finalCheck],
+    ['FC8', 'a cancelled order without payments shown as paid', 'app/Models/Order.php', 'if ($paid === 0 && in_array($this->status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true)) {', 'if (false) {', $paymentState],
+    ['FC9', 'money paid on a cancelled order not shown as owed back', 'app/Models/Order.php', 'if ($paid === 0 && in_array(', 'if (in_array(', $paymentState],
+    ['FC10', 'the paid filter lists cancelled orders without payments', 'app/Http/Controllers/Api/V1/Organization/OrderController.php', "\n                    ->whereNot(fn (Builder \$q) => \$q->where('paid_amount', 0)->whereIn('status', [OrderStatus::CANCELLED, OrderStatus::REJECTED])),", ',', $paymentState],
 ];
