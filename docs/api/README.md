@@ -115,7 +115,7 @@ validation and storage. Fields a client must never control (`role`,
 
 | Limiter | Applies to | Limit |
 |---|---|---|
-| `api` | every API route | 120/min per user — any request with a valid token, the public directory and estimates included (Phase 16c); 60/min per IP without one |
+| `api` | every API route | 120/min per user — any request with a valid token, the public directory and estimates included (Phase 16c); 60/min per IP without one. `API_RATE_LIMIT_PER_USER` sets another per-user allowance for a test environment only (the end-to-end run: 1000) |
 | `auth-login` | `POST /auth/login` | 5/min per account (normalized identifier) + IP; 30/min per IP |
 | `auth-register` | `POST /auth/register` | 5/min and 30/hour per IP |
 | `auth-password` | `POST /auth/change-password`; `POST /auth/two-factor`, `…/confirm`, `…/recovery-codes`, `…/disable` (Phase 16b) | 5/min per user, shared |

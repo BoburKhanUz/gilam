@@ -7,7 +7,8 @@ export type Bar = { key: string; label: string; value: number; description: stri
  * Bar chart without a chart library (SUPER_ADMIN_WEB.md §5): one column per
  * bar, each a tiny SVG whose rect height is an SVG attribute (no inline
  * styles under the strict CSP). Hidden from screen readers; the same
- * figures are in a table.
+ * figures are in a table, visually hidden by its wrapper: a table grows to
+ * its content whatever its width, so hidden itself it widened narrow pages.
  */
 export function BarChart({ bars, caption, valueHeader, labelHeader }: { bars: Bar[]; caption: string; valueHeader: string; labelHeader: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
@@ -27,23 +28,25 @@ export function BarChart({ bars, caption, valueHeader, labelHeader }: { bars: Ba
         })}
       </div>
       <figcaption className="visually-hidden">{caption}</figcaption>
-      <table className="visually-hidden">
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{labelHeader}</th>
-            <th scope="col">{valueHeader}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bars.map((b) => (
-            <tr key={b.key}>
-              <th scope="row">{b.label}</th>
-              <td>{b.description || groupDigits(b.value)}</td>
+      <div className="visually-hidden">
+        <table>
+          <caption>{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{labelHeader}</th>
+              <th scope="col">{valueHeader}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {bars.map((b) => (
+              <tr key={b.key}>
+                <th scope="row">{b.label}</th>
+                <td>{b.description || groupDigits(b.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

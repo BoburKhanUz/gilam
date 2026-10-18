@@ -48,6 +48,14 @@ return [
         'two_factor_issuer' => env('AUTH_TWO_FACTOR_ISSUER', env('APP_NAME', 'Carpet Platform')),
     ],
 
+    'rate_limits' => [
+        // Requests a minute for each signed-in user on every API route
+        // (docs/api/README.md): 120 when unset or not a positive number.
+        // Only a test environment sets it: the end-to-end suite drives one
+        // Super Admin faster than a person can (frontend/e2e/run-isolated.sh).
+        'api_per_user' => env('API_RATE_LIMIT_PER_USER'),
+    ],
+
     /*
     | Initial Super Admin (decision D7). Read only by SuperAdminSeeder.
     | Provide via environment/secrets at provisioning time; never commit

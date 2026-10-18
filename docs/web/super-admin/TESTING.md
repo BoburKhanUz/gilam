@@ -92,6 +92,11 @@ and serves the web app against that API (`127.0.0.1:3191`), runs
 Playwright, and — also after a failure or Ctrl-C — removes the web server,
 the container, the database and the run's Redis keys. Ports:
 `E2E_API_PORT`, `E2E_WEB_PORT`; skip the build with `E2E_SKIP_BUILD=1`.
+The run's API allows 1000 requests a minute per user
+(`API_RATE_LIMIT_PER_USER`): as one Super Admin the suite makes about 140
+in its first minute, over production's 120, and a fast run (CI) got 429
+answers. Every other limit is as in production; backend tests cover the
+120.
 Running Playwright directly (`npm run e2e:playwright`) is refused unless
 `E2E_ISOLATED=1`, which only the script sets. Playwright is the
 environment's (D10); `@axe-core/playwright` is a dev dependency.
@@ -133,9 +138,15 @@ on it (PHASE_15_QA_FINAL.md).
   database) sends the next request to sign-in with the expired notice and
   the cookie removed; a form submitted after the session ended creates
   nothing; an unreachable API (the run's API container paused) shows the
-  error state, and retry recovers. The session tests sign in as a second
-  Super Admin seeded for the run (`E2E_ADMIN2_*`), so the shared session
-  of the other tests is untouched.
+  error state, and retry recovers. A page passes only with its data: an
+  error state (a refused or failed API request) fails the refresh,
+  history and 390 px checks, not just a missing heading. With the data
+  loaded, the 390 px check found the dashboard chart's hidden table
+  (its figures for screen readers) widening the page by 58 px once
+  payments were recorded; the table is now hidden by a wrapper. The
+  session tests sign in as a second Super Admin seeded for the run
+  (`E2E_ADMIN2_*`), so the shared session of the other tests is
+  untouched.
 - **customers** (Phase 16b, in `admin.spec.ts`) — exact lookup only, the
   password reset dialog.
 - **two-factor** (Phase 16b; `e2e/two-factor.spec.ts`) — a third Super

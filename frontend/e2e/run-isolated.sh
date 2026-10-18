@@ -77,8 +77,13 @@ log "database ${DB}"
 psql_admin "CREATE DATABASE \"${DB}\""
 
 log "API on 127.0.0.1:${API_PORT} (migrate + seed)"
+# The suite drives its first Super Admin faster than a person can: about 140
+# API requests in its first minute, over the 120 a minute per user of
+# production, so a fast run got 429 answers. This API allows 1000; every other
+# limit stays as in production, and backend tests cover the 120.
 compose run -d --no-deps --name "$CONTAINER" -p "127.0.0.1:${API_PORT}:8000" \
   -e DB_DATABASE="$DB" -e REDIS_PREFIX="$PREFIX" -e CACHE_PREFIX="$PREFIX" -e QUEUE_CONNECTION=sync \
+  -e API_RATE_LIMIT_PER_USER=1000 \
   -e PHP_CLI_SERVER_WORKERS=4 -e SUPER_ADMIN_EMAIL="$ADMIN_LOGIN" -e SUPER_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   -e DEMO_USER_PASSWORD="$DEMO_PASSWORD" -e ADMIN2_LOGIN="$ADMIN2_LOGIN" -e ADMIN2_PASSWORD="$ADMIN2_PASSWORD" \
   -e ADMIN3_LOGIN="$ADMIN3_LOGIN" -e ADMIN3_PASSWORD="$ADMIN3_PASSWORD" \
