@@ -94,9 +94,16 @@ GATE:
     bug: once payments are recorded, the dashboard chart's hidden table
     (for screen readers) widened a phone-width page by 58 px; it is now
     hidden by a wrapper and stays a table for assistive technology
+[x] 2026-10-18: main is the default branch (owner, Q14). The five
+    Dependabot pull requests merged with CI green on main: Next.js
+    16.4.0, React 19.3.0, Laravel 12.70.0, sentry-laravel 4.29.0,
+    Caddy 2.11.7, GlitchTip 6.2.6 and minor updates of other packages.
+    CI does not start GlitchTip, so 6.2.6 was checked locally with the
+    production settings: migrations, health, an event stored with its
+    e-mail address filtered
 [ ] Owner: the first deploy on a real VM (DEPLOYMENT.md §6), accounts
-    and decisions Q1, Q4, Q12, Q14, the account deletion decision
-    (RELEASE_CHECKLIST.md §7)
+    and decisions Q1, Q4, Q12, the protection of main (Q14), the
+    account deletion decision (RELEASE_CHECKLIST.md §7)
 
 KNOWN ISSUES / LIMITATIONS: PHASE_16C_COMPLETION.md §6 (account deletion
 blocks the customer app's Play release; the owner's accounts); upstream
@@ -1355,7 +1362,8 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 ## Pending Tasks
 
 - The owner's decisions and accounts before the first deploy and the
-  Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12, Q14),
+  Play release: PHASE_16_PRODUCTION_AUDIT.md §8 (Q1, Q4, Q12; Q14:
+  protecting `main`),
   PHASE_16C_COMPLETION.md §6, RELEASE_CHECKLIST.md §2 and §7.
 - The first deploy (DEPLOYMENT.md §6), then the Final System Check
   (IMPLEMENTATION_PLAN.md).
@@ -1395,6 +1403,8 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
   can allow 1000 a minute; production and the backend tests keep 120
   (owner's choice over a separate Super Admin per test file or turning
   the limits off in end-to-end runs).
+- 2026-10-18: `main` is the repository's default branch (owner, Q14);
+  Dependabot targets it, and its open pull requests moved there.
 
 ## Database State
 
