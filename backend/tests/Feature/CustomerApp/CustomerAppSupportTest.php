@@ -120,7 +120,8 @@ class CustomerAppSupportTest extends TestCase
 
         $this->assertSame(['unpaid', false], [$rows[$pending->id]['payment_state'], $rows[$pending->id]['awaiting_final_confirmation']]);
         $this->assertSame('partially_paid', $rows[$partial->id]['payment_state']);
-        $this->assertSame('paid', $rows[$cancelled->id]['payment_state'], 'a cancelled order owes nothing');
+        // A cancelled order owes nothing and was not paid: no payment state (FINAL_SYSTEM_CHECK.md C7).
+        $this->assertNull($rows[$cancelled->id]['payment_state']);
         $this->assertTrue($rows[$awaiting->id]['awaiting_final_confirmation']);
 
         $ids = fn (string $q) => array_column($this->assertApiSuccess($api->getJson('/api/v1/customer/orders'.$q))['items'], 'id');

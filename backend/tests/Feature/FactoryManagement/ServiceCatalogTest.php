@@ -192,6 +192,25 @@ class ServiceCatalogTest extends TestCase
         $this->assertApiSuccess($this->asEmployeeOf($factory, [Permission::PRICING_MANAGE])->postJson("/api/v1/organization/services/{$wash->id}/prices", ['amount' => 13000]), 201);
     }
 
+    /** FINAL_SYSTEM_CHECK.md C1: adding a service to an order (orders.update) needs the list to choose from. */
+    public function test_an_employee_who_may_update_orders_lists_the_active_services(): void
+    {
+        ['factory' => $factory, 'wash' => $wash, 'blanket' => $blanket] = $this->factoryWithCatalog();
+        $blanket->forceFill(['is_active' => false])->save();
+        $updater = fn () => $this->asEmployeeOf($factory, [Permission::ORDERS_VIEW, Permission::ORDERS_UPDATE]);
+
+        $names = fn (string $query) => array_column($this->assertApiSuccess($updater()->getJson('/api/v1/organization/services'.$query))['items'], 'name');
+        $this->assertSame(['Carpet washing', 'Disinfection', 'Delivery'], $names(''));
+        $this->assertSame([], $names('?status=inactive'), 'never the inactive ones');
+        $this->assertSame(['Carpet washing', 'Blanket washing', 'Disinfection', 'Delivery'],
+            array_column($this->assertApiSuccess($this->asEmployeeOf($factory, [Permission::SERVICES_VIEW])->getJson('/api/v1/organization/services'))['items'], 'name'));
+
+        // Nothing else of the catalogue, and nothing without either permission.
+        $this->assertApiError($updater()->getJson("/api/v1/organization/services/{$wash->id}"), 403);
+        $this->assertApiError($updater()->getJson("/api/v1/organization/services/{$wash->id}/prices"), 403);
+        $this->assertApiError($this->asEmployeeOf($factory, [Permission::ORDERS_VIEW])->getJson('/api/v1/organization/services'), 403);
+    }
+
     public function test_another_factorys_service_is_not_found(): void
     {
         $factory = Factory::factory()->create();

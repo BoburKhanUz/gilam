@@ -6,7 +6,6 @@ namespace App\Http\Resources;
 
 use App\Domain\Orders\OrderWorkflow;
 use App\Domain\Orders\StaffActions;
-use App\Enums\OrderPaymentState;
 use App\Models\Order;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -74,7 +73,7 @@ class OrderDetailResource extends JsonResource
                 'paid_amount' => $this->paid_amount,
                 'remaining_amount' => $this->remaining_amount,
                 'credit_amount' => $this->credit_amount,
-                'state' => OrderPaymentState::of($this->payableTotal(), (int) $this->paid_amount)->value,
+                'state' => $this->paymentState()?->value,
             ],
             'items' => $this->items->map(fn ($item) => new OrderItemResource($item, $this->forStaff))->values(),
             'history' => $this->statusHistory->map(fn ($row) => new StatusHistoryResource($row, $this->forStaff))->values(),

@@ -66,6 +66,10 @@ class ApiException implements Exception {
   static const idempotencyKeyReused = 'idempotency_key_reused';
   static const idempotencyInProgress = 'idempotency_request_in_progress';
 
+  /// 403 for the owner and staff of a suspended factory: only the platform
+  /// can lift it (FINAL_SYSTEM_CHECK C2).
+  static const factorySuspended = 'factory_suspended';
+
   /// Not sent by the server: the sign-in answered 202 with a two-factor
   /// challenge instead of a token (Phase 16b). Only Super Admins have
   /// two-factor authentication, and they use the web panel (Phase 16c).

@@ -10,7 +10,12 @@ import '../data/auth_repository.dart';
 final authRepositoryProvider = Provider((ref) => AuthRepository(ref.watch(apiClientProvider)));
 
 /// Why the last session ended (shown on the sign-in screen).
-enum SignOutReason { none, expired, noAccess }
+enum SignOutReason { none, expired, noAccess, factorySuspended }
+
+/// A 403 on the organization context: the factory suspended (only the
+/// platform can lift it) or no active membership.
+SignOutReason _refusal(ApiException e) =>
+    e.code == ApiException.factorySuspended ? SignOutReason.factorySuspended : SignOutReason.noAccess;
 
 /// Who is signed in and for which factory.
 class Session {
@@ -49,9 +54,7 @@ class SessionController extends AsyncNotifier<Session> {
       if (e.kind == ApiErrorKind.unauthorized || e.kind == ApiErrorKind.forbidden) {
         await _forget();
 
-        return Session.signedOut(
-          reason: e.kind == ApiErrorKind.unauthorized ? SignOutReason.expired : SignOutReason.noAccess,
-        );
+        return Session.signedOut(reason: e.kind == ApiErrorKind.unauthorized ? SignOutReason.expired : _refusal(e));
       }
       if (!e.isOffline) rethrow;
       // Offline start: keep the (unexpired) session with the cached identity.
@@ -102,7 +105,7 @@ class SessionController extends AsyncNotifier<Session> {
     } on ApiException catch (e) {
       if (e.kind == ApiErrorKind.forbidden) {
         await _forget();
-        state = const AsyncData(Session.signedOut(reason: SignOutReason.noAccess));
+        state = AsyncData(Session.signedOut(reason: _refusal(e)));
       }
     }
   }

@@ -40,15 +40,21 @@ class NotificationsController extends AsyncNotifier<Paged<StoredNotification>> w
       (await ref.read(notificationApiProvider).page(page: page)).page;
 
   /// Opening a notification marks it read (best-effort: navigation never waits for it).
+  /// The list is left while the request runs (the tap navigates), so this controller
+  /// stays alive until the answer is in and the badge refreshed (FINAL_SYSTEM_CHECK C3).
   Future<void> markRead(StoredNotification notification) async {
     if (notification.isRead) return;
     _replace((n) => n.id == notification.id ? n.markedRead(DateTime.now()) : n);
+    final keepAlive = ref.keepAlive();
     try {
       await ref.read(notificationApiProvider).markRead(notification.id);
     } on ApiException {
       // Stays unread on the server; the next refresh shows it again.
+    } finally {
+      // Rebuilt meanwhile (a refresh): that ref is gone and the refresh reloads the badge.
+      if (ref.mounted) ref.invalidate(unreadCountProvider);
+      keepAlive.close();
     }
-    ref.invalidate(unreadCountProvider);
   }
 
   /// Throws [ApiException] to the caller (shown as a snackbar).

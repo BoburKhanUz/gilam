@@ -97,7 +97,8 @@ internal customer record. Orders of a walk-in record are **not** included
 unless that record was linked to the account on verified evidence. Each
 order also carries `credit_amount` (money owed back after a final amount below
 the prepayment), `payment_state` (`unpaid`, `partially_paid`, `paid`,
-`overpaid` — derived by the server; a cancelled order owes nothing) and
+`overpaid` — derived by the server; `null` for a cancelled or rejected order
+nothing was paid on, which owes nothing — FINAL_SYSTEM_CHECK.md C7) and
 `awaiting_final_confirmation` (Phase 8). `?state=open` lists orders in
 progress, `?state=closed` completed / cancelled / rejected ones. The calculation of one order (estimate vs final):
 `GET /customer/orders/{order}/calculation` — see [pricing.md](pricing.md).

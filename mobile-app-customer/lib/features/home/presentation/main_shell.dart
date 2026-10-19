@@ -44,16 +44,18 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (!mounted) return;
     final messaging = ref.read(pushMessagingProvider);
     _subscriptions
-      ..add(messaging.foregroundMessages.listen((_) => _refresh()))
+      ..add(messaging.foregroundMessages.listen((push) => _refresh(push.orderId)))
       ..add(messaging.openedMessages.listen((push) => unawaited(_open(push))));
     final initial = await messaging.initialMessage();
     if (initial != null && mounted) unawaited(_open(initial));
   }
 
-  void _refresh() {
+  /// With [orderId] (a push about that order) its screen reloads too, if it
+  /// is open (FINAL_SYSTEM_CHECK C5).
+  void _refresh([int? orderId]) {
     ref.invalidate(unreadCountProvider);
     ref.invalidate(notificationsProvider);
-    refreshOrders(ref.invalidate);
+    refreshOrders(ref.invalidate, orderId);
   }
 
   /// A tapped push opens its order (the existing deep link) and counts as read.
@@ -68,7 +70,7 @@ class _MainShellState extends ConsumerState<MainShell> {
         // Stays unread; the list shows it.
       }
     }
-    if (mounted) _refresh();
+    if (mounted) _refresh(push.orderId);
   }
 
   @override

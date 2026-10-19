@@ -179,8 +179,10 @@ Pricing models: `pricing_unit` `sqm` (per m²), `piece` (per item/unit),
 
 ## GET /api/v1/organization/services
 
-`services.view`. Display order. Query: `search`, `status` (`active` | `inactive`).
-Each item has `current_price` (or `null`).
+`services.view`, or `orders.update` to add a service to an order — then the
+active services only (FINAL_SYSTEM_CHECK.md C1). Display order. Query:
+`search`, `status` (`active` | `inactive`). Each item has `current_price`
+(or `null`).
 
 ## POST /api/v1/organization/services
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\DiscountType;
+use App\Enums\OrderPaymentState;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Models\Concerns\PreventsDeletion;
@@ -103,6 +104,22 @@ class Order extends Model
         }
 
         return $this->final_total ?? $this->estimated_total;
+    }
+
+    /**
+     * The payment state the clients show (PRICING_ENGINE.md §8). None for a
+     * cancelled or rejected order nothing was paid on: it owes nothing and
+     * was not paid either (FINAL_SYSTEM_CHECK.md C7). Money paid on one
+     * stays `overpaid`, the credit to refund.
+     */
+    public function paymentState(): ?OrderPaymentState
+    {
+        $paid = (int) $this->paid_amount;
+        if ($paid === 0 && in_array($this->status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true)) {
+            return null;
+        }
+
+        return OrderPaymentState::of($this->payableTotal(), $paid);
     }
 
     public function isFinalConfirmed(): bool

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:carpet_mobile_core/push/push_messaging.dart';
 import 'package:carpet_organization/core/routing/app_router.dart';
 import 'package:carpet_organization/features/auth/application/session_controller.dart';
+import 'package:carpet_organization/features/notifications/data/notifications.dart';
 import 'package:carpet_organization/features/notifications/presentation/notifications_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_backend.dart';
@@ -43,6 +47,48 @@ void main() {
 
     expect(_location(tester), '/orders/${(order['data'] as Map)['order_id']}');
     expect(h.backend.sent('POST notifications/${order['id']}/read'), hasLength(1));
+  });
+
+  test('a slow mark-read outlives the list it was tapped in: no error, the badge re-read', () async {
+    // FINAL_SYSTEM_CHECK C3: the tap navigates away, the list's provider goes, the answer comes later.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final backend = FakeBackend.withFixtures();
+    final container = ProviderContainer(
+      overrides: await testOverrides(backend: backend, tokens: signedInTokens()),
+    );
+    addTearDown(container.dispose);
+    container.listen(unreadCountProvider, (_, _) {}); // the bell
+    final list = container.listen(notificationsProvider, (_, _) {});
+    final unread = (await container.read(notificationsProvider.future)).items.firstWhere((n) => !n.isRead);
+    final slow = backend.holds['POST notifications/${unread.id}/read'] = Completer<void>();
+
+    final marking = container.read(notificationsProvider.notifier).markRead(unread);
+    list.close();
+    await Future<void>.delayed(Duration.zero); // an unwatched list is disposed here
+    final counts = backend.sent('GET notifications/unread-count').length;
+    slow.complete();
+    await marking;
+    await container.read(unreadCountProvider.future);
+
+    expect(backend.sent('POST notifications/${unread.id}/read'), hasLength(1));
+    expect(backend.sent('GET notifications/unread-count').length, greaterThan(counts), reason: 'the badge re-read');
+  });
+
+  testWidgets('a push about the open order reloads its screen', (tester) async {
+    // FINAL_SYSTEM_CHECK C5: the open order showed the old state until pulled down.
+    final h = await pumpApp(tester);
+    final id = (fixtureData('order_pending')['order'] as Map<String, dynamic>)['id'];
+    await goTo(tester, '/orders/$id');
+    final loads = h.backend.sent('GET organization/orders/$id').length;
+
+    h.push.receive({'type': 'order.price_confirmed', 'order_id': '$id'});
+    await tester.pumpAndSettle();
+    expect(h.backend.sent('GET organization/orders/$id').length, greaterThan(loads), reason: 'foreground push');
+
+    final again = h.backend.sent('GET organization/orders/$id').length;
+    h.push.receive({'type': 'order.new', 'order_id': '999999'});
+    await tester.pumpAndSettle();
+    expect(h.backend.sent('GET organization/orders/$id'), hasLength(again), reason: 'another order: this one stays');
   });
 
   testWidgets('a subscription notice opens Obuna; mark all read clears the badge', (tester) async {

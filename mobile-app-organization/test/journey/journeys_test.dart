@@ -1,3 +1,4 @@
+import 'package:carpet_mobile_core/errors/api_exception.dart';
 import 'package:carpet_mobile_core/utils/money.dart';
 import 'package:dio/dio.dart';
 import 'package:carpet_organization/core/routing/app_router.dart';
@@ -205,6 +206,50 @@ void main() {
     );
     expect(find.text(uz.orderAccepted), findsNothing);
     expect(backend.sent('GET organization/context').length, greaterThan(contextCalls), reason: 'permissions re-read');
+  });
+
+  // FINAL_SYSTEM_CHECK C2: the owner and staff of a suspended factory are told only the platform can lift it.
+  FakeBackend suspendedFactory() => FakeBackend.withFixtures()
+    ..on(
+      'GET organization/context',
+      (_) =>
+          FakeResponse.error(403, 'You do not have an active factory membership.', code: ApiException.factorySuspended),
+    );
+
+  testWidgets('a suspended factory: the session ends with "only the platform can lift it"', (tester) async {
+    final h = await pumpApp(tester, backend: suspendedFactory());
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text(uz.factorySuspended), findsOneWidget);
+    expect(find.text(uz.accountNoAccess), findsNothing);
+    expect(h.tokens.value, isNull);
+  });
+
+  testWidgets('a suspended factory: signing in says so, and the new token is dropped', (tester) async {
+    final backend = suspendedFactory()
+      ..on(
+        'POST auth/login',
+        (_) => FakeResponse(200, {
+          'success': true,
+          'message': 'Login successful.',
+          'data': {
+            'user': fixtureData('me')['user'],
+            'token': {'type': 'Bearer', 'access_token': 'cp_suspended', 'expires_at': '2099-01-01T00:00:00+00:00'},
+          },
+        }),
+      );
+    final h = await pumpApp(tester, backend: backend, signedIn: false);
+    expect(find.text(uz.factorySuspended), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField).first, '900000001');
+    await tester.enterText(find.byType(TextFormField).last, 'demo-pass-1');
+    await tester.tap(find.text(uz.signIn));
+    await tester.pumpAndSettle();
+
+    expect(find.text(uz.factorySuspended), findsOneWidget);
+    expect(find.text(uz.accountNoAccess), findsNothing);
+    expect(h.tokens.value, isNull);
+    expect(backend.sent('POST auth/logout'), hasLength(1), reason: 'the new token revoked');
   });
 
   testWidgets('a Super Admin with two-factor authentication is sent to the admin panel, no token kept (Phase 16c)', (

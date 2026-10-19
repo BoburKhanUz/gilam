@@ -120,6 +120,11 @@ class AppServiceProvider extends ServiceProvider
 
             return $permission === null ? null : $this->app->make(TenantContext::class)->allows($user, $permission);
         });
+
+        // Abilities granted by any one of several permissions (Permission::composites()).
+        foreach (Permission::composites() as $ability => $permissions) {
+            Gate::define($ability, fn (User $user): bool => array_any($permissions, fn (Permission $p): bool => $user->can($p->value)));
+        }
     }
 
     /** Limits are documented in docs/api/README.md. */

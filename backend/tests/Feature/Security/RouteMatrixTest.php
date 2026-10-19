@@ -128,6 +128,15 @@ class RouteMatrixTest extends TestCase
         return '/'.preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($ids[$m[1]] ?? 1), $route->uri());
     }
 
+    /** The route's own permission, or one of the alternatives its ability declares (Permission::composites()). */
+    private function opens(Permission $permission, Route $route): bool
+    {
+        $abilities = $this->permissionsOf($route);
+
+        return $abilities === [$permission->value]
+            || (count($abilities) === 1 && in_array($permission, Permission::composites()[$abilities[0]] ?? [], true));
+    }
+
     /** @return list<string> */
     private function permissionsOf(Route $route): array
     {
@@ -161,7 +170,9 @@ class RouteMatrixTest extends TestCase
             if ($surface === 'organization' && $route->uri() !== 'api/v1/organization/context') {
                 $this->assertNotEmpty($this->permissionsOf($route), "{$this->key($route)} names its permission");
                 foreach ($this->permissionsOf($route) as $permission) {
-                    $this->assertNotNull(Permission::tryFrom($permission), "{$this->key($route)}: {$permission}");
+                    // A permission, or an ability declared as any one of several (Permission::composites()).
+                    $this->assertTrue(Permission::tryFrom($permission) !== null || array_key_exists($permission, Permission::composites()),
+                        "{$this->key($route)}: {$permission}");
                 }
             }
             if ($surface === 'public') {
@@ -309,7 +320,7 @@ class RouteMatrixTest extends TestCase
             }
             $this->asEmployeeOf($this->theirs, [$permission]);
             foreach ($routes as $route) {
-                if ($route->methods()[0] !== 'GET' || $this->permissionsOf($route) === [$permission->value]) {
+                if ($route->methods()[0] !== 'GET' || $this->opens($permission, $route)) {
                     continue;
                 }
                 $status = $this->send($route, 'GET')->status();
@@ -322,7 +333,7 @@ class RouteMatrixTest extends TestCase
     {
         $this->signedInAs($this->employeeOf($this->theirs, Permission::cases())->user);
         $ownerOnly = array_filter($this->apiRoutes(), fn (Route $route) => $this->surface($route) === 'organization'
-            && array_filter($this->permissionsOf($route), fn (string $p) => Permission::from($p)->isOwnerOnly()) !== []);
+            && array_filter($this->permissionsOf($route), fn (string $p) => Permission::tryFrom($p)?->isOwnerOnly() === true) !== []);
         $this->assertGreaterThanOrEqual(8, count($ownerOnly));
         $before = $this->snapshot();
 

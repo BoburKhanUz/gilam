@@ -138,6 +138,17 @@ void main() {
       ErrorMessage.of(l, const ApiException(ApiErrorKind.forbidden), context: ErrorContext.signIn).title,
       l.accountNoAccess,
     );
+    // FINAL_SYSTEM_CHECK C2: a suspended factory, at sign-in and on any screen.
+    for (final context in [ErrorContext.signIn, ErrorContext.general]) {
+      expect(
+        ErrorMessage.of(
+          l,
+          const ApiException(ApiErrorKind.forbidden, code: ApiException.factorySuspended),
+          context: context,
+        ).title,
+        l.factorySuspended,
+      );
+    }
     // Phase 16c: a two-factor challenge (a Super Admin) names the admin panel.
     for (final code in ['uz', 'ru']) {
       expect(

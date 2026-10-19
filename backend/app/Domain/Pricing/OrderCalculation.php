@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Pricing;
 
 use App\Domain\DomainRuleViolation;
-use App\Enums\OrderPaymentState;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Support\Collection;
@@ -85,7 +84,7 @@ final class OrderCalculation
                 'paid_amount' => $paid,
                 'remaining_amount' => (int) $order->remaining_amount,
                 'credit_amount' => (int) $order->credit_amount,
-                'state' => OrderPaymentState::of($payable, $paid)->value,
+                'state' => $order->paymentState()?->value,
             ],
         ];
     }

@@ -60,6 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final notice = switch (reason) {
       SignOutReason.expired => l.sessionExpired,
       SignOutReason.noAccess => l.accountNoAccess,
+      SignOutReason.factorySuspended => l.factorySuspended,
       SignOutReason.none => null,
     };
 

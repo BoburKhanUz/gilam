@@ -602,7 +602,15 @@ Earlier attempts that stopped, each on the driver, not on the product
    adding services under `orders.update`, and the prices are public in
    the directory anyway. C4 stays out of this version
    (ORGANIZATION_MOBILE_APP.md §11). **C7** was found after these
-   decisions and is open for the owner's decision.
+   decisions; the owner decided the same day to fix it with the others.
+   The fixes, with their tests and mutants (FC1–FC10), went in through
+   one pull request after this report. C3's fix keeps the notification
+   list alive until its mark-read is answered (`ref.keepAlive()`), so
+   the badge is still re-read. C7's gives such an order no payment state
+   (`null`). The apps already show none for an unknown state, so C1,
+   C2's code, C6 and C7 need no app release; C2's notice, C3 and C5 come
+   with the apps' next release (D6, D7). Two steps of the runner expect
+   the old behaviour: S3.4 (C1) and S8.7 (C2), deploy/final-check/README.md.
 2. **This report** goes in with twelve of the run's screenshots (§3)
    through the audit's pull request.
 3. **The runner** is in the repository: `deploy/final-check/` (§10).

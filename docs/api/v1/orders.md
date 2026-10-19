@@ -107,7 +107,9 @@ Filters (combined with AND): `status` (one or comma-separated),
 category, below), `search` (order number, customer name, phone digits).
 Invalid filter values → 422.
 **200** `data.items[]` (`OrderListItem`: number, status, customer, totals,
-paid / remaining / credit, `payment_state`, `finally_priced`,
+paid / remaining / credit, `payment_state` — `null` for a cancelled or
+rejected order nothing was paid on, which the `paid` filter leaves out
+(FINAL_SYSTEM_CHECK.md C7) —, `finally_priced`,
 `awaiting_final_confirmation`, `items_count`) + `meta.pagination`. Query
 count is independent of the page size.
 

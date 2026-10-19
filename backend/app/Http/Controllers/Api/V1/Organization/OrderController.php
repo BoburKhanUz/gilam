@@ -48,7 +48,9 @@ class OrderController extends Controller
             ->when($request->validated('payment_state'), fn (Builder $q, string $state) => match (OrderPaymentState::from($state)) {
                 OrderPaymentState::UNPAID => $q->where('paid_amount', 0)->where('remaining_amount', '>', 0),
                 OrderPaymentState::PARTIALLY_PAID => $q->where('paid_amount', '>', 0)->where('remaining_amount', '>', 0),
-                OrderPaymentState::PAID => $q->where('remaining_amount', 0)->where('credit_amount', 0),
+                // Not a cancelled or rejected order nothing was paid on: it has no payment state (Order::paymentState()).
+                OrderPaymentState::PAID => $q->where('remaining_amount', 0)->where('credit_amount', 0)
+                    ->whereNot(fn (Builder $q) => $q->where('paid_amount', 0)->whereIn('status', [OrderStatus::CANCELLED, OrderStatus::REJECTED])),
                 OrderPaymentState::OVERPAID => $q->where('credit_amount', '>', 0),
             })
             ->when($request->validated('balance'), fn (Builder $q) => $q->where('remaining_amount', '>', 0))

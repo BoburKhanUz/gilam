@@ -83,4 +83,17 @@ enum Permission: string
     {
         return in_array($this, [self::EMPLOYEES_CREATE, self::EMPLOYEES_UPDATE, self::EMPLOYEES_DELETE], true);
     }
+
+    /**
+     * Route abilities that are not a permission of their own: granted by any
+     * one of the listed permissions. `services.list`: the services list, to
+     * see the catalogue or to add a service to an order, which PERMISSIONS.md
+     * grants with orders.update alone (FINAL_SYSTEM_CHECK.md C1).
+     *
+     * @return array<string, list<self>>
+     */
+    public static function composites(): array
+    {
+        return ['services.list' => [self::SERVICES_VIEW, self::ORDERS_UPDATE]];
+    }
 }
