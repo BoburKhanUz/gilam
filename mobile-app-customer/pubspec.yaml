@@ -30,7 +30,7 @@ dependencies:
   # Avatar from camera / gallery
   image_picker: ^1.2.4
   # "Use my location" for nearby factories and addresses
-  geolocator: ^14.1.1
+  geolocator: ^14.1.2
   # OpenStreetMap tiles (D6), no API key
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
