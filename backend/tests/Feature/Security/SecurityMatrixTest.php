@@ -230,11 +230,16 @@ class SecurityMatrixTest extends TestCase
 
     public function test_owner_subscription_isolation(): void
     {
+        $ours = Subscription::withoutGlobalScopes()->where('factory_id', $this->a['factory']->id)->sole();
         $theirs = Subscription::withoutGlobalScopes()->where('factory_id', $this->b['factory']->id)->sole();
+        // The response carries no subscription id, so B's subscription gets its own values to tell the two apart.
+        Subscription::withoutEvents(fn () => $theirs->forceFill(['price' => $ours->price + 1, 'current_period_ends_at' => now()->addMonths(3)])->save());
         $this->ownerA();
 
         $mine = $this->assertApiSuccess($this->getJson(self::O.'/subscription'));
-        $this->assertStringNotContainsString('"id":'.$theirs->id.',', json_encode($mine['subscription'] ?? $mine));
+        $mine = $mine['subscription'] ?? $mine;
+        $this->assertSame($ours->price, $mine['price']);
+        $this->assertSame($ours->current_period_ends_at->toIso8601String(), $mine['current_period_ends_at']);
         foreach (["/api/v1/admin/factories/{$this->b['factory']->id}/subscription", "/api/v1/admin/factories/{$this->a['factory']->id}/subscription"] as $url) {
             $this->assertApiError($this->getJson($url), 403);
             $this->assertApiError($this->postJson($url.'/cancel'), 403);
