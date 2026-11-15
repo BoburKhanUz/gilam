@@ -23,6 +23,10 @@ declare(strict_types=1);
  *   prohibited_if and required_with rules, so the request is refused anyway.
  * - P6-M15 remaining_amount without GREATEST in the Phase 6 migration: the
  *   column is dropped and redefined by 2026_10_02_000003 (Phase 7).
+ * - ER20 business rule refusals reported (DomainRuleViolation out of
+ *   config/sentry.php ignore_exceptions): since the Final System Check's C6,
+ *   bootstrap/app.php does not report them at all (FC7), so no test can see
+ *   the SDK's list; it stays for a refusal wrapped in another exception.
  * - Phase 16c, the SDK settings that back up ErrorReportScrubber
  *   (send_default_pii, max_request_body_size, the breadcrumb switches):
  *   whatever they let through, before_send removes, so no report differs.
@@ -642,7 +646,6 @@ return [
     ['ER17', 'tokens with digits kept', 'app/Support/Operations/ErrorReportScrubber.php', '(?=[\\w-]*\\d)[\\w-]{32,}', '(?=[\\w-]*\\d)[\\w-]{320,}', $errors],
     ['ER18', 'mixed-case keys kept', 'app/Support/Operations/ErrorReportScrubber.php', '(?=[\\w-]*[a-z])[\\w-]{32,}', '(?=[\\w-]*[a-z])[\\w-]{320,}', $errors],
     ['ER19', 'messages not shortened', 'app/Support/Operations/ErrorReportScrubber.php', 'private const MAX_MESSAGE_LENGTH = 1000;', 'private const MAX_MESSAGE_LENGTH = 100000;', $errors],
-    ['ER20', 'business rule refusals reported', 'config/sentry.php', "        DomainRuleViolation::class,\n", '', $errors],
     ['ER21', 'storage outages reported', 'config/sentry.php', "        DependencyUnavailable::class,\n", '', $errors],
     ['ER22', 'Redis outages reported', 'config/sentry.php', "        RedisException::class,\n", '', $errors],
     ['ER23', 'reports sent unscrubbed', 'config/sentry.php', "    'before_send' => [ErrorReportScrubber::class, 'beforeSend'],\n", '', $errors],
