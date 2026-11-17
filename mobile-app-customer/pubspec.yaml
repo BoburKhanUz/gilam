@@ -15,9 +15,9 @@ dependencies:
   carpet_mobile_core:
     path: ../mobile-packages/carpet_mobile_core
   # State + dependency injection (docs/architecture/CUSTOMER_MOBILE_APP.md §19)
-  flutter_riverpod: ^3.4.3
+  flutter_riverpod: ^3.5.0
   # Navigation + deep links
-  go_router: ^18.0.1
+  go_router: ^18.1.4
   # HTTP: interceptors, timeouts, multipart upload progress
   dio: ^5.11.1
   # Token in Android Keystore / iOS Keychain
@@ -30,7 +30,7 @@ dependencies:
   # Avatar from camera / gallery
   image_picker: ^1.2.4
   # "Use my location" for nearby factories and addresses
-  geolocator: ^14.1.1
+  geolocator: ^14.1.2
   # OpenStreetMap tiles (D6), no API key
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
