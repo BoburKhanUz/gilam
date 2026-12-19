@@ -1,7 +1,7 @@
 # Production nginx for the API (Phase 16). Build context: the repository root
 # (docker/nginx/Dockerfile.prod.dockerignore). The configuration and the
 # public directory are baked in; nothing is mounted from the host.
-FROM nginx:1.30.5-alpine
+FROM nginx:1.30.9-alpine
 
 # OS packages patched at build time; base bumps come from Dependabot.
 RUN apk upgrade --no-cache && rm -f /etc/nginx/conf.d/default.conf
