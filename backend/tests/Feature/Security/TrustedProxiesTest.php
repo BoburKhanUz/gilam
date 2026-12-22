@@ -75,6 +75,25 @@ class TrustedProxiesTest extends TestCase
         }
     }
 
+    public function test_a_hosting_platform_environment_does_not_turn_on_trust(): void
+    {
+        // With no proxy configured the framework trusts every caller on the hosting platforms it detects.
+        $spoofed = ['X-Forwarded-For' => '198.51.100.9'];
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.50', 'FORGE_SERVER_ID' => '1'])->withHeaders($spoofed)
+            ->getJson('http://evil.on-forge.com/_test/client')->assertJson(['ip' => '203.0.113.50']);
+
+        $platforms = ['VAPOR_SSM_PATH' => ['/vapor', 'http://evil.on-vapor.com/_test/client'], 'LARAVEL_CLOUD' => ['1', '/_test/client']];
+        foreach ($platforms as $variable => [$value, $uri]) {
+            $_ENV[$variable] = $value;
+            try {
+                $this->viaPeer('203.0.113.50', $spoofed, $uri)->assertJson(['ip' => '203.0.113.50']);
+            } finally {
+                unset($_ENV[$variable]);
+            }
+        }
+    }
+
     public function test_the_forwarded_host_and_port_are_never_trusted(): void
     {
         config(['platform.trusted_proxies' => self::PROXY]);
