@@ -16,8 +16,8 @@ use InvalidArgumentException;
  * address and scheme are taken from a trusted proxy — never the host.
  *
  * The framework's own resolution is replaced entirely: with no configured
- * proxies it falls back to trusting every caller when the Host header ends
- * in a hosting provider's domain, and the Host header is client-supplied.
+ * proxies it falls back to trusting every caller on the hosting platforms
+ * it detects — before 12.73 from the client-supplied Host header alone.
  */
 class TrustConfiguredProxies extends TrustProxies
 {
