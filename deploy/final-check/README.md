@@ -98,13 +98,17 @@ two more settings:
 
 The steps find screens by their Uzbek texts and accessible labels, the same
 ones the apps' tests keep, so a changed text breaks the step that uses it:
-fix the step, then run again from S0. Two steps record a finding and expect
-the behaviour the check found:
+fix the step, then run again from S0.
 
-- S3.4: C1, the services list refused to an employee who may add services;
-- S8.7: C2, the generic sign-out of a suspended factory's members.
+A step that meets a product problem records a finding and expects the
+behaviour the check found; once the finding is fixed, the step is changed to
+expect the fix. No step records a finding now. Two did in the first runs and
+expect the fixes since:
 
-Once a finding is fixed, change its step to expect the fix.
+- S3.4: C1, an employee who may add services (`orders.update`) gets the list
+  of active services without `services.view`;
+- S8.7: C2, the members of a suspended factory are refused with the code
+  `factory_suspended` and the app tells them to contact the platform.
 
 What the driver had to learn:
 

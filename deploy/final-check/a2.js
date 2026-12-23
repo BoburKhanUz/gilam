@@ -387,20 +387,22 @@ const haversineKm = (a, b) => {
       return { api: 'POST …/items/{item}/measurement 200', sql: '6.2000 m² × 12 000 = 74 400' };
     });
 
-    await step('S3.4', 'Finding F1 at the API: the server offers "add items" (orders.update) but the service list needs services.view', async () => {
+    await step('S3.4', 'Add services: orders.update without services.view lists the active services, one service alone is refused (C1)', async () => {
       const o = await api('GET', `/organization/orders/${id()}`, { token: A() });
       const s = await api('GET', '/organization/services', { token: A() });
-      L.expectEq('edit_items offered, the service list refused', [o.json.data.order.staff_actions.edit_items, s.status], [true, 403]);
-      return { finding: 'Reproduced through the API: staff_actions.edit_items is true for the employee with orders.update, while GET organization/services (what the app\'s add sheet lists) is 403 without services.view.',
-        api: 'GET organization/orders/{id}: staff_actions.edit_items true; GET organization/services 403' };
+      const detail = await api('GET', `/organization/services/${state.services.antibac}`, { token: A() });
+      const items = s.json?.data?.items ?? [];
+      L.expectEq('edit_items offered, the list served with the active services, the detail refused',
+        [o.json.data.order.staff_actions.edit_items, s.status, items.length, items.every((i) => i.is_active === true), detail.status], [true, 200, 4, true, 403]);
+      return { api: 'GET organization/orders/{id}: staff_actions.edit_items true; GET organization/services 200 (4 services, all active); GET organization/services/{id} 403' };
     });
 
     await step('S3.5', 'The owner grants services.view', async () => {
       const perms = [...employees[0].permissions, 'services.view'].sort();
       const r = await api('PUT', `/organization/employees/${state.employeeA.employeeId}/permissions`, { token: state.ownerToken, body: { permissions: perms } });
-      const s = await api('GET', '/organization/services', { token: A() });
+      const s = await api('GET', `/organization/services/${state.services.antibac}`, { token: A() });
       L.expectEq('granted, takes effect on the next request', [r.status, r.json.data.granted, s.status], [200, ['services.view'], 200]);
-      return { api: 'PUT organization/employees/{id}/permissions 200 (granted services.view); GET organization/services 200 for the employee', sql: 'employee_permissions + services.view' };
+      return { api: 'PUT organization/employees/{id}/permissions 200 (granted services.view); GET organization/services/{id} 200 for the employee', sql: 'employee_permissions + services.view' };
     });
 
     await step('S3.6', 'Add the antibacterial line during measuring (P3), measured too', async () => {
@@ -701,14 +703,15 @@ const haversineKm = (a, b) => {
       const hidden = await near();
       const owner = await api('GET', '/organization/orders', { token: O() });
       const emp = await api('GET', '/notifications', { token: A() });
-      L.expectEq('suspended', [s.status, hidden.includes(state.factoryId), owner.status, emp.status], [200, false, 403, 403]);
+      L.expectEq('suspended: hidden, the owner and the employee refused with the reason (C2)',
+        [s.status, hidden.includes(state.factoryId), owner.status, owner.json?.code, emp.status, emp.json?.code], [200, false, 403, 'factory_suspended', 403, 'factory_suspended']);
       const a = await api('POST', `/admin/factories/${state.factoryId}/activate`, { token: state.adminToken, body: { reason: 'Final System Check: activation' } });
       const back = await near();
       const ownerBack = await api('GET', '/organization/orders', { token: O() });
       L.expectEq('active again (the same sessions work)', [a.status, back.includes(state.factoryId), ownerBack.status], [200, true, 200]);
       const audit = rows(`SELECT action FROM audit_logs WHERE action IN ('factory.suspended', 'factory.activated') ORDER BY id`).map((r) => r.action);
       L.expectEq('audit', audit, ['factory.suspended', 'factory.activated']);
-      return { api: `suspend 200 → nearby without it, owner GET organization/orders 403 (${owner.json?.message ?? ''}), employee GET notifications 403; activate 200 → listed, the owner's token works again`, sql: 'audit factory.suspended, factory.activated' };
+      return { api: `suspend 200 → nearby without it, owner GET organization/orders 403 factory_suspended (${owner.json?.message ?? ''}), employee GET notifications 403 factory_suspended; activate 200 → listed, the owner's token works again`, sql: 'audit factory.suspended, factory.activated' };
     });
 
     // ------------------------------------------------ S9
