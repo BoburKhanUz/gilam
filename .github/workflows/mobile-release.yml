@@ -57,7 +57,8 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
+      # A release is built from the committed pubspec.lock, or not at all.
+      - run: flutter pub get --enforce-lockfile
 
       # Everything, the version-code policy included, before anything is signed.
       - run: flutter test

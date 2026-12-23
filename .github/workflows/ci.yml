@@ -183,7 +183,10 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
+      # The committed pubspec.lock must be what this Flutter resolves: without
+      # the flag, pub get rewrites a lock it cannot use and says nothing. The
+      # shared package commits no lock.
+      - run: flutter pub get ${{ hashFiles(format('{0}/pubspec.lock', matrix.package)) != '' && '--enforce-lockfile' || '' }}
       - run: flutter analyze
       - run: dart format --set-exit-if-changed lib test
       - run: flutter test
@@ -234,7 +237,7 @@ jobs:
             format('{0}/android/gradle/wrapper/gradle-wrapper.properties', matrix.app)) }}
           restore-keys: |
             gradle-${{ runner.os }}-${{ matrix.app }}-flutter-${{ env.FLUTTER_VERSION }}-
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build apk --debug
 
       # QF9: without android/key.properties a release build must stop, never
