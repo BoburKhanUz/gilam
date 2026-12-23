@@ -5,6 +5,10 @@ version: 0.8.0+80000
 
 environment:
   sdk: ^3.13.0
+  # The Flutter release CI builds with (FLUTTER_VERSION in the workflows).
+  # Dependabot resolves with the newest release this allows: without it, it
+  # used a newer Flutter and wrote a pubspec.lock that 3.47.5 cannot use.
+  flutter: 3.47.5
 
 dependencies:
   flutter:

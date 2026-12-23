@@ -28,7 +28,7 @@ unchanged. The factory staff app is documented in
 
 | | Version |
 |---|---|
-| Flutter | 3.47 (stable), Dart 3.13 |
+| Flutter | 3.47.5 (stable), Dart 3.13: the apps' `pubspec.yaml` pin this release, `pub get` refuses another |
 | Android | compile/target SDK from Flutter (36), min SDK from Flutter; JDK 17+ |
 | iOS | architecture-ready (permissions and localizations in `Info.plist`); not built in CI yet |
 
