@@ -507,21 +507,21 @@ S.S3 = async (b) => {
     return { ui: 'the line shows 6.2 m², 74 400 soʻm (the server\'s area and amount)', api: 'POST …/items/{item}/measurement 200', sql: '3.10 × 2.00 = 6.2000 m² × 12 000 = 74 400' };
   });
 
-  await L.step(run, pages, 'S3.4', 'Add services: the employee may update orders but not view services — the add sheet is refused', async () => {
+  await L.step(run, pages, 'S3.4', 'Add services: the employee may update orders but not view services — the add sheet lists the active services (C1)', async () => {
     const since = Date.now();
     await L.tap(page, 'button', 'Qoʻshish', { exact: true, wait: 2500, scroll: 'up' });
-    await L.seeText(page, 'Bu amal uchun ruxsatingiz yoʻq.');
-    const refused = await L.waitResponse(log, 'GET', /^\/organization\/services/, since);
+    const listed = await L.waitResponse(log, 'GET', /^\/organization\/services/, since);
     const perms = L.rows(run, `SELECT p.key FROM employee_permissions ep JOIN permissions p ON p.id = ep.permission_id JOIN employees em ON em.id = ep.employee_id
       JOIN users u ON u.id = em.user_id WHERE u.phone = '${state.employeeA.phone}' ORDER BY p.key`).map((r) => r.key);
-    L.expectEq('the sheet\'s service list is refused', refused.status, 403);
     L.expectTrue('orders.update granted, services.view not', perms.includes('orders.update') && !perms.includes('services.view'));
+    L.expectEq('the sheet\'s service list is served', listed.status, 200);
+    const items = listed.body?.data?.items ?? [];
+    L.expectEq('the factory\'s four services, all active', [items.length, items.every((i) => i.is_active === true)], [4, true]);
+    await page.getByRole('button', { name: 'Antibakterial ishlov' }).first().waitFor({ timeout: 10_000 });
+    L.expectEq('no refusal on the sheet', await L.textLocator(page, 'Bu amal uchun ruxsatingiz yoʻq.').count(), 0);
     await page.mouse.click(195, 120); // close the sheet (tap above it)
     await L.pause(page, 1200);
-    return {
-      finding: 'An employee with orders.update (the server offers "add items" in staff_actions, the button shows) cannot add a line without services.view: the add sheet lists services from GET organization/services (services.view) and shows "Bu amal uchun ruxsatingiz yoʻq". PERMISSIONS.md lists "Add items" under orders.update alone; the employee form does not add services.view.',
-      ui: '"Qoʻshish" shown; the sheet: "Bu amal uchun ruxsatingiz yoʻq."', api: `GET organization/services 403 (${refused.body?.code ?? ''})`, sql: `employee A: ${perms.join(', ')}`,
-    };
+    return { ui: '"Qoʻshish" opens the sheet with the services to add', api: 'GET organization/services 200 (4 services, all active)', sql: `employee A: ${perms.join(', ')}` };
   });
 
   await L.step(run, { owner: b.owner, staff: page }, 'S3.5', 'The owner grants "Xizmatlarni koʻrish" on their own phone', async () => {
@@ -1107,12 +1107,12 @@ S.S8 = async (b) => {
     const hidden = await near();
     const ownerApi = await L.api(run, 'GET', '/organization/orders', { token: state.ownerApi });
     const ids = (hidden.json.data.factories ?? hidden.json.data.items ?? []).map((f) => f.id);
-    L.expectEq('hidden from customers, staff refused', [ids.includes(state.factoryId), ownerApi.status], [false, 403]);
-    // The owner opens the app: every organization endpoint answers 403 "no active factory membership".
+    L.expectEq('hidden from customers, staff refused with the reason', [ids.includes(state.factoryId), ownerApi.status, ownerApi.json?.code], [false, 403, 'factory_suspended']);
+    // The owner opens the app: every organization endpoint answers 403 with the code factory_suspended.
     if ((await b.owner.evaluate(() => location.hash).catch(() => '')).includes('/')) await L.reopenApp(b.owner);
     else await orgSignIn(b.owner, state.owner, { byEmail: true }).catch(() => {}); // development re-runs
-    await L.seeText(b.owner, 'Hisobingizda faol korxona ruxsati yoʻq', 20_000);
-    const ownerSawSuspendedNotice = (await L.textLocator(b.owner, 'Korxona vaqtincha toʻxtatilgan').count()) > 0;
+    await L.seeText(b.owner, 'Korxona vaqtincha toʻxtatilgan. Platforma maʼmuriyatiga murojaat qiling.', 20_000);
+    L.expectEq('not the staff\'s "no access" message', await L.textLocator(b.owner, 'Hisobingizda faol korxona ruxsati yoʻq').count(), 0);
     dialog = await dialogOf('factory-activate');
     await dialog.locator('[name="reason"]').fill('Final System Check: activation');
     await dialog.getByRole('button', { name: t.factory.activate }).click();
@@ -1123,9 +1123,8 @@ S.S8 = async (b) => {
     L.expectEq('audit', audit.slice(-2), ['factory.suspended', 'factory.activated']);
     await orgSignIn(b.owner, state.owner, { byEmail: true }); // after activation the owner signs in again
     return {
-      finding: `A suspended factory's owner (and staff) are signed out with "Bu ilova korxona xodimlari uchun. Hisobingizda faol korxona ruxsati yoʻq — egasiga murojaat qiling." — the owner is told to contact the owner. The API answers every organization endpoint with a generic 403 ("You do not have an active factory membership.", no code), so the app's own notice "Korxona vaqtincha toʻxtatilgan. Platforma maʼmuriyatiga murojaat qiling." (home screen, factoryStatus == 'suspended') never shows${ownerSawSuspendedNotice ? '' : ' (it did not show here)'}.`,
-      ui: 'admin: suspended badge, then active; owner\'s app: signed out with the staff "no access" message; signs in again after activation',
-      api: `nearby without the factory; organization/orders 403 (${ownerApi.json?.message ?? ''}); nearby with it again`, sql: 'status suspended then active; audit factory.suspended, factory.activated' };
+      ui: 'admin: suspended badge, then active; owner\'s app: signed out with "Korxona vaqtincha toʻxtatilgan. Platforma maʼmuriyatiga murojaat qiling."; signs in again after activation',
+      api: `nearby without the factory; organization/orders 403 ${ownerApi.json?.code ?? ''} (${ownerApi.json?.message ?? ''}); nearby with it again`, sql: 'status suspended then active; audit factory.suspended, factory.activated' };
   });
 };
 

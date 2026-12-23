@@ -609,8 +609,10 @@ Earlier attempts that stopped, each on the driver, not on the product
    the badge is still re-read. C7's gives such an order no payment state
    (`null`). The apps already show none for an unknown state, so C1,
    C2's code, C6 and C7 need no app release; C2's notice, C3 and C5 come
-   with the apps' next release (D6, D7). Two steps of the runner expect
-   the old behaviour: S3.4 (C1) and S8.7 (C2), deploy/final-check/README.md.
+   with the apps' next release (D6, D7). Two steps of the runner expected
+   the old behaviour, S3.4 (C1) and S8.7 (C2); since 2026-12-23 they
+   expect the fixes (deploy/final-check/README.md). The tables of §3 and
+   §4 keep the results of the runs of 2026-10-18.
 2. **This report** goes in with twelve of the run's screenshots (§3)
    through the audit's pull request.
 3. **The runner** is in the repository: `deploy/final-check/` (§10).
