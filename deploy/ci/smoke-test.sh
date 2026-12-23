@@ -14,7 +14,8 @@
 #   NO_BUILD=1 IMAGE_REGISTRY=… APP_VERSION=… deploy/ci/smoke-test.sh
 #   KEEP=1 …                           leave the stack running afterwards
 #
-# Needs: Docker with Compose v2, curl, openssl, jq; ports 80 and 443 free.
+# Needs: Docker with Compose v2 (2.24.4 or later), curl, openssl, jq; ports
+# 80 and 443 free on 127.0.0.1.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -55,30 +56,12 @@ edge_port_holders() {
 }
 
 # `up` for the whole stack. Caddy is the only service that publishes host
-# ports. On the CI runners its start has failed with "failed to bind host
-# port for 0.0.0.0:443 … address already in use" in about one run in ten
-# (three by 2026-12-23), on the first start of a fresh machine, with nothing
-# in this test that takes the port before; what held it is not known. So a
-# refused bind prints what holds the ports and the start is tried again: an
-# occurrence is then a warning with the evidence, not a failed run. Any other
-# failure of `up` fails at once.
+# ports; when one is refused ("address already in use"), say what holds it.
+# On the CI runners it was a proxy of their own on 127.0.0.2:443, which is
+# why the overlay publishes on 127.0.0.1 only.
 start_stack() {
-    local attempt attempts=3
-    for attempt in $(seq 1 "$attempts"); do
-        if dc up -d --no-build --wait 2>&1 | tee "$work/up.log"; then return 0; fi
-        grep -q 'address already in use' "$work/up.log" || return 1
-        edge_port_holders
-        [ "$attempt" -lt "$attempts" ] || break
-        if [ "${GITHUB_ACTIONS:-}" = true ]; then
-            echo "::warning title=Host port taken::Caddy could not bind a host port (attempt $attempt of $attempts); the job log lists what held it."
-        fi
-        echo "--- a host port of the edge was taken (attempt $attempt of $attempts); trying again in 10 s"
-        sleep 10
-        # A container whose start was refused a port starts without its
-        # published ports the next time (Docker 29): a new one.
-        dc rm -s -f caddy >/dev/null 2>&1 || true
-    done
-    echo "the edge's host ports stayed taken for $attempts attempts" >&2
+    if dc up -d --no-build --wait 2>&1 | tee "$work/up.log"; then return 0; fi
+    if grep -q 'address already in use' "$work/up.log"; then edge_port_holders >&2; fi
     return 1
 }
 
