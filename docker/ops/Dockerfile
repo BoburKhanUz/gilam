@@ -2,7 +2,7 @@
 # the host), restore and restore drills, media copy, database provisioning,
 # disk checks and Telegram alerts. Runs cron jobs; exposes nothing.
 # Build context: docker/ops. Scripts: docker/ops/bin, schedule: crontab.
-FROM alpine:3.24.2
+FROM alpine:3.24.4
 
 # postgresql16-client matches the server's major version (pg_dump/pg_restore).
 RUN apk upgrade --no-cache \
