@@ -2,9 +2,10 @@
 # requests. CI (including the production smoke test and the image scan)
 # decides whether an update is safe; minor and patch updates are grouped.
 # Major versions are upgrades, not fixes: they are done by hand, as are new
-# minor lines of PHP, Redis and nginx (PostgreSQL's second number is its
-# patch release, so those still arrive). At most two open pull requests per
-# ecosystem, so CI time stays bounded.
+# minor lines of PHP, Redis, nginx and Alpine (PostgreSQL's second number is
+# its patch release, so those still arrive). A new Alpine line can drop the
+# postgresql16-client package the ops image needs to match the server. At
+# most two open pull requests per ecosystem, so CI time stays bounded.
 version: 2
 updates:
   - package-ecosystem: composer
@@ -63,6 +64,8 @@ updates:
       - dependency-name: php
         update-types: ["version-update:semver-minor"]
       - dependency-name: nginx
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: alpine
         update-types: ["version-update:semver-minor"]
 
   # Upstream images pinned in the compose files (PostgreSQL, Redis, GlitchTip).
