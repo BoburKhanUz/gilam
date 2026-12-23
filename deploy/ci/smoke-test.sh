@@ -37,6 +37,51 @@ dc() {
 step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
+# Every socket of the host with local port 80 or 443, in any state (a
+# listener, or a connection whose local port it is), with its process where
+# that may be read; then every container and what it publishes.
+edge_port_holders() {
+    echo "--- sockets of the host with local port 80 or 443:"
+    if command -v ss >/dev/null; then
+        local ss_cmd=(ss) holders
+        if [ "$(id -u)" != 0 ] && sudo -n true 2>/dev/null; then ss_cmd=(sudo -n ss); fi
+        holders="$("${ss_cmd[@]}" -H -tuanp '( sport = :80 or sport = :443 )' 2>&1 || true)"
+        printf '%s\n' "${holders:-(none)}"
+    else
+        echo "(ss is not installed)"
+    fi
+    echo "--- containers (docker $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo '?')):"
+    docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.Ports}}' || true
+}
+
+# `up` for the whole stack. Caddy is the only service that publishes host
+# ports. On the CI runners its start has failed with "failed to bind host
+# port for 0.0.0.0:443 … address already in use" in about one run in ten
+# (three by 2026-12-23), on the first start of a fresh machine, with nothing
+# in this test that takes the port before; what held it is not known. So a
+# refused bind prints what holds the ports and the start is tried again: an
+# occurrence is then a warning with the evidence, not a failed run. Any other
+# failure of `up` fails at once.
+start_stack() {
+    local attempt attempts=3
+    for attempt in $(seq 1 "$attempts"); do
+        if dc up -d --no-build --wait 2>&1 | tee "$work/up.log"; then return 0; fi
+        grep -q 'address already in use' "$work/up.log" || return 1
+        edge_port_holders
+        [ "$attempt" -lt "$attempts" ] || break
+        if [ "${GITHUB_ACTIONS:-}" = true ]; then
+            echo "::warning title=Host port taken::Caddy could not bind a host port (attempt $attempt of $attempts); the job log lists what held it."
+        fi
+        echo "--- a host port of the edge was taken (attempt $attempt of $attempts); trying again in 10 s"
+        sleep 10
+        # A container whose start was refused a port starts without its
+        # published ports the next time (Docker 29): a new one.
+        dc rm -s -f caddy >/dev/null 2>&1 || true
+    done
+    echo "the edge's host ports stayed taken for $attempts attempts" >&2
+    return 1
+}
+
 cleanup() {
     status=$?
     if [ "$status" -ne 0 ]; then
@@ -120,7 +165,7 @@ dc up -d --no-build --wait postgres redis minio
 dc run --rm --no-deps ops ops-provision-db
 dc run --rm --no-deps app php artisan migrate --force --no-interaction
 dc run --rm --no-deps app php artisan db:seed --force --no-interaction
-dc up -d --no-build --wait
+start_stack || fail "the stack did not start"
 
 curl_tls() { curl -sS --noproxy '*' --max-time 20 --resolve "$API:443:127.0.0.1" --resolve "$ADMIN:443:127.0.0.1" --cacert "$work/caddy-root.crt" "$@"; }
 for _ in $(seq 1 30); do
