@@ -216,6 +216,24 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # Maven Central rate-limits the runners (HTTP 429) when every build
+      # downloads the Gradle distribution and all dependencies again. Only
+      # downloaded files are kept, never build outputs.
+      - name: Gradle downloads cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            !~/.gradle/caches/modules-2/modules-2.lock
+            !~/.gradle/caches/modules-2/gc.properties
+            ~/.gradle/wrapper/dists
+          key: >-
+            gradle-${{ runner.os }}-${{ matrix.app }}-flutter-${{ env.FLUTTER_VERSION }}-${{
+            hashFiles(format('{0}/pubspec.lock', matrix.app),
+            format('{0}/android/**/*.gradle.kts', matrix.app),
+            format('{0}/android/gradle/wrapper/gradle-wrapper.properties', matrix.app)) }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ matrix.app }}-flutter-${{ env.FLUTTER_VERSION }}-
       - run: flutter pub get
       - run: flutter build apk --debug
 
