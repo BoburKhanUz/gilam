@@ -1,8 +1,20 @@
 # Overlay for the production smoke test (deploy/ci/smoke-test.sh): the
-# production stack exactly as deployed, plus a MinIO standing in for the
-# external S3 services (media bucket and off-host backup buckets). Caddy uses
-# its own CA (CADDY_GLOBAL_OPTIONS=local_certs in the generated env file).
+# production stack as deployed, plus a MinIO standing in for the external S3
+# services (media bucket and off-host backup buckets). Caddy uses its own CA
+# (CADDY_GLOBAL_OPTIONS=local_certs in the generated env file) and is
+# published on the loopback address only.
 services:
+  # The edge on the loopback address only: the test reaches it there, and the
+  # wildcard address of docker-compose.prod.yml cannot be bound on every CI
+  # runner. Some run a proxy of their own on 127.0.0.2:443, and 0.0.0.0:443
+  # is then refused ("address already in use"). !override replaces the list
+  # of the production file instead of adding to it.
+  caddy:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:443:443/udp"
+
   minio:
     image: bitnamilegacy/minio:2025.7.23-debian-12-r5
     environment:

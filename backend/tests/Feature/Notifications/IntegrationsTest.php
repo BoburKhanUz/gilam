@@ -86,7 +86,9 @@ class IntegrationsTest extends TestCase
         $url = SingleFileCollection::signingDisk('probe')->temporaryUrl('avatars/a.jpg', now()->addMinutes(10));
         $this->assertStringStartsWith('http://localhost:9000/media/avatars/a.jpg?', $url);
         $this->assertStringContainsString('X-Amz-Signature=', $url);
-        $this->assertStringContainsString('X-Amz-Expires=600', $url);
+        // The SDK measures the ten minutes from its own clock when it signs:
+        // 599 when a second has turned since now() was read.
+        $this->assertMatchesRegularExpression('/[?&]X-Amz-Expires=(599|600)(&|$)/', $url);
 
         foreach ([null, ''] as $unset) {
             config(['filesystems.disks.probe' => $disk + ['temporary_url_endpoint' => $unset]]);

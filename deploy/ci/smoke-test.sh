@@ -14,7 +14,8 @@
 #   NO_BUILD=1 IMAGE_REGISTRY=… APP_VERSION=… deploy/ci/smoke-test.sh
 #   KEEP=1 …                           leave the stack running afterwards
 #
-# Needs: Docker with Compose v2, curl, openssl, jq; ports 80 and 443 free.
+# Needs: Docker with Compose v2 (2.24.4 or later), curl, openssl, jq; ports
+# 80 and 443 free on 127.0.0.1.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -36,6 +37,33 @@ dc() {
 
 step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+# Every socket of the host with local port 80 or 443, in any state (a
+# listener, or a connection whose local port it is), with its process where
+# that may be read; then every container and what it publishes.
+edge_port_holders() {
+    echo "--- sockets of the host with local port 80 or 443:"
+    if command -v ss >/dev/null; then
+        local ss_cmd=(ss) holders
+        if [ "$(id -u)" != 0 ] && sudo -n true 2>/dev/null; then ss_cmd=(sudo -n ss); fi
+        holders="$("${ss_cmd[@]}" -H -tuanp '( sport = :80 or sport = :443 )' 2>&1 || true)"
+        printf '%s\n' "${holders:-(none)}"
+    else
+        echo "(ss is not installed)"
+    fi
+    echo "--- containers (docker $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo '?')):"
+    docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.Ports}}' || true
+}
+
+# `up` for the whole stack. Caddy is the only service that publishes host
+# ports; when one is refused ("address already in use"), say what holds it.
+# On the CI runners it was a proxy of their own on 127.0.0.2:443, which is
+# why the overlay publishes on 127.0.0.1 only.
+start_stack() {
+    if dc up -d --no-build --wait 2>&1 | tee "$work/up.log"; then return 0; fi
+    if grep -q 'address already in use' "$work/up.log"; then edge_port_holders >&2; fi
+    return 1
+}
 
 cleanup() {
     status=$?
@@ -120,7 +148,7 @@ dc up -d --no-build --wait postgres redis minio
 dc run --rm --no-deps ops ops-provision-db
 dc run --rm --no-deps app php artisan migrate --force --no-interaction
 dc run --rm --no-deps app php artisan db:seed --force --no-interaction
-dc up -d --no-build --wait
+start_stack || fail "the stack did not start"
 
 curl_tls() { curl -sS --noproxy '*' --max-time 20 --resolve "$API:443:127.0.0.1" --resolve "$ADMIN:443:127.0.0.1" --cacert "$work/caddy-root.crt" "$@"; }
 for _ in $(seq 1 30); do
