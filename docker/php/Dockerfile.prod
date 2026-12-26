@@ -7,7 +7,7 @@
 # can propose updates (.github/dependabot.yml).
 # Keep the PHP minor version in sync with config.platform.php in
 # backend/composer.json and with docker/php/Dockerfile (development).
-FROM composer:2.10.3 AS composer
+FROM composer:2.11.4 AS composer
 
 # --- PHP runtime: extensions, runtime libraries only --------------------------
 FROM php:8.4.28-fpm-alpine3.24 AS runtime
