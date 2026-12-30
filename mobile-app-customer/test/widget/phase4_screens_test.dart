@@ -126,7 +126,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
     await pumpApp(tester, signedIn: false, size: const Size(880, 1760));
-    for (final location in [Routes.welcome, Routes.login, Routes.register]) {
+    for (final location in [Routes.welcome, Routes.login, Routes.telegramLogin, Routes.register]) {
       await go(tester, location);
       expect(tester.takeException(), isNull, reason: location);
     }

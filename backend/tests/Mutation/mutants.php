@@ -44,6 +44,7 @@ $storage = ['tests/Feature/Storage', 'tests/Feature/Integrity/TransactionRollbac
     'tests/Feature/CustomerManagement/CustomerProfileTest.php'];
 $outage = ['tests/Feature/Storage', 'tests/Feature/Infrastructure/RedisOutageTest.php'];
 $support = ['tests/Feature/Platform/CustomerPasswordResetTest.php'];
+$telegramLogin = ['tests/Feature/Auth/TelegramLoginTest.php'];
 $twoFactor = ['tests/Feature/Auth/TwoFactorLoginTest.php', 'tests/Feature/Auth/TwoFactorManagementTest.php', 'tests/Unit/Support/Auth'];
 $errors = ['tests/Feature/Infrastructure/ErrorReportingTest.php', 'tests/Unit/Support/Operations/ErrorReportScrubberTest.php',
     'tests/Feature/Infrastructure/TestEnvironmentIsolationTest.php'];
@@ -680,4 +681,18 @@ return [
     ['FC8', 'a cancelled order without payments shown as paid', 'app/Models/Order.php', 'if ($paid === 0 && in_array($this->status, [OrderStatus::CANCELLED, OrderStatus::REJECTED], true)) {', 'if (false) {', $paymentState],
     ['FC9', 'money paid on a cancelled order not shown as owed back', 'app/Models/Order.php', 'if ($paid === 0 && in_array(', 'if (in_array(', $paymentState],
     ['FC10', 'the paid filter lists cancelled orders without payments', 'app/Http/Controllers/Api/V1/Organization/OrderController.php', "\n                    ->whereNot(fn (Builder \$q) => \$q->where('paid_amount', 0)->whereIn('status', [OrderStatus::CANCELLED, OrderStatus::REJECTED])),", ',', $paymentState],
+
+    // Customer sign-in with Telegram (docs/architecture/TELEGRAM_LOGIN.md §4).
+    ['TG1', 'somebody else\'s contact accepted', 'app/Support/Telegram/TelegramLoginBot.php', '($contact[\'user_id\'] ?? null) !== $chatId || ', '', $telegramLogin],
+    ['TG2', 'groups answered', 'app/Support/Telegram/TelegramLoginBot.php', ' || data_get($message, \'chat.type\') !== \'private\'', '', $telegramLogin],
+    ['TG3', 'the code works for any app', 'app/Actions/Auth/TelegramLogins.php', 'hash_equals($login[\'code\'], self::codeHash($id, $code))', 'hash_equals($login[\'code\'], $login[\'code\'])', $telegramLogin],
+    ['TG4', 'no attempt limit', 'app/Actions/Auth/TelegramLogins.php', '            if ($attempt >= self::MAX_ATTEMPTS) {', '            if (false) {', $telegramLogin],
+    ['TG5', 'old codes accepted', 'app/Actions/Auth/TelegramLogins.php', "            && \$login['code_expires_at'] > now()->getTimestamp()\n", '', $telegramLogin],
+    ['TG6', 'codes for one phone unlimited', 'app/Actions/Auth/TelegramLogins.php', 'self::CODE_WINDOW_SECONDS) > self::MAX_CODES', 'self::CODE_WINDOW_SECONDS) > PHP_INT_MAX', $telegramLogin],
+    ['TG7', 'staff sign in here, around two-factor', 'app/Actions/Auth/CompleteTelegramLogin.php', "        if (\$user->role !== UserRole::CUSTOMER) {\n            throw", "        if (false) {\n            throw", $telegramLogin],
+    ['TG8', 'suspended customers sign in', 'app/Actions/Auth/CompleteTelegramLogin.php', '        if (! $user->isActive()) {', '        if (false) {', $telegramLogin],
+    ['TG9', 'a stranger\'s password survives', 'app/Actions/Auth/CompleteTelegramLogin.php', '[\'password\' => null, \'phone_verified_at\' => now()]', '[\'phone_verified_at\' => now()]', $telegramLogin],
+    ['TG10', 'a stranger\'s sessions survive', 'app/Actions/Auth/CompleteTelegramLogin.php', 'return [$user, false, $user->tokens()->delete()];', 'return [$user, false, 0];', $telegramLogin],
+    ['TG11', 'anyone may call the webhook', 'app/Http/Requests/Api/V1/Auth/TelegramWebhookRequest.php', '        return self::isFromTelegram($this);', '        return true;', $telegramLogin],
+    ['TG12', 'an unconfigured bot has a guessable webhook secret', 'app/Http/Requests/Api/V1/Auth/TelegramWebhookRequest.php', "        return TelegramBotApi::configured()\n            && hash_equals", '        return hash_equals', $telegramLogin],
 ];

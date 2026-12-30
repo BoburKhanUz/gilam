@@ -71,6 +71,13 @@ class SessionController extends AsyncNotifier<Session> {
     ref.read(analyticsProvider).track(AnalyticsEvent.loginCompleted);
   }
 
+  /// The code from the Telegram bot; also makes the account of a new number.
+  Future<void> signInWithTelegram({required String request, required String code}) async {
+    final result = await ref.read(authRepositoryProvider).verifyTelegramLogin(request: request, code: code);
+    await _adopt(result);
+    ref.read(analyticsProvider).track(AnalyticsEvent.loginCompleted);
+  }
+
   Future<void> register({
     required String name,
     required String phone,

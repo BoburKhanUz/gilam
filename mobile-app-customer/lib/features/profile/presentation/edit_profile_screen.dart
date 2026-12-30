@@ -51,6 +51,9 @@ class _FormState extends ConsumerState<_Form> {
 
   bool get _emailChanged => _email.text.trim().toLowerCase() != (widget.profile.email ?? '');
 
+  /// An account made with Telegram has none to confirm with.
+  bool get _needsPassword => _emailChanged && widget.profile.hasPassword;
+
   @override
   void dispose() {
     for (final c in [_name, _first, _last, _email, _password]) {
@@ -66,7 +69,8 @@ class _FormState extends ConsumerState<_Form> {
       if (_name.text.trim() != widget.profile.name) 'name': _name.text.trim(),
       if (blank(_first.text) != widget.profile.firstName) 'first_name': blank(_first.text),
       if (blank(_last.text) != widget.profile.lastName) 'last_name': blank(_last.text),
-      if (_emailChanged) ...{'email': blank(_email.text), 'current_password': _password.text},
+      if (_emailChanged) 'email': blank(_email.text),
+      if (_needsPassword) 'current_password': _password.text,
     };
     if (changes.isEmpty) {
       context.pop();
@@ -126,7 +130,7 @@ class _FormState extends ConsumerState<_Form> {
             decoration: InputDecoration(labelText: l.emailOptional, errorText: field('email')),
             onChanged: (_) => setState(() {}),
           ),
-          if (_emailChanged) ...[
+          if (_needsPassword) ...[
             const SizedBox(height: Gaps.s),
             Text(l.emailChangeNeedsPassword, style: context.theme.textTheme.bodySmall),
             const SizedBox(height: Gaps.s),

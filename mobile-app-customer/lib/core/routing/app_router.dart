@@ -8,6 +8,7 @@ import '../../features/auth/application/session_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/auth/presentation/telegram_login_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/factories/presentation/factory_detail_screen.dart';
 import '../../features/factories/presentation/factory_directory_screen.dart';
@@ -30,6 +31,7 @@ abstract final class Routes {
   static const splash = '/splash';
   static const welcome = '/welcome';
   static const login = '/login';
+  static const telegramLogin = '/login/telegram';
   static const register = '/register';
   static const home = '/home';
   static const services = '/services';
@@ -50,7 +52,7 @@ abstract final class Routes {
   static const addressNew = '/address/new';
   static String addressEdit(int id) => '/address/$id';
 
-  static const _signedOut = {welcome, login, register};
+  static const _signedOut = {welcome, login, telegramLogin, register};
 }
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -82,6 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.telegramLogin, builder: (_, _) => const TelegramLoginScreen()),
       GoRoute(path: Routes.register, builder: (_, _) => const RegisterScreen()),
       GoRoute(
         path: '/new-order/:factoryId',

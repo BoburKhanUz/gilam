@@ -33,7 +33,7 @@ final _signedIn = [
   Routes.addressEdit(1),
 ];
 
-final _signedOut = [Routes.welcome, Routes.login, Routes.register];
+final _signedOut = [Routes.welcome, Routes.login, Routes.telegramLogin, Routes.register];
 
 Future<void> _go(WidgetTester tester, String location) async {
   ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).read(routerProvider).go(location);

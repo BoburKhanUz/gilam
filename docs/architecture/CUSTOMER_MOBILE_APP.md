@@ -89,7 +89,7 @@ and an auth redirect:
 
 ```
 /splash                      decides: token? → /home : /welcome
-/welcome  /login  /register  (signed-out stack)
+/welcome  /login  /login/telegram  /register  (signed-out stack)
 /home                        tab 1  Bosh sahifa
 /factories                   tab 2  Xizmatlar (list | map)
   /factories/:id             factory profile
@@ -109,7 +109,7 @@ A 401 anywhere clears the session and redirects to `/welcome`.
 
 | Area | Screens |
 |---|---|
-| Auth | Splash, Welcome, Login, Register |
+| Auth | Splash, Welcome, Login, Sign-in with Telegram, Register |
 | Main | Home, Factory directory (list + map), Factory profile |
 | Orders | Orders (active / history), Order detail (status, final-price card, timeline, items, totals, payment, actions), Order wizard (services & sizes with live estimate → fulfilment & address → review), Order placed, Cancel / decline reason sheet |
 | Addresses | Address list, Address form (add / edit) with map picker, Address picker (in the wizard) |
@@ -147,6 +147,13 @@ mutations, in-progress and success feedback.
   or employee, or a Super Admin (also the 202 two-factor challenge) — reads
   "Bu hisob korxona ilovasi uchun…" / "Bu hisob administrator paneli
   uchun…", and the token the API issued is revoked (Phase 16c).
+- **Telegram:** *Telegram orqali kirish* under the form → three steps,
+  *Telegramni ochish* (`POST auth/telegram/start`, opens the bot) → the
+  6-digit code, typed or pasted; the sixth digit sends it
+  (`POST auth/telegram/verify`). It also makes the account of a new number.
+  Such an account has no password: Profile hides *Parolni oʻzgartirish* and
+  an e-mail change asks for none (`has_password`). Design:
+  [TELEGRAM_LOGIN.md](TELEGRAM_LOGIN.md).
 - **Session:** the token and its `expires_at` live in
   `flutter_secure_storage` (Android Keystore / iOS Keychain). On start the
   app restores the token and calls `auth/me`; an expired or revoked token

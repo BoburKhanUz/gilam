@@ -217,6 +217,69 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noAccount => 'Нет аккаунта? Зарегистрируйтесь';
 
   @override
+  String get orDivider => 'или';
+
+  @override
+  String get telegramSignIn => 'Войти через Telegram';
+
+  @override
+  String get telegramStepStart => 'Нажмите «Start» в боте';
+
+  @override
+  String get telegramStepStartHint => 'Кнопка ниже откроет нашего Telegram-бота.';
+
+  @override
+  String get telegramStepPhone => 'Отправьте свой номер';
+
+  @override
+  String get telegramStepPhoneHint => 'Бот покажет кнопку «Отправить номер».';
+
+  @override
+  String get telegramStepCode => 'Скопируйте код и вернитесь в приложение';
+
+  @override
+  String get telegramStepCodeHint => 'Код из 6 цифр придёт сразу.';
+
+  @override
+  String get telegramOpen => 'Открыть Telegram';
+
+  @override
+  String get telegramOpenAgain => 'Открыть Telegram снова';
+
+  @override
+  String get telegramCodeTitle => 'Введите код';
+
+  @override
+  String get telegramCodeHint => 'Введите код из 6 цифр, который прислал бот.';
+
+  @override
+  String get telegramCodeLabel => 'Код из бота';
+
+  @override
+  String get telegramConfirm => 'Подтвердить';
+
+  @override
+  String get telegramPasteCode => 'Вставить скопированный код';
+
+  @override
+  String get telegramNoCodeCopied => 'Код из 6 цифр не скопирован. Нажмите «Скопировать код» в боте.';
+
+  @override
+  String get telegramCodeWrong => 'Код неверный или устарел. Проверьте и введите снова.';
+
+  @override
+  String get telegramNoCode => 'Код не пришёл? Отправьте боту свой номер ещё раз.';
+
+  @override
+  String get telegramNotOpened => 'Не удалось открыть Telegram. Проверьте, что он установлен.';
+
+  @override
+  String get telegramExpired => 'Время входа истекло. Откройте Telegram и начните снова.';
+
+  @override
+  String get telegramUnavailable => 'Вход через Telegram пока не работает. Войдите с паролем.';
+
+  @override
   String get phoneVerificationLater => 'Подтверждение номера по SMS появится позже.';
 
   @override

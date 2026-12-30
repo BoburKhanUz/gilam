@@ -34,6 +34,9 @@ x-app-image: &app-image
     AUTH_ADMIN_TOKEN_TTL_MINUTES: ${AUTH_ADMIN_TOKEN_TTL_MINUTES:-480}
     # Phase 16b: required in production; optional here unless set.
     AUTH_SUPER_ADMIN_TWO_FACTOR: ${AUTH_SUPER_ADMIN_TWO_FACTOR:-optional}
+    # Customer sign-in with Telegram (docs/architecture/TELEGRAM_LOGIN.md).
+    TELEGRAM_LOGIN_BOT_TOKEN: ${TELEGRAM_LOGIN_BOT_TOKEN:-}
+    TELEGRAM_LOGIN_BOT_USERNAME: ${TELEGRAM_LOGIN_BOT_USERNAME:-}
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: s3
     AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}

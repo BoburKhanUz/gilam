@@ -54,6 +54,22 @@ class AuthRepository {
     return AuthResult.fromJson(data);
   }
 
+  /// A sign-in the Telegram bot will send a code for
+  /// (docs/architecture/TELEGRAM_LOGIN.md); the bot answers in [locale].
+  Future<TelegramLogin> startTelegramLogin({required String locale}) async {
+    final data = await _api.post(
+      'auth/telegram/start',
+      anonymous: true,
+      body: {'locale': locale, 'device_name': deviceName},
+    );
+
+    return TelegramLogin.fromJson(data['telegram_login'] as Map<String, dynamic>);
+  }
+
+  Future<AuthResult> verifyTelegramLogin({required String request, required String code}) async => AuthResult.fromJson(
+    await _api.post('auth/telegram/verify', anonymous: true, body: {'request': request, 'code': code}),
+  );
+
   Future<AppUser> me() async => AppUser.fromJson((await _api.get('auth/me'))['user'] as Map<String, dynamic>);
 
   Future<void> logout() => _api.post('auth/logout');

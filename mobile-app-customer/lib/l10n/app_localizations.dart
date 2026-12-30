@@ -482,6 +482,132 @@ abstract class AppLocalizations {
   /// **'Hisobingiz yoʻqmi? Roʻyxatdan oʻting'**
   String get noAccount;
 
+  /// No description provided for @orDivider.
+  ///
+  /// In uz, this message translates to:
+  /// **'yoki'**
+  String get orDivider;
+
+  /// No description provided for @telegramSignIn.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegram orqali kirish'**
+  String get telegramSignIn;
+
+  /// No description provided for @telegramStepStart.
+  ///
+  /// In uz, this message translates to:
+  /// **'Botda “Start”ni bosing'**
+  String get telegramStepStart;
+
+  /// No description provided for @telegramStepStartHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Quyidagi tugma Telegram botimizni ochadi.'**
+  String get telegramStepStartHint;
+
+  /// No description provided for @telegramStepPhone.
+  ///
+  /// In uz, this message translates to:
+  /// **'Raqamingizni yuboring'**
+  String get telegramStepPhone;
+
+  /// No description provided for @telegramStepPhoneHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bot “Raqamni yuborish” tugmasini koʻrsatadi.'**
+  String get telegramStepPhoneHint;
+
+  /// No description provided for @telegramStepCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni nusxalab, ilovaga qayting'**
+  String get telegramStepCode;
+
+  /// No description provided for @telegramStepCodeHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'6 xonali kod darhol keladi.'**
+  String get telegramStepCodeHint;
+
+  /// No description provided for @telegramOpen.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegramni ochish'**
+  String get telegramOpen;
+
+  /// No description provided for @telegramOpenAgain.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegramni qayta ochish'**
+  String get telegramOpenAgain;
+
+  /// No description provided for @telegramCodeTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni kiriting'**
+  String get telegramCodeTitle;
+
+  /// No description provided for @telegramCodeHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bot yuborgan 6 xonali kodni kiriting.'**
+  String get telegramCodeHint;
+
+  /// No description provided for @telegramCodeLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'Botdan kelgan kod'**
+  String get telegramCodeLabel;
+
+  /// No description provided for @telegramConfirm.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tasdiqlash'**
+  String get telegramConfirm;
+
+  /// No description provided for @telegramPasteCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Nusxalangan kodni qoʻyish'**
+  String get telegramPasteCode;
+
+  /// No description provided for @telegramNoCodeCopied.
+  ///
+  /// In uz, this message translates to:
+  /// **'6 xonali kod nusxalanmagan. Botda “Kodni nusxalash”ni bosing.'**
+  String get telegramNoCodeCopied;
+
+  /// No description provided for @telegramCodeWrong.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod notoʻgʻri yoki eskirgan. Tekshirib, qayta kiriting.'**
+  String get telegramCodeWrong;
+
+  /// No description provided for @telegramNoCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod kelmadimi? Botda raqamingizni qayta yuboring.'**
+  String get telegramNoCode;
+
+  /// No description provided for @telegramNotOpened.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegram ochilmadi. U telefoningizda oʻrnatilganini tekshiring.'**
+  String get telegramNotOpened;
+
+  /// No description provided for @telegramExpired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kirish vaqti tugadi. Telegramni ochib, qaytadan boshlang.'**
+  String get telegramExpired;
+
+  /// No description provided for @telegramUnavailable.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegram orqali kirish hozircha ishlamayapti. Parol bilan kiring.'**
+  String get telegramUnavailable;
+
   /// No description provided for @phoneVerificationLater.
   ///
   /// In uz, this message translates to:

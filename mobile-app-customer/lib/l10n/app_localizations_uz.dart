@@ -216,6 +216,69 @@ class AppLocalizationsUz extends AppLocalizations {
   String get noAccount => 'Hisobingiz yoʻqmi? Roʻyxatdan oʻting';
 
   @override
+  String get orDivider => 'yoki';
+
+  @override
+  String get telegramSignIn => 'Telegram orqali kirish';
+
+  @override
+  String get telegramStepStart => 'Botda “Start”ni bosing';
+
+  @override
+  String get telegramStepStartHint => 'Quyidagi tugma Telegram botimizni ochadi.';
+
+  @override
+  String get telegramStepPhone => 'Raqamingizni yuboring';
+
+  @override
+  String get telegramStepPhoneHint => 'Bot “Raqamni yuborish” tugmasini koʻrsatadi.';
+
+  @override
+  String get telegramStepCode => 'Kodni nusxalab, ilovaga qayting';
+
+  @override
+  String get telegramStepCodeHint => '6 xonali kod darhol keladi.';
+
+  @override
+  String get telegramOpen => 'Telegramni ochish';
+
+  @override
+  String get telegramOpenAgain => 'Telegramni qayta ochish';
+
+  @override
+  String get telegramCodeTitle => 'Kodni kiriting';
+
+  @override
+  String get telegramCodeHint => 'Bot yuborgan 6 xonali kodni kiriting.';
+
+  @override
+  String get telegramCodeLabel => 'Botdan kelgan kod';
+
+  @override
+  String get telegramConfirm => 'Tasdiqlash';
+
+  @override
+  String get telegramPasteCode => 'Nusxalangan kodni qoʻyish';
+
+  @override
+  String get telegramNoCodeCopied => '6 xonali kod nusxalanmagan. Botda “Kodni nusxalash”ni bosing.';
+
+  @override
+  String get telegramCodeWrong => 'Kod notoʻgʻri yoki eskirgan. Tekshirib, qayta kiriting.';
+
+  @override
+  String get telegramNoCode => 'Kod kelmadimi? Botda raqamingizni qayta yuboring.';
+
+  @override
+  String get telegramNotOpened => 'Telegram ochilmadi. U telefoningizda oʻrnatilganini tekshiring.';
+
+  @override
+  String get telegramExpired => 'Kirish vaqti tugadi. Telegramni ochib, qaytadan boshlang.';
+
+  @override
+  String get telegramUnavailable => 'Telegram orqali kirish hozircha ishlamayapti. Parol bilan kiring.';
+
+  @override
   String get phoneVerificationLater => 'Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.';
 
   @override

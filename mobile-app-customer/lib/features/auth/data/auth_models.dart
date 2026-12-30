@@ -58,3 +58,21 @@ class AuthResult {
     );
   }
 }
+
+/// `TelegramLogin`: a sign-in waiting for the bot's code. [request] is this
+/// app's secret — never shown, logged or put in a link.
+class TelegramLogin {
+  const TelegramLogin({required this.request, required this.botUrl, required this.expiresAt});
+
+  final String request;
+  final Uri botUrl;
+  final DateTime expiresAt;
+
+  bool isExpired(DateTime now) => !now.isBefore(expiresAt);
+
+  factory TelegramLogin.fromJson(Map<String, dynamic> json) => TelegramLogin(
+    request: json['request'] as String,
+    botUrl: Uri.parse(json['bot_url'] as String),
+    expiresAt: DateTime.parse(json['expires_at'] as String),
+  );
+}

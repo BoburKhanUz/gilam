@@ -49,12 +49,13 @@ class ProfileScreen extends ConsumerWidget {
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => context.push(Routes.addresses),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.password_rounded),
-                    title: Text(l.changePassword),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push('${Routes.profile}/password'),
-                  ),
+                  if (loaded.value.hasPassword)
+                    ListTile(
+                      leading: const Icon(Icons.password_rounded),
+                      title: Text(l.changePassword),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('${Routes.profile}/password'),
+                    ),
                 ],
               ),
               SectionTitle(l.appSection),

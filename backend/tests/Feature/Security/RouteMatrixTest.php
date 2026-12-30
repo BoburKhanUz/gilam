@@ -44,7 +44,8 @@ class RouteMatrixTest extends TestCase
         'public' => [],
     ];
 
-    private const PUBLIC = ['POST api/v1/auth/login', 'POST api/v1/auth/register', 'POST api/v1/auth/two-factor/challenge', 'GET api/v1/factories',
+    private const PUBLIC = ['POST api/v1/auth/login', 'POST api/v1/auth/register', 'POST api/v1/auth/two-factor/challenge',
+        'POST api/v1/auth/telegram/start', 'POST api/v1/auth/telegram/verify', 'POST api/v1/auth/telegram/webhook', 'GET api/v1/factories',
         'GET api/v1/factories/nearby', 'GET api/v1/factories/{factory}', 'POST api/v1/factories/{factory}/estimate'];
 
     /** Valid bodies where a Form Request validates before the controller resolves the record by hand. */
@@ -159,7 +160,7 @@ class RouteMatrixTest extends TestCase
     public function test_every_route_belongs_to_a_surface_and_declares_its_guards(): void
     {
         $routes = $this->apiRoutes();
-        $this->assertCount(144, $routes, 'a route was added or removed: classify it here and in the audit');
+        $this->assertCount(147, $routes, 'a route was added or removed: classify it here and in the audit');
 
         foreach ($routes as $route) {
             $surface = $this->surface($route);

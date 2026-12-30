@@ -116,29 +116,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: Gaps.l),
-                  Container(
-                    padding: const EdgeInsets.all(Gaps.m),
-                    decoration: BoxDecoration(
-                      color: context.colors.errorContainer,
-                      borderRadius: BorderRadius.circular(Radii.control),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.error_outline_rounded, size: 20, color: context.colors.onErrorContainer),
-                        const SizedBox(width: Gaps.s),
-                        Expanded(
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: context.colors.onErrorContainer, fontWeight: FontWeight.w500),
-                            key: const Key('login-error'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  FormErrorBox(_error!, textKey: const Key('login-error')),
                 ],
                 const SizedBox(height: Gaps.xl),
                 BusyButton(label: l.signIn, busy: _busy, onPressed: _submit),
+                const SizedBox(height: Gaps.l),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Gaps.m),
+                      child: Text(l.orDivider, style: TextStyle(color: context.colors.onSurfaceVariant)),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: Gaps.l),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => context.push(Routes.telegramLogin),
+                  icon: const Icon(Icons.telegram),
+                  label: Text(l.telegramSignIn),
+                ),
                 const SizedBox(height: Gaps.m),
                 TextButton(onPressed: () => context.pushReplacement(Routes.register), child: Text(l.noAccount)),
               ],

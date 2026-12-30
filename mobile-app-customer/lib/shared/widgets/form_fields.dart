@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/uz_phone.dart';
 import 'context_ext.dart';
 
@@ -104,5 +105,32 @@ class BusyButton extends StatelessWidget {
               Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           ),
+  );
+}
+
+/// Why the form was refused, above its button.
+class FormErrorBox extends StatelessWidget {
+  const FormErrorBox(this.message, {super.key, this.textKey});
+
+  final String message;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(Gaps.m),
+    decoration: BoxDecoration(color: context.colors.errorContainer, borderRadius: BorderRadius.circular(Radii.control)),
+    child: Row(
+      children: [
+        Icon(Icons.error_outline_rounded, size: 20, color: context.colors.onErrorContainer),
+        const SizedBox(width: Gaps.s),
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(color: context.colors.onErrorContainer, fontWeight: FontWeight.w500),
+            key: textKey,
+          ),
+        ),
+      ],
+    ),
   );
 }

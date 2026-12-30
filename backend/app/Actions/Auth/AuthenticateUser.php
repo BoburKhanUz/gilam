@@ -102,7 +102,8 @@ final class AuthenticateUser
         return self::fingerprintOf($identifier);
     }
 
-    private static function fingerprintOf(string $identifier): string
+    /** Correlates attempts on one phone or e-mail in the security log without naming it. */
+    public static function fingerprintOf(string $identifier): string
     {
         return substr(hash_hmac('sha256', $identifier, (string) config('app.key')), 0, 32);
     }

@@ -4,6 +4,7 @@ import 'package:carpet_customer/core/config/app_config.dart';
 import 'package:carpet_customer/core/providers.dart';
 import 'package:carpet_customer/core/storage/local_store.dart';
 import 'package:carpet_customer/core/storage/token_storage.dart';
+import 'package:carpet_customer/features/auth/presentation/telegram_login_screen.dart';
 import 'package:carpet_customer/features/factories/application/factory_providers.dart';
 import 'package:carpet_customer/features/factories/application/location_service.dart';
 import 'package:carpet_customer/features/notifications/application/notification_providers.dart';
@@ -58,6 +59,7 @@ Future<List<Override>> testOverrides({
   String? language,
   LocationService? location,
   FakePushMessaging? push,
+  Future<bool> Function(Uri)? openLink,
 }) async {
   SharedPreferences.setMockInitialValues({'settings.language': ?language});
   final prefs = await SharedPreferences.getInstance();
@@ -71,6 +73,7 @@ Future<List<Override>> testOverrides({
     dioProvider.overrideWithValue(dio),
     locationServiceProvider.overrideWithValue(location ?? FakeLocation()),
     pushMessagingProvider.overrideWithValue(push ?? FakePushMessaging()),
+    linkOpenerProvider.overrideWithValue(openLink ?? (_) async => true),
   ];
 }
 
@@ -85,6 +88,7 @@ Future<TestHarness> pumpApp(
   String? language,
   LocationService? location,
   FakePushMessaging? push,
+  Future<bool> Function(Uri)? openLink,
   Size size = const Size(1080, 2400),
 }) async {
   final b = backend ?? FakeBackend.withFixtures();
@@ -98,6 +102,7 @@ Future<TestHarness> pumpApp(
     analytics: analytics,
     language: language,
     location: location,
+    openLink: openLink,
   );
   final prefs = await SharedPreferences.getInstance();
   tester.view.physicalSize = size;

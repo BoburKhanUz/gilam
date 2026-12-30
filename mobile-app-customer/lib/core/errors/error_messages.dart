@@ -22,6 +22,8 @@ class ErrorMessage {
     if (error.code == ApiException.twoFactorChallenge || error.code == ApiException.adminAccount) {
       return ErrorMessage(l.accountForAdminPanel);
     }
+    if (error.code == ApiException.telegramLoginExpired) return ErrorMessage(l.telegramExpired);
+    if (error.code == ApiException.telegramLoginUnavailable) return ErrorMessage(l.telegramUnavailable);
     if (error.code == ApiException.staffAccount) return ErrorMessage(l.accountForOrganizationApp);
 
     return switch (error.kind) {

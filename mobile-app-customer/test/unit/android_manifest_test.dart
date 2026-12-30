@@ -19,6 +19,12 @@ void main() {
     }
   });
 
+  test('the app may ask for a dialer and for a link handler (the Telegram sign-in bot)', () {
+    final queries = RegExp('<queries>(.*?)</queries>', dotAll: true).firstMatch(manifest)?.group(1) ?? '';
+    expect(queries, contains('android:scheme="tel"'));
+    expect(queries, contains('android:scheme="https"'));
+  });
+
   test('release builds are HTTPS-only and ask for notifications only through the declared permission', () {
     expect(manifest, contains('android:usesCleartextTraffic="false"'));
     expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
