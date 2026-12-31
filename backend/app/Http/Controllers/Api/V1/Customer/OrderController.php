@@ -9,12 +9,14 @@ use App\Domain\Directory\FactoryDirectory;
 use App\Domain\DomainRuleViolation;
 use App\Domain\Orders\OrderWorkflow;
 use App\Domain\Orders\PlaceOrder;
+use App\Domain\Orders\ReviewOrder;
 use App\Domain\Pricing\OrderCalculation;
 use App\Enums\OrderSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\ReasonRequest;
 use App\Http\Requests\Api\V1\Customer\ListOwnOrdersRequest;
 use App\Http\Requests\Api\V1\Customer\PlaceOrderRequest;
+use App\Http\Requests\Api\V1\Customer\ReviewOrderRequest;
 use App\Http\Resources\CustomerOrderResource;
 use App\Http\Resources\OrderDetailResource;
 use App\Http\Responses\ApiResponse;
@@ -92,6 +94,13 @@ class OrderController extends Controller
         return ApiResponse::success(['order' => $this->present($confirmed)], 'Final price confirmed.');
     }
 
+    public function review(ReviewOrderRequest $request, string $order, ReviewOrder $reviews): JsonResponse
+    {
+        $reviewed = $reviews->handle($this->own($request, $order), $request->user(), $request->rating());
+
+        return ApiResponse::success(['order' => $this->present($reviewed)], 'Thank you for your review.', 201);
+    }
+
     /** Estimate vs final of one of the customer's own orders; anyone else's → 404. */
     public function calculation(Request $request, string $order, OrderCalculation $calculations): JsonResponse
     {
@@ -114,6 +123,6 @@ class OrderController extends Controller
 
     private function present(Order $order): OrderDetailResource
     {
-        return new OrderDetailResource($order->load(['factory' => fn ($q) => $q->withTrashed(), 'items', 'statusHistory']), forStaff: false);
+        return new OrderDetailResource($order->load(['factory' => fn ($q) => $q->withTrashed(), 'items', 'statusHistory', 'review']), forStaff: false);
     }
 }

@@ -12,6 +12,7 @@ import '../../../shared/widgets/badges.dart';
 import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/line_icon.dart';
+import '../../../shared/widgets/stars.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surfaces.dart';
 import '../application/factory_providers.dart';
@@ -301,7 +302,14 @@ class _Header extends StatelessWidget {
                       style: context.theme.textTheme.titleLarge?.copyWith(fontSize: 22, height: 1.2),
                     ),
                     const SizedBox(height: 2),
-                    OpenNowChip(openNow: factory.openNow, strong: true),
+                    Wrap(
+                      spacing: Gaps.m,
+                      runSpacing: 2,
+                      children: [
+                        if (factory.rating != null) RatingText(factory.rating!),
+                        OpenNowChip(openNow: factory.openNow, strong: true),
+                      ],
+                    ),
                   ],
                 ),
               ),

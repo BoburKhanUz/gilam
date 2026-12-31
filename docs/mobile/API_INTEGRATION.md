@@ -29,9 +29,9 @@ unknown enum values render generically.
 | AuthRepository | `POST auth/sms/start`, `POST auth/sms/verify`, `POST auth/telegram/start`, `POST auth/telegram/verify`, `GET auth/me`, `POST auth/logout`, `POST auth/change-password` | phone sent as E.164; `device_name` "Customer app (android)" |
 | ProfileRepository | `GET/PATCH customer/profile`, `POST/DELETE customer/profile/avatar` | e-mail change sends `current_password`; phone never sent |
 | AddressRepository | `GET/POST customer/addresses`, `PATCH/DELETE customer/addresses/{id}`, `POST …/{id}/default` | coordinates rounded to 6 decimals; rules are the server's |
-| FactoryRepository | `GET factories` (G1; `sort=price` when an order starts without a location), `GET factories/nearby`, `GET factories/{id}` | anonymous; `rating` never shown |
+| FactoryRepository | `GET factories` (G1; `sort=price` when an order starts without a location), `GET factories/nearby`, `GET factories/{id}` | anonymous; `rating` shown when not `null`, and part of the order of companies |
 | EstimateRepository | `POST factories/{id}/estimate` | lines only (service id + sizes); 30/min |
-| OrderRepository | `GET customer/orders?state=open\|closed` (G2), `GET customer/orders/{id}`, `POST customer/factories/{id}/orders`, `POST customer/orders/{id}/cancel`, `POST customer/orders/{id}/confirm-final` | detail always live; `customer_actions` (G3) decide the buttons |
+| OrderRepository | `GET customer/orders?state=open\|closed` (G2), `GET customer/orders/{id}`, `POST customer/factories/{id}/orders`, `POST customer/orders/{id}/cancel`, `POST customer/orders/{id}/confirm-final`, `POST customer/orders/{id}/review` | detail always live; `customer_actions` (G3) decide the buttons |
 | NotificationApi (core, Phase 13) | `GET notifications`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `POST / DELETE devices` | stored notifications with server read state; push token bound to the session. `GET customer/notifications` (G4) is no longer used by the app (kept on the server) |
 
 ## Phase 8 backend additions (G1–G6)
@@ -39,7 +39,7 @@ unknown enum values render generically.
 See CUSTOMER_MOBILE_APP.md §19: factory browse/search, `payment_state` +
 `awaiting_final_confirmation` + open/closed filter on my orders,
 `customer_actions`, the notifications feed, error `code`s
-(`customer_blocked`, `factory_not_accepting_orders`), the factory phone on
+(`customer_blocked`, `factory_not_accepting_orders`, `order_already_reviewed`), the factory phone on
 an order, and a `final_priced` history event.
 
 ## Session and tokens

@@ -396,7 +396,7 @@ Expiry never deletes factory data (master spec §44).
 | Table/columns | Phase | Reason for deferring |
 |---|---|---|
 | `promotions`, `promotion_usages`, `orders.promotion_id` | promotions phase | no promotion logic yet |
-| `reviews` | 8 (customer app) | requires completed-order flows |
+| ~~`reviews`~~ | after Phase 16 | **added** (§14e) |
 | ~~`notifications`~~ | 13 | **added in Phase 13** (§14d) |
 | gateway fields on `payments` / `subscription_payments`, `payment_transactions` | when a provider is approved | no gateway yet (D3, Phase 13 D10: contract + manual driver only, no schema) |
 
@@ -449,6 +449,15 @@ older than 12 months and devices unused for 60 days are deleted daily
 (`notifications:prune`). Applied forward to the development database (no
 reset); `down()` and re-migrate verified on the test database. 31
 migrations in total.
+
+## 14e. Customer reviews — one forward migration
+
+`2026_12_31_000001_create_reviews_table`: `factory_id`, `order_id` (unique:
+one review per order; composite foreign key to the order of the same
+factory), `rating` (CHECK 1–5), `created_at`. The customer is the order's
+and is not stored again. Never updated or deleted (`App\Models\Review`). A
+factory's average and count are computed when read, from the
+`(factory_id, rating)` index; nothing is denormalized.
 
 ## 15. Phase 4 forward migrations
 

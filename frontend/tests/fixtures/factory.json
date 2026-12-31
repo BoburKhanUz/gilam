@@ -82,6 +82,7 @@
     "created_at": "2026-09-27T06:31:08+00:00"
    },
    "employees_count": 3,
+   "rating": null,
    "subscription": {
     "state": "active",
     "read_only": false,

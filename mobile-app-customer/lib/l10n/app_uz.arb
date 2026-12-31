@@ -560,5 +560,32 @@
   "privacyData": "Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz.",
   "privacyAddresses": "Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi.",
   "privacyKey": "Kirish kaliti faqat shu qurilmaning himoyalangan xotirasida turadi.",
-  "privacyNoAds": "Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi."
+  "privacyNoAds": "Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.",
+  "reviewQuestion": "Xizmat sizga yoqdimi?",
+  "reviewHint": "Yulduz qoʻying. Bahoyingiz boshqa mijozlarga korxona tanlashda yordam beradi.",
+  "sendReview": "Bahoni yuborish",
+  "reviewThanks": "Bahoyingiz uchun rahmat!",
+  "yourReview": "Sizning bahoyingiz",
+  "errorAlreadyReviewed": "Bu buyurtmaga baho qoʻyilgan.",
+  "starsOf": "5 yulduzdan {stars} tasi",
+  "@starsOf": {
+    "description": "Read out for the stars of a review",
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingSemantics": "Baho: 5 dan {average}, baholaganlar: {count}",
+  "@ratingSemantics": {
+    "description": "Read out for a company's rating",
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

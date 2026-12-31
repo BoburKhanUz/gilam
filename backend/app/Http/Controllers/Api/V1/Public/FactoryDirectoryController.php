@@ -26,6 +26,7 @@ class FactoryDirectoryController extends Controller
         $page = $this->directory->visible()
             ->with(['workingHours', 'media', 'currentSubscription.plan'])
             ->withMin('squareMetrePrices as price_per_sqm_from', 'amount')
+            ->withRating()
             ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('display_name', 'ilike', $pattern)
                 ->orWhere('city', 'ilike', $pattern)
@@ -44,7 +45,9 @@ class FactoryDirectoryController extends Controller
         $factories = $this->directory
             ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit())
             ->load(['workingHours', 'media', 'currentSubscription.plan'])
-            ->loadMin('squareMetrePrices as price_per_sqm_from', 'amount');
+            ->loadMin('squareMetrePrices as price_per_sqm_from', 'amount')
+            ->loadAvg('reviews as rating_average', 'rating')
+            ->loadCount('reviews as rating_count');
 
         return ApiResponse::success([
             'factories' => PublicFactoryResource::collection($factories),
@@ -67,6 +70,7 @@ class FactoryDirectoryController extends Controller
                     ->orderBy('sort_order')->orderBy('id')->with('currentPrice'),
             ])
             ->withMin('squareMetrePrices as price_per_sqm_from', 'amount')
+            ->withRating()
             ->findOrFail($factory);
 
         return ApiResponse::success(['factory' => new PublicFactoryResource($found)]);

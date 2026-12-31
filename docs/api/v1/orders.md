@@ -75,10 +75,13 @@ final measurements, totals, `difference`, `payment`, history,
 the server's workflow rules:
 
 ```json
-"customer_actions": { "can_cancel": true, "cancel_declines_final_price": true, "can_confirm_final": true }
+"customer_actions": { "can_cancel": true, "cancel_declines_final_price": true, "can_confirm_final": true, "can_review": false }
 ```
 
-Clients show the cancel / confirm buttons from these flags instead of
+`review` is the customer's stars (`{ "rating": 5, "created_at": … }`) or
+`null`; staff see it on the order as well.
+
+Clients show the cancel / confirm / review buttons from these flags instead of
 re-implementing the rules. Another customer's order or a walk-in order →
 **404**.
 
@@ -95,6 +98,14 @@ factory"). **200** `data.order`.
 CUSTOMER only. Confirms the final price: order `measuring`, finally
 priced, not yet confirmed (else 422). History event
 `final_price_confirmed`; audited. Unlocks washing. **200** `data.order`.
+
+## POST /api/v1/customer/orders/{order}/review
+
+CUSTOMER only. Body `{ "rating": 5 }` (required, whole number 1–5): the
+stars for one of my **completed** orders (else 422). One review per order,
+never changed afterwards: a second one → 422 with
+`"code": "order_already_reviewed"`. The factory's public `rating` counts it
+at once. **201** `data.order` with `review`.
 
 ## GET /api/v1/organization/orders
 

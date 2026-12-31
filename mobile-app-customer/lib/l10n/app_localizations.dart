@@ -2161,6 +2161,54 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.'**
   String get privacyNoAds;
+
+  /// No description provided for @reviewQuestion.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmat sizga yoqdimi?'**
+  String get reviewQuestion;
+
+  /// No description provided for @reviewHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yulduz qoʻying. Bahoyingiz boshqa mijozlarga korxona tanlashda yordam beradi.'**
+  String get reviewHint;
+
+  /// No description provided for @sendReview.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bahoni yuborish'**
+  String get sendReview;
+
+  /// No description provided for @reviewThanks.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bahoyingiz uchun rahmat!'**
+  String get reviewThanks;
+
+  /// No description provided for @yourReview.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sizning bahoyingiz'**
+  String get yourReview;
+
+  /// No description provided for @errorAlreadyReviewed.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu buyurtmaga baho qoʻyilgan.'**
+  String get errorAlreadyReviewed;
+
+  /// Read out for the stars of a review
+  ///
+  /// In uz, this message translates to:
+  /// **'5 yulduzdan {stars} tasi'**
+  String starsOf(int stars);
+
+  /// Read out for a company's rating
+  ///
+  /// In uz, this message translates to:
+  /// **'Baho: 5 dan {average}, baholaganlar: {count}'**
+  String ratingSemantics(String average, int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

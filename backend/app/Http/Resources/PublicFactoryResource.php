@@ -43,7 +43,7 @@ class PublicFactoryResource extends JsonResource
             'open_now' => OpeningHours::isOpenAt($this->resource),
             'working_hours' => WorkingHourResource::collection($this->whenLoaded('workingHours')),
             'services' => PublicServiceResource::collection($this->whenLoaded('services')),
-            'rating' => null,
+            'rating' => $this->rating(),
         ];
     }
 }

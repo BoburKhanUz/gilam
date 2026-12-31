@@ -1099,4 +1099,32 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get privacyNoAds => 'Приложение не передаёт личные данные для рекламы или аналитики.';
+
+  @override
+  String get reviewQuestion => 'Вам понравилась услуга?';
+
+  @override
+  String get reviewHint => 'Поставьте звёзды. Ваша оценка поможет другим клиентам выбрать компанию.';
+
+  @override
+  String get sendReview => 'Отправить оценку';
+
+  @override
+  String get reviewThanks => 'Спасибо за оценку!';
+
+  @override
+  String get yourReview => 'Ваша оценка';
+
+  @override
+  String get errorAlreadyReviewed => 'Этот заказ уже оценён.';
+
+  @override
+  String starsOf(int stars) {
+    return 'Звёзд: $stars из 5';
+  }
+
+  @override
+  String ratingSemantics(String average, int count) {
+    return 'Оценка: $average из 5, оценок: $count';
+  }
 }

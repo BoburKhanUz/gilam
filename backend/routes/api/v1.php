@@ -335,6 +335,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
     Route::get('orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('orders/{order}/confirm-final', [CustomerOrderController::class, 'confirmFinal'])->name('orders.confirm-final');
+    Route::post('orders/{order}/review', [CustomerOrderController::class, 'review'])->name('orders.review');
     Route::get('orders/{order}/calculation', [CustomerOrderController::class, 'calculation'])->name('orders.calculation');
     Route::get('notifications', [CustomerNotificationController::class, 'index'])->name('notifications.index');
 });

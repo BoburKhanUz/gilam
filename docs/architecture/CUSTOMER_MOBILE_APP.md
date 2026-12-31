@@ -18,7 +18,7 @@ addresses, order list/placement/detail/cancel/confirm, public directory
 
 | # | Conflict | Resolution |
 |---|---|---|
-| C1 | IMPLEMENTATION_PLAN Phase 8 verifies "… → track → **pay → review**" | Payment gateways are D3 / Phase 13 and reviews have no backend. Phase 8 **shows payment state only** (no fake Click/Payme/Uzum flows) and has **no reviews / ratings** (`rating` is always `null` and is not displayed). The journey ends at "track + see what is paid / owed" |
+| C1 | IMPLEMENTATION_PLAN Phase 8 verifies "… → track → **pay → review**" | Payment gateways are D3 / Phase 13 and reviews have no backend. Phase 8 **shows payment state only** (no fake Click/Payme/Uzum flows) and has **no reviews / ratings** (`rating` is always `null` and is not displayed). The journey ends at "track + see what is paid / owed". **Since then:** reviews of completed orders exist (§11a) |
 | C2 | Phase 8 wants notifications; IMPLEMENTATION_PLAN puts FCM push and notification history in Phase 13 | Phase 8 ships an **in-app feed derived from the order status history** (new read-only endpoint G4). No push, no server-side read state: "read" is a device-local last-seen marker. The client architecture (repository + provider + screen) stays unchanged when Phase 13 adds stored notifications and FCM |
 | C3 | Suggested bottom tabs include **Manzillar** (addresses) | Addresses are used while ordering and managed rarely; a fifth primary tab for a settings list costs the directory its tab. Final tabs: **Bosh sahifa · Korxonalar · Buyurtmalar · Profil** with a raised **Buyurtma** button in the middle; notifications open from the bell on the home screen, addresses live in Profil and in the order flow's address step |
 | C4 | D6: "OpenStreetMap + MapLibre on clients" | `flutter_map` (pure Dart) with **OSM raster tiles**; no native MapLibre SDK, no API key. The tile URL is build configuration (`MAP_TILE_URL`); the public OSM server is for development only — production needs a tile provider (decision required). Moving to MapLibre vector tiles later is contained in one widget |
@@ -41,7 +41,7 @@ payment state (paid / remaining / credit); order history; in-app activity
 feed; calling the factory; change password.
 
 Out of scope (later phases, no fake UI): paying in the app (Phase 13
-gateways), reviews / ratings, promotions, push notifications (Phase 13),
+gateways), promotions, push notifications (Phase 13),
 changing the phone number, password reset, chat.
 
 ## 2. Target users (3.2)
@@ -218,6 +218,15 @@ When the order detail says `awaiting_final_confirmation: true` (and
 - There is no path around it: the detail keeps showing the card until the
   server state changes; the app never changes status locally.
 
+## 11a. Reviewing a completed order
+
+While `customer_actions.can_review` is true the detail asks *Xizmat sizga
+yoqdimi?*: five stars (each at least 44 dp, read out as "5 yulduzdan 4
+tasi") and *Bahoni yuborish*, enabled once a star is chosen →
+`POST …/review`. Afterwards the card shows the given stars; they cannot be
+changed (BUSINESS_RULES §18). `order_already_reviewed` (another phone was
+faster) is explained and the order reloads.
+
 ## 12. Address management (3.12)
 
 List (default first), add, edit, delete, make default. The form has
@@ -241,14 +250,18 @@ server's response and shows its errors (e.g. the 21st address).
   are last. Nobody around takes orders, or no location → the cheapest ones
   (`GET factories?sort=price`). A refusal explains why it is needed (*Ruxsat
   berish*, or the phone's settings) but never blocks ordering: the app stores
-  do not allow that, and somebody may order for another address. Quality is
-  not part of the order, because no reviews exist (C1).
+  do not allow that, and somebody may order for another address. Quality
+  counts in both lists: each star below five weighs as much as five
+  kilometres. The average is taken as if five more customers had given four
+  stars, so one review decides little and a company without reviews is
+  neither punished nor preferred.
 - **Map** tab: markers of the loaded factories, tap → card → profile.
 - **Profile:** logo, name, open now, address, distance (if known), phones
   (tap to call), working hours (week, today highlighted), services with
   current prices by unit, pickup / delivery, minimum order, *Buyurtma
-  berish*. Only fields of the public allow-list are used; `rating` is
-  never displayed.
+  berish*. Only fields of the public allow-list are used; `rating`
+  (★ average and number of reviews, here and on the cards) is shown only when
+  it exists.
 
 ## 14. Pricing presentation (3.14)
 
@@ -381,7 +394,7 @@ API refuses them anyway).
 event names only). Events: `app_opened`, `sign_up_completed`,
 `login_completed`, `factory_viewed`, `estimate_requested`,
 `order_started`, `order_created`, `order_cancelled`, `final_price_viewed`,
-`final_price_confirmed`, `final_price_declined`, `address_created`,
+`final_price_confirmed`, `final_price_declined`, `order_reviewed`, `address_created`,
 `language_changed`. Parameters are ids and enums only (factory id, item
 count, status) — never names, phones, addresses, amounts or free text.
 

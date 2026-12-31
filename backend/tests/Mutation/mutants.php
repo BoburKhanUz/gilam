@@ -45,6 +45,7 @@ $storage = ['tests/Feature/Storage', 'tests/Feature/Integrity/TransactionRollbac
 $outage = ['tests/Feature/Storage', 'tests/Feature/Infrastructure/RedisOutageTest.php'];
 $support = ['tests/Feature/Platform/CustomerPasswordResetTest.php'];
 $telegramLogin = ['tests/Feature/Auth/TelegramLoginTest.php'];
+$reviews = ['tests/Feature/Orders/OrderReviewTest.php'];
 $smsLogin = ['tests/Feature/Auth/SmsLoginTest.php'];
 $twoFactor = ['tests/Feature/Auth/TwoFactorLoginTest.php', 'tests/Feature/Auth/TwoFactorManagementTest.php', 'tests/Unit/Support/Auth'];
 $errors = ['tests/Feature/Infrastructure/ErrorReportingTest.php', 'tests/Unit/Support/Operations/ErrorReportScrubberTest.php',
@@ -704,4 +705,10 @@ return [
     ['SM5', 'an attempt limit missing', 'app/Actions/Auth/CodeLogins.php', '            if ($attempt >= self::MAX_ATTEMPTS) {', '            if (false) {', $smsLogin],
     ['SM6', 'a refused message leaves the customer waiting', 'app/Actions/Auth/SmsLogins.php', "            Cache::forget(\$pauseKey);\n", '', $smsLogin],
     ['SM7', 'the Eskiz token in the cache as it is', 'app/Support/Sms/SmsGateway.php', 'Crypt::encryptString($token), self::', '$token, self::', $smsLogin],
+    // Reviews of completed orders (BUSINESS_RULES.md §18).
+    ['RV1', 'unfinished orders reviewed', 'app/Domain/Orders/ReviewOrder.php', 'if ($locked->status !== OrderStatus::COMPLETED) {', 'if (false) {', $reviews],
+    ['RV2', 'an order reviewed again', 'app/Domain/Orders/ReviewOrder.php', 'if ($locked->review !== null) {', 'if ($order->review !== null) {', $reviews],
+    ['RV3', 'somebody else\'s order reviewed', 'app/Domain/Orders/ReviewOrder.php', 'if ($order->factoryCustomer?->user_id !== $customer->id) {', 'if (false) {', $reviews],
+    ['RV4', 'the review offered twice', 'app/Domain/Orders/ReviewOrder.php', ' && $order->review === null;', ';', $reviews],
+    ['RV5', 'an unreviewed factory rated zero', 'app/Models/Factory.php', '$this->rating_average === null ? null : [', 'false ? null : [', $reviews],
 ];
