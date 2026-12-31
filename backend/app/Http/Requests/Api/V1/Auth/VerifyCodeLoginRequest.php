@@ -6,7 +6,8 @@ namespace App\Http\Requests\Api\V1\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class VerifyTelegramLoginRequest extends FormRequest
+/** The code from the Telegram bot or an SMS, with the app's secret. */
+class VerifyCodeLoginRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {

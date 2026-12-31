@@ -196,6 +196,71 @@ success envelope when there is nothing to say (groups, other updates).
 
 **Errors:** 403 (not Telegram), 422, 429.
 
+## Sign in with an SMS code (customers)
+
+The customer app's main sign-in (design: `docs/architecture/SMS_LOGIN.md`):
+
+1. The app calls `start` with the phone and keeps `request`.
+2. The customer types the 6-digit code from the SMS.
+3. The app calls `verify` with `request` and the code → a token.
+
+The account rules are those of the Telegram sign-in above. Off (503) until
+the server has an SMS provider.
+
+Refusals with a `code`: 503 `sms_login_unavailable`, 401
+`sms_login_expired`, 403 `staff_account`, `admin_account`.
+
+## POST /api/v1/auth/sms/start
+
+- **Authentication:** none
+- **Rate limit:** `auth-sms-start` — 10/min and 60/hour per IP; one message
+  a minute and 5 an hour per phone
+
+| Field | Rules |
+|---|---|
+| `phone` | required, an Uzbek number: `+998` and 9 digits (normalized first) |
+| `locale` | optional, `uz` or `ru` (default `uz`) — the message's language and a new account's |
+| `device_name` | optional, ≤ 100 — labels the issued token |
+
+**201** — the same whether or not the number has an account.
+
+```json
+{
+  "success": true,
+  "message": "The code has been sent.",
+  "data": { "sms_login": { "request": "pZ4…(64 characters)", "expires_at": "2026-12-30T09:05:00+05:00", "resend_in": 60 } }
+}
+```
+
+`request` is the app's secret, as in the Telegram sign-in. For another
+message call `start` again after `resend_in` seconds.
+
+**Errors:** 422, 429 (`Retry-After`), 503 `code: sms_login_unavailable` (no
+provider, or it did not take the message).
+
+## POST /api/v1/auth/sms/verify
+
+- **Authentication:** none
+- **Rate limit:** `auth-sms-verify` — 30/min per IP; 5 attempts per sign-in
+
+| Field | Rules |
+|---|---|
+| `request` | required, ≤ 128 — from `data.sms_login.request` |
+| `code` | required, 6 digits (spaces are ignored) — from the SMS |
+
+**200** — same `data` shape as registration (`user` + a new `token`) and
+`new_account`: when true the account has a placeholder name, so ask for the
+name and send it with `PATCH /api/v1/customer/profile`.
+
+**Errors**
+
+- 401 `code: sms_login_expired` — unknown, expired (10 minutes), already
+  used or out of attempts: ask for a new code.
+- 403 `code: staff_account` / `admin_account`, or without a code: the
+  customer is suspended.
+- 422 `errors.code` — a wrong code, or one older than 5 minutes; 5 attempts.
+- 429.
+
 ## Two-factor authentication (Super Admin)
 
 Phase 16b, decision Q10 (design: `docs/architecture/PHASE_16B_ACCOUNT_SECURITY.md` §2).
@@ -372,4 +437,4 @@ required, `/admin` refuses again until it is set up. Audited
 
 The data model already supports these; endpoints arrive with their features
 (see `docs/architecture/AUTHENTICATION.md`): password reset, email
-verification, phone sign-in with an SMS code.
+verification.

@@ -3,6 +3,7 @@
 namespace Tests\Feature\FactoryManagement;
 
 use App\Domain\Directory\FactoryDirectory;
+use App\Domain\Pricing\ChangeServicePrice;
 use App\Enums\PricingUnit;
 use App\Enums\ServiceKind;
 use App\Models\Factory;
@@ -101,6 +102,37 @@ class PublicDirectoryTest extends TestCase
         $json = json_encode($data);
         $this->assertStringNotContainsString('Secret Legal LLC', $json);
         $this->assertStringNotContainsString((string) $factory->owner->phone, $json);
+    }
+
+    public function test_the_lowest_square_metre_price_is_shown_and_sorts(): void
+    {
+        $dear = $this->at(41.32, 69.28, ['display_name' => 'A dear']);
+        ServiceFactory::new()->for($dear)->kind(ServiceKind::MAIN, PricingUnit::SQM)->priced(18_000)->create();
+        ServiceFactory::new()->for($dear)->kind(ServiceKind::MAIN, PricingUnit::SQM)->priced(15_000)->create();
+        // None of these is the price of a washed square metre on offer.
+        ServiceFactory::new()->for($dear)->kind(ServiceKind::MAIN, PricingUnit::SQM)->priced(1_000)->create(['is_active' => false]);
+        ServiceFactory::new()->for($dear)->kind(ServiceKind::MAIN, PricingUnit::SQM)->priced(1_100)->create()->delete();
+        ServiceFactory::new()->for($dear)->kind(ServiceKind::MAIN, PricingUnit::PIECE)->priced(1_200)->create();
+        ServiceFactory::new()->for($dear)->kind(ServiceKind::ADDITIONAL, PricingUnit::SQM)->priced(1_300)->create();
+        $this->at(41.32, 69.28, ['display_name' => 'B without a price']);
+        $cheap = $this->at(41.32, 69.28, ['display_name' => 'C cheap']);
+        $washing = ServiceFactory::new()->for($cheap)->kind(ServiceKind::MAIN, PricingUnit::SQM)->priced(9_000)->create();
+        // The earlier price ended.
+        app(ChangeServicePrice::class)->handle($washing, 12_000, $cheap->owner);
+
+        $prices = fn (array $factories) => array_column($factories, 'price_per_sqm_from', 'display_name');
+
+        $byName = $this->assertApiSuccess($this->getJson('/api/v1/factories'))['items'];
+        $this->assertSame(['A dear' => 15_000, 'B without a price' => null, 'C cheap' => 12_000], $prices($byName));
+
+        $byPrice = $this->assertApiSuccess($this->getJson('/api/v1/factories?sort=price'))['items'];
+        $this->assertSame(['C cheap' => 12_000, 'A dear' => 15_000, 'B without a price' => null], $prices($byPrice));
+
+        $nearby = $this->assertApiSuccess($this->getJson('/api/v1/factories/nearby?latitude=41.32&longitude=69.28'))['factories'];
+        $this->assertEquals($prices($byName), $prices($nearby));
+        $this->assertSame(15_000, $this->assertApiSuccess($this->getJson("/api/v1/factories/{$dear->id}"))['factory']['price_per_sqm_from']);
+
+        $this->assertApiError($this->getJson('/api/v1/factories?sort=rating'), 422);
     }
 
     public function test_suspended_deleted_or_missing_factories_are_not_found(): void

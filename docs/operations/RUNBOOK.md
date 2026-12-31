@@ -161,6 +161,7 @@ in step.
 | `ADMIN_WEB_SESSION_SECRET` | `./dc.sh up -d`; every administrator is signed out |
 | `OPS_TELEGRAM_BOT_TOKEN` | @BotFather `/revoke`, the new token, `./dc.sh up -d` |
 | `TELEGRAM_LOGIN_BOT_TOKEN` | @BotFather `/revoke`, the new token, `./dc.sh up -d`, then `./dc.sh run --rm app php artisan telegram-login:webhook`; customers cannot sign in with Telegram in between |
+| `SMS_ESKIZ_PASSWORD` | the new password at Eskiz, then `./dc.sh up -d`; the server signs in again by itself, and customers can use Telegram in between |
 | Firebase key | a new key for the service account (Google Cloud console), replace `secrets/firebase-credentials.json` (same owner and mode), `./dc.sh restart app queue scheduler`, check a push on staging, delete the old key |
 | Deploy SSH key | a new pair; replace the line in `~deploy/.ssh/authorized_keys` and `DEPLOY_SSH_KEY` in GitHub; run a deploy |
 | GHCR token | a new one (`read:packages`), `docker login ghcr.io` again, revoke the old |

@@ -202,6 +202,15 @@ class AppServiceProvider extends ServiceProvider
         // per sign-in and new codes per phone by TelegramLogins itself.
         RateLimiter::for('auth-telegram', fn (Request $request) => Limit::perMinute(30)->by('telegram:'.$request->ip()));
 
+        // SMS sign-in, per address: messages cost money, so starting is
+        // stricter. Messages per phone and wrong codes per sign-in are
+        // limited by SmsLogins itself.
+        RateLimiter::for('auth-sms-start', fn (Request $request) => [
+            Limit::perMinute(10)->by('sms-start:'.$request->ip()),
+            Limit::perHour(60)->by('sms-start-hour:'.$request->ip()),
+        ]);
+        RateLimiter::for('auth-sms-verify', fn (Request $request) => Limit::perMinute(30)->by('sms-verify:'.$request->ip()));
+
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));
     }

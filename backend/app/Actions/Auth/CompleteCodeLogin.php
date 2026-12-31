@@ -13,30 +13,26 @@ use App\Events\Auth\UserRegistered;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\NewAccessToken;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * The code from the Telegram bot → a token (docs/architecture/TELEGRAM_LOGIN.md).
+ * A phone proved with a code — from the Telegram bot or by SMS — → a token
+ * (docs/architecture/TELEGRAM_LOGIN.md §2, SMS_LOGIN.md).
  * Customers only: a phone nobody uses yet gets a new customer account
  * without a password; staff and Super Admins keep their own sign-in.
  */
-final class CompleteTelegramLogin
+final class CompleteCodeLogin
 {
-    public function __construct(private readonly TelegramLogins $logins) {}
-
     /**
-     * @return array{user: User, token: NewAccessToken}
+     * @param  array{phone: string, name: string, locale: string, device_name: string}  $login  a redeemed sign-in
+     * @return array{user: User, token: NewAccessToken, created: bool}
      *
-     * @throws TelegramLoginRefused 401 for an expired sign-in, 403 for a staff or admin account
-     * @throws ValidationException 422 for a wrong code
+     * @throws CodeLoginRefused 403 for a staff or admin account
      * @throws AccessDeniedHttpException 403 for a suspended account
      */
-    public function handle(string $request, string $code, ?string $ip): array
+    public function handle(array $login, ?string $ip): array
     {
-        $login = $this->logins->redeem($request, $code);
-
         try {
             [$user, $created, $revoked] = $this->account($login);
         } catch (UniqueConstraintViolationException) {
@@ -45,7 +41,7 @@ final class CompleteTelegramLogin
         }
 
         if ($user->role !== UserRole::CUSTOMER) {
-            throw TelegramLoginRefused::notACustomer($user->isSuperAdmin());
+            throw CodeLoginRefused::notACustomer($user->isSuperAdmin());
         }
 
         if (! $user->isActive()) {
@@ -65,7 +61,7 @@ final class CompleteTelegramLogin
         }
         UserLoggedIn::dispatch($user, $token->accessToken->getKey(), $login['device_name'], $ip);
 
-        return ['user' => $user, 'token' => $token];
+        return ['user' => $user, 'token' => $token, 'created' => $created];
     }
 
     /**

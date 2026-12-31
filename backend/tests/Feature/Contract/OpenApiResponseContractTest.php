@@ -13,6 +13,8 @@ use App\Support\Telegram\TelegramBotApi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -135,6 +137,16 @@ class OpenApiResponseContractTest extends TestCase
         $code = $say(['contact' => ['phone_number' => '998905551133', 'first_name' => 'Zuhra', 'user_id' => 77]])->json('reply_markup.inline_keyboard.0.0.copy_text.text');
         $this->hit($anon, 'POST', '/auth/telegram/verify', ['request' => $telegram['request'], 'code' => $code]);
         $this->hit($anon, 'POST', '/auth/telegram/verify', ['request' => $telegram['request'], 'code' => $code], 401);
+        // Sign-in with an SMS code.
+        config(['platform.sms.driver' => 'log']);
+        $sent = '';
+        Event::listen(function (MessageLogged $log) use (&$sent) {
+            $sent = $log->context['message'] ?? $sent;
+        });
+        $sms = $this->hit($anon, 'POST', '/auth/sms/start', ['phone' => '+998905551144', 'locale' => 'uz', 'device_name' => 'contract'], 201)['sms_login'];
+        $code = Str::match('/\d{6}/', $sent);
+        $this->hit($anon, 'POST', '/auth/sms/verify', ['request' => $sms['request'], 'code' => $code]);
+        $this->hit($anon, 'POST', '/auth/sms/verify', ['request' => $sms['request'], 'code' => $code], 401);
         $newUser = User::query()->findOrFail($registered['user']['id']);
         $asNewFresh = fn () => $this->signedInAs($newUser);
         $this->hit($asNewFresh, 'POST', '/auth/logout');
@@ -377,6 +389,6 @@ class OpenApiResponseContractTest extends TestCase
         // ---- Every documented operation was exercised with a success.
         $missing = array_values(array_diff(self::documentedOperations(), array_keys(self::$validatedSuccess)));
         $this->assertSame([], $missing, 'operations never validated with a 2xx');
-        $this->assertCount(147, self::documentedOperations());
+        $this->assertCount(149, self::documentedOperations());
     }
 }

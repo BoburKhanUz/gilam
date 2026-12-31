@@ -257,7 +257,10 @@ just before migrating ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3).
 6. Monitoring: Telegram test, heartbeat and uptime checks, then GlitchTip
    and the two error DSNs ([MONITORING.md](MONITORING.md) §2, §2.4).
 7. Customer sign-in with Telegram: the bot and its webhook
-   ([`TELEGRAM_LOGIN.md`](../architecture/TELEGRAM_LOGIN.md) §5).
+   ([`TELEGRAM_LOGIN.md`](../architecture/TELEGRAM_LOGIN.md) §5). By SMS:
+   the provider's contract, the approved texts and `SMS_*`
+   ([`SMS_LOGIN.md`](../architecture/SMS_LOGIN.md) §4). Without either no
+   customer can sign in.
 8. Backups: `./dc.sh exec ops ops-backup`, then a restore drill
    ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §4). Note the time it took.
 9. The mobile apps' production builds point at `https://api.<domain>`

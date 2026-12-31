@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\PlatformController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\SmsLoginController;
 use App\Http\Controllers\Api\V1\Auth\TelegramLoginController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
@@ -80,6 +81,12 @@ Route::prefix('auth/telegram')->name('auth.telegram.')->controller(TelegramLogin
         Route::post('verify', 'verify')->name('verify');
     });
     Route::post('webhook', 'webhook')->name('webhook');
+});
+
+// Customer sign-in with a code sent by SMS (docs/architecture/SMS_LOGIN.md).
+Route::prefix('auth/sms')->name('auth.sms.')->controller(SmsLoginController::class)->group(function () {
+    Route::post('start', 'start')->middleware('throttle:auth-sms-start')->name('start');
+    Route::post('verify', 'verify')->middleware('throttle:auth-sms-verify')->name('verify');
 });
 
 // Super Admin two-factor authentication (Phase 16b, Q10;

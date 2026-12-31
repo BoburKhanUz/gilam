@@ -121,6 +121,8 @@ validation and storage. Fields a client must never control (`role`,
 | `auth-password` | `POST /auth/change-password`; `POST /auth/two-factor`, `…/confirm`, `…/recovery-codes`, `…/disable` (Phase 16b) | 5/min per user, shared |
 | `auth-two-factor` | `POST /auth/two-factor/challenge` (Phase 16b) | 10/min per IP |
 | `auth-telegram` | `POST /auth/telegram/start`, `…/verify` | 30/min per IP, shared; 5 attempts per sign-in; 5 codes per phone in 15 minutes. `…/webhook` is not limited for Telegram itself ([v1/auth.md](v1/auth.md#sign-in-with-telegram-customers)) |
+| `auth-sms-start` | `POST /auth/sms/start` | 10/min and 60/hour per IP; one message a minute and 5 an hour per phone ([v1/auth.md](v1/auth.md#sign-in-with-an-sms-code-customers)) |
+| `auth-sms-verify` | `POST /auth/sms/verify` | 30/min per IP; 5 attempts per sign-in |
 | `customer-uploads` | `POST /customer/profile/avatar` | 10/min per customer |
 | `estimates` | `POST /factories/{factory}/estimate` | 30/min per user (valid token) or IP |
 | `customer-orders` | `POST /customer/factories/{factory}/orders` | 10/min per customer |

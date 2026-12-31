@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
-use App\Actions\Auth\CompleteTelegramLogin;
-use App\Actions\Auth\TelegramLoginRefused;
+use App\Actions\Auth\CodeLoginRefused;
+use App\Actions\Auth\CompleteCodeLogin;
 use App\Actions\Auth\TelegramLogins;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Auth\StartTelegramLoginRequest;
 use App\Http\Requests\Api\V1\Auth\TelegramWebhookRequest;
-use App\Http\Requests\Api\V1\Auth\VerifyTelegramLoginRequest;
+use App\Http\Requests\Api\V1\Auth\VerifyCodeLoginRequest;
 use App\Http\Responses\ApiResponse;
 use App\Http\Responses\AuthPayload;
 use App\Support\Telegram\TelegramBotApi;
@@ -23,7 +23,7 @@ class TelegramLoginController extends Controller
     public function start(StartTelegramLoginRequest $request, TelegramLogins $logins): JsonResponse
     {
         if (! TelegramBotApi::configured()) {
-            throw TelegramLoginRefused::unavailable();
+            throw CodeLoginRefused::telegramUnavailable();
         }
 
         $login = $logins->start(
@@ -38,11 +38,10 @@ class TelegramLoginController extends Controller
         ]], 'Open the bot to get a code.', 201);
     }
 
-    public function verify(VerifyTelegramLoginRequest $request, CompleteTelegramLogin $complete): JsonResponse
+    public function verify(VerifyCodeLoginRequest $request, TelegramLogins $logins, CompleteCodeLogin $complete): JsonResponse
     {
         ['user' => $user, 'token' => $token] = $complete->handle(
-            $request->string('request')->toString(),
-            $request->string('code')->toString(),
+            $logins->redeem($request->string('request')->toString(), $request->string('code')->toString()),
             $request->ip(),
         );
 

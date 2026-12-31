@@ -1,8 +1,8 @@
 # Customer sign-in with Telegram
 
 Approved design: the customer app's sign-in window offers **Telegram orqali
-kirish**. It proves the phone number for free, without a password and
-without an SMS provider. Endpoints: [`docs/api/v1/auth.md`](../api/v1/auth.md).
+kirish** beside the SMS code ([SMS_LOGIN.md](SMS_LOGIN.md)). It proves the
+phone number for free, without an SMS provider. Endpoints: [`docs/api/v1/auth.md`](../api/v1/auth.md).
 
 ## 1. Flow
 
@@ -15,6 +15,8 @@ without an SMS provider. Endpoints: [`docs/api/v1/auth.md`](../api/v1/auth.md).
 | 5 | `POST verify` with `request` + code | account and token | |
 
 ## 2. Account rules
+
+`App\Actions\Auth\CompleteCodeLogin`, for both kinds of code.
 
 - **New phone** → a customer account: the name from Telegram (editable in
   the profile), phone verified, no password (`users.password` is null).

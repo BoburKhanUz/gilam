@@ -222,6 +222,10 @@ binding; changing one requires an explicit owner decision and an update here.
   even for development. Authentication is secure without it but designed so
   phone verification/OTP can be added later (e.g. a verification step and
   `phone_verified_at` that can be enforced by configuration).
+  **Superseded for the customer app** by the owner: customers sign in with a
+  code by SMS or from the Telegram bot
+  ([SMS_LOGIN.md](SMS_LOGIN.md), [TELEGRAM_LOGIN.md](TELEGRAM_LOGIN.md)).
+  Development still sends nothing (`SMS_DRIVER=log`).
 - **D5 — Object storage.** Development: MinIO (S3-compatible). Production:
   Cloudflare R2-compatible. The application uses only Laravel's S3 driver
   (endpoint + path-style addressing), so switching providers is configuration.

@@ -80,9 +80,15 @@ class ApiException implements Exception {
   static const telegramLoginUnavailable = 'telegram_login_unavailable';
   static const telegramLoginExpired = 'telegram_login_expired';
 
+  /// The customer sign-in with an SMS code: no provider or the message was
+  /// not taken; the sign-in expired, was used or ran out of attempts
+  /// (SMS_LOGIN.md).
+  static const smsLoginUnavailable = 'sms_login_unavailable';
+  static const smsLoginExpired = 'sms_login_expired';
+
   /// An account of another app — a factory owner's or employee's, or a Super
-  /// Admin's: sent by the server for a sign-in with Telegram; after a
-  /// password the customer app refuses it itself (Phase 16c).
+  /// Admin's: sent by the server for a sign-in with a code; the
+  /// customer app also refuses one itself (Phase 16c).
   static const staffAccount = 'staff_account';
   static const adminAccount = 'admin_account';
 

@@ -37,6 +37,11 @@ x-app-image: &app-image
     # Customer sign-in with Telegram (docs/architecture/TELEGRAM_LOGIN.md).
     TELEGRAM_LOGIN_BOT_TOKEN: ${TELEGRAM_LOGIN_BOT_TOKEN:-}
     TELEGRAM_LOGIN_BOT_USERNAME: ${TELEGRAM_LOGIN_BOT_USERNAME:-}
+    # Customer sign-in by SMS (docs/architecture/SMS_LOGIN.md): codes go to the log here.
+    SMS_DRIVER: ${SMS_DRIVER-log}
+    SMS_ESKIZ_EMAIL: ${SMS_ESKIZ_EMAIL:-}
+    SMS_ESKIZ_PASSWORD: ${SMS_ESKIZ_PASSWORD:-}
+    SMS_ESKIZ_FROM: ${SMS_ESKIZ_FROM:-}
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: s3
     AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}

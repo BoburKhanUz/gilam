@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Telegram;
 
-use App\Actions\Auth\TelegramLoginRefused;
+use App\Actions\Auth\CodeLoginRefused;
 use App\Actions\Auth\TelegramLogins;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Str;
@@ -73,7 +73,7 @@ final class TelegramLoginBot
 
         try {
             $code = $this->logins->issueCode($chatId, $phone, $this->name($contact, $locale));
-        } catch (TelegramLoginRefused) {
+        } catch (CodeLoginRefused) {
             return $this->say($chatId, $locale, 'expired');
         }
 
