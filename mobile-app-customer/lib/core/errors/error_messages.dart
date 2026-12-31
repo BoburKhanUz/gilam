@@ -18,6 +18,9 @@ class ErrorMessage {
 
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
     if (error.code == ApiException.factoryNotAcceptingOrders) return ErrorMessage(l.errorFactoryUnavailable);
+    if (error.code == ApiException.districtNotOpen) return ErrorMessage(l.errorDistrictNotOpen);
+    if (error.code == ApiException.districtNotServed) return ErrorMessage(l.errorDistrictNotServed);
+    if (error.code == ApiException.districtRequired) return ErrorMessage(l.errorDistrictRequired);
     if (error.code == ApiException.orderAlreadyReviewed) return ErrorMessage(l.errorAlreadyReviewed);
     if (error.code == ApiException.idempotencyInProgress) return ErrorMessage(l.errorStillProcessing);
     if (error.code == ApiException.adminAccount) return ErrorMessage(l.accountForAdminPanel);

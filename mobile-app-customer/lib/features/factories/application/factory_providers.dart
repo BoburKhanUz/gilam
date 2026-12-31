@@ -4,6 +4,7 @@ import '../../../core/analytics/analytics.dart';
 import '../../../core/network/api_page.dart';
 import '../../../core/providers.dart';
 import '../../../shared/models/paged.dart';
+import '../../areas/application/area_providers.dart';
 import '../data/factory_models.dart';
 import '../data/factory_repository.dart';
 import 'location_service.dart';
@@ -20,13 +21,19 @@ class FactoryBrowseController extends AsyncNotifier<Paged<PublicFactory>> with P
 
   final String search;
 
+  String? get _text => search.isEmpty ? null : search;
+
   @override
-  Future<Paged<PublicFactory>> build() async =>
-      Paged.first(await ref.watch(factoryRepositoryProvider).browse(search: search.isEmpty ? null : search));
+  Future<Paged<PublicFactory>> build() async => Paged.first(
+    await ref.watch(factoryRepositoryProvider).browse(districtId: ref.watch(chosenDistrictProvider), search: _text),
+  );
 
   @override
   Future<ApiPage<PublicFactory>> fetchPage(int page) async =>
-      (await ref.read(factoryRepositoryProvider).browse(search: search.isEmpty ? null : search, page: page)).value;
+      (await ref
+              .read(factoryRepositoryProvider)
+              .browse(districtId: ref.read(chosenDistrictProvider), search: _text, page: page))
+          .value;
 }
 
 final factoryBrowseProvider = AsyncNotifierProvider.autoDispose
@@ -42,7 +49,11 @@ class NearbyResult {
 
 class NearbyController extends AsyncNotifier<NearbyResult> {
   @override
-  Future<NearbyResult> build() => _load(ask: false);
+  Future<NearbyResult> build() {
+    ref.watch(chosenDistrictProvider);
+
+    return _load(ask: false);
+  }
 
   Future<void> locate() async {
     state = const AsyncLoading();
@@ -54,7 +65,11 @@ class NearbyController extends AsyncNotifier<NearbyResult> {
     if (!location.hasPosition) return NearbyResult(location);
     final factories = await ref
         .read(factoryRepositoryProvider)
-        .nearby(latitude: location.latitude!, longitude: location.longitude!);
+        .nearby(
+          latitude: location.latitude!,
+          longitude: location.longitude!,
+          districtId: ref.read(chosenDistrictProvider),
+        );
 
     return NearbyResult(location, factories);
   }

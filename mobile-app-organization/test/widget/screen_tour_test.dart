@@ -38,6 +38,7 @@ void main() {
     Routes.factory,
     Routes.settings,
     Routes.workingHours,
+    Routes.districts,
     Routes.report,
     Routes.analytics,
     Routes.expenses,

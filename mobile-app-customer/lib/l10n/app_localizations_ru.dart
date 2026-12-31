@@ -989,6 +989,70 @@ class AppLocalizationsRu extends AppLocalizations {
   String get openSettings => 'Открыть настройки';
 
   @override
+  String get areaQuestion => 'Откуда забрать ковёр?';
+
+  @override
+  String get areaQuestionHint => 'Выберите район: покажем только компании, которые работают у вас.';
+
+  @override
+  String get areaChoose => 'Выбрать район';
+
+  @override
+  String get areaChange => 'Изменить';
+
+  @override
+  String get areaRegion => 'Выберите область';
+
+  @override
+  String get areaNotOpenYet => 'Ещё не открыт';
+
+  @override
+  String get areaClosedTitle => 'Мы ещё не работаем в вашем районе';
+
+  @override
+  String areaClosedHint(String district) {
+    return '$district: сервис пока не запущен. Сообщим вам, когда откроемся.';
+  }
+
+  @override
+  String get areaTellMe => 'Сообщить об открытии';
+
+  @override
+  String areaWaiting(String district) {
+    return '$district: пришлём сообщение, когда откроемся.';
+  }
+
+  @override
+  String get areaStopWaiting => 'Не сообщать';
+
+  @override
+  String get areaChooseOther => 'Выбрать другой район';
+
+  @override
+  String get areaNoCompanies => 'В этом районе сейчас нет компаний, принимающих заказы.';
+
+  @override
+  String get areaDistrict => 'Район или город';
+
+  @override
+  String get areaDistrictRequired => 'Выберите район';
+
+  @override
+  String notifDistrictOpened(String district) {
+    return '$district: сервис открыт. Можно оформить заказ.';
+  }
+
+  @override
+  String get errorDistrictNotOpen => 'В районе этого адреса сервис ещё не открыт.';
+
+  @override
+  String get errorDistrictNotServed =>
+      'Эта компания не обслуживает район вашего адреса. Выберите другую компанию или адрес.';
+
+  @override
+  String get errorDistrictRequired => 'В адресе не указан район. Измените адрес и выберите район.';
+
+  @override
   String get startOrderTitle => 'Выберите компанию';
 
   @override

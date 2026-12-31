@@ -100,6 +100,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push(Routes.workingHours),
             ),
+            const _DistrictsTile(),
             if (!canManage)
               Padding(
                 padding: const EdgeInsets.all(Gaps.l),
@@ -108,6 +109,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Which districts the company drives to; without any, no customer finds it.
+class _DistrictsTile extends ConsumerWidget {
+  const _DistrictsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final chosen = ref.watch(factoryDistrictsProvider).value;
+    final none = chosen != null && chosen.isEmpty;
+
+    return ListTile(
+      leading: const Icon(Icons.map_outlined),
+      title: Text(l.serviceDistricts),
+      subtitle: chosen == null
+          ? null
+          : Text(
+              none ? l.serviceDistrictsNone : l.serviceDistrictsCount(chosen.length),
+              style: none ? TextStyle(color: context.colors.error) : null,
+            ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => context.push(Routes.districts),
     );
   }
 }

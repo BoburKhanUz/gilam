@@ -67,6 +67,13 @@ return [
         ],
     ],
 
+    // Regions and districts (docs/architecture/SERVICE_AREAS.md §4).
+    'service_areas' => [
+        // Refuse app orders whose address names no district. Turn on once
+        // the released customer app asks for one.
+        'district_required' => (bool) env('SERVICE_AREAS_DISTRICT_REQUIRED', false),
+    ],
+
     'rate_limits' => [
         // Requests a minute for each signed-in user on every API route
         // (docs/api/README.md): 120 when unset or not a positive number.

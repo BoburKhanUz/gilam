@@ -27,6 +27,9 @@ export function planSchema(creating: boolean): Schema {
   };
 }
 
+/** How many companies a district should have before it opens. */
+export const districtNormSchema: Schema = { required_factories: [r.required(), r.integer(1, 100)] };
+
 export const paymentSchema: Schema = {
   amount: [r.required(), r.integer(1, MAX_PAYMENT)],
   method: [r.required(), r.oneOf(["cash", "card", "bank_transfer", "online"])],

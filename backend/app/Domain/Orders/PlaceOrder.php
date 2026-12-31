@@ -8,6 +8,7 @@ use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\DomainRuleViolation;
 use App\Domain\Pricing\QuoteCalculator;
+use App\Domain\ServiceAreas\OrderArea;
 use App\Enums\OrderSource;
 use App\Enums\ServiceKind;
 use App\Models\FactoryCustomer;
@@ -27,7 +28,7 @@ final class PlaceOrder
 {
     /**
      * @param  list<array{service_id: int, length?: ?string, width?: ?string, quantity?: ?string}>  $items
-     * @param  array{pickup_required?: bool, delivery_required?: bool, pickup_address?: ?array, delivery_address?: ?array, pickup_address_id?: ?int, delivery_address_id?: ?int, customer_note?: ?string, internal_note?: ?string}  $details
+     * @param  array{pickup_required?: bool, delivery_required?: bool, pickup_address?: ?array, delivery_address?: ?array, pickup_address_id?: ?int, delivery_address_id?: ?int, pickup_district_id?: ?int, delivery_district_id?: ?int, customer_note?: ?string, internal_note?: ?string}  $details
      */
     public function handle(FactoryCustomer $customer, OrderSource $source, ?User $by, array $items, array $details): Order
     {
@@ -59,6 +60,11 @@ final class PlaceOrder
         foreach (['pickup', 'delivery'] as $leg) {
             if ($details["{$leg}_required"] && empty($details["{$leg}_address"])) {
                 throw new DomainRuleViolation("An address is required for {$leg}.");
+            }
+
+            // Staff decide themselves where their own orders go.
+            if ($source === OrderSource::APP && $details["{$leg}_required"]) {
+                (new OrderArea)->assertServed($factory, $details["{$leg}_district_id"] ?? null);
             }
         }
 

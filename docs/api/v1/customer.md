@@ -54,6 +54,7 @@ oldest first.
 
 | Field | Rules |
 |---|---|
+| `district_id` | optional, from `GET /api/v1/regions`; an order to the address then needs an open district the factory serves |
 | `title` | required, ≤ 60 (e.g. Home, Work) |
 | `address_line` | required, 3–255 |
 | `apartment`, `entrance` | optional, ≤ 20 |
@@ -85,6 +86,21 @@ default: **200** `data.default_address_id` (or `null`).
 
 Makes this address the default; the previous default is cleared in the same
 transaction. At most one default is guaranteed by a unique index.
+
+## GET /api/v1/customer/district-waitlist
+
+`data.district_ids`: the closed districts the customer asked about
+([SERVICE_AREAS.md](../../architecture/SERVICE_AREAS.md) §5).
+
+## POST /api/v1/customer/district-waitlist/{district}
+
+"Tell me when it opens". Idempotent. **201** `data.district_ids`. When the
+district opens the customer gets one `district.opened` notification and
+leaves the list. Already open → 422 `district_already_open`.
+
+## DELETE /api/v1/customer/district-waitlist/{district}
+
+Leaves the list; idempotent. **200** `data.district_ids`.
 
 ## GET /api/v1/customer/orders
 

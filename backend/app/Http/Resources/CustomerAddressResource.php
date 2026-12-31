@@ -15,6 +15,7 @@ class CustomerAddressResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'district_id' => $this->district_id,
             'title' => $this->title,
             'address_line' => $this->address_line,
             'apartment' => $this->apartment,

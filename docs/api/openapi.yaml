@@ -632,6 +632,33 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /regions:
+    get:
+      operationId: listRegions
+      tags: [Directory]
+      summary: Every region with its districts, and where the service is open
+      description: 'Public (no login; docs/architecture/SERVICE_AREAS.md). All 14 regions with their 206 districts and cities, in display order. A district is `is_open` only when its region is open too.'
+      security: []
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The regions
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [regions]
+                      properties:
+                        regions:
+                          type: array
+                          items: { $ref: '#/components/schemas/PublicRegion' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /factories:
     get:
       operationId: listFactories
@@ -649,6 +676,13 @@ paths:
         schema:
           type: string
           maxLength: 100
+      - name: district_id
+        in: query
+        required: false
+        description: Only factories serving this district; none while the district is closed (docs/architecture/SERVICE_AREAS.md §3)
+        schema:
+          type: integer
+          minimum: 1
       - name: sort
         in: query
         required: false
@@ -733,6 +767,13 @@ paths:
           minimum: 1
           maximum: 50
           default: 50
+      - name: district_id
+        in: query
+        required: false
+        description: Only factories serving this district; none while the district is closed (docs/architecture/SERVICE_AREAS.md §3)
+        schema:
+          type: integer
+          minimum: 1
       responses:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
@@ -1547,6 +1588,59 @@ paths:
         '403': *id002
         '422':
           $ref: '#/components/responses/ValidationError'
+  /organization/settings/districts:
+    get:
+      operationId: getServedDistricts
+      tags: [Organization]
+      summary: The districts the factory serves
+      description: 'Permission: `settings.view`. Ids as in GET /regions.'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: District ids
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [district_ids]
+                      properties:
+                        district_ids: { type: array, items: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      operationId: replaceServedDistricts
+      tags: [Organization]
+      summary: Replace the districts the factory serves
+      description: 'Permission: `settings.manage`. The whole list, from any region; districts that are not open yet may be chosen. Customers of a district see the factory once the district is open. Audited `factory.districts_updated`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServedDistrictsRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Replaced
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [district_ids]
+                      properties:
+                        district_ids: { type: array, items: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /organization/permissions:
     get:
       operationId: listGrantablePermissions
@@ -3657,6 +3751,84 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /customer/district-waitlist:
+    get:
+      operationId: listDistrictWaitlist
+      tags: [Customer]
+      summary: Districts whose opening the customer waits for
+      description: 'Own list only.'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: District ids, the first asked first
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [district_ids]
+                      properties:
+                        district_ids: { type: array, items: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /customer/district-waitlist/{district}:
+    post:
+      operationId: joinDistrictWaitlist
+      tags: [Customer]
+      summary: Tell me when this district opens
+      description: 'Idempotent. When the district opens the customer gets one `district.opened` notification and leaves the list. Already open → 422 `district_already_open`.'
+      parameters:
+      - $ref: '#/components/parameters/DistrictPath'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '201':
+          description: Waiting
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [district_ids]
+                      properties:
+                        district_ids: { type: array, items: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      operationId: leaveDistrictWaitlist
+      tags: [Customer]
+      summary: Stop waiting for this district
+      description: 'Idempotent.'
+      parameters:
+      - $ref: '#/components/parameters/DistrictPath'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: Not waiting
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [district_ids]
+                      properties:
+                        district_ids: { type: array, items: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /customer/orders:
     get:
       operationId: listOwnOrders
@@ -5384,6 +5556,124 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /admin/regions:
+    get:
+      operationId: adminListRegions
+      tags: [Admin]
+      summary: Regions with their switches and counts
+      description: 'SUPER_ADMIN only (docs/architecture/SERVICE_AREAS.md §2). Without `districts`.'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The regions
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [regions]
+                      properties:
+                        regions:
+                          type: array
+                          items: { $ref: '#/components/schemas/Region' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/regions/{region}:
+    get:
+      operationId: adminGetRegion
+      tags: [Admin]
+      summary: One region with its districts
+      description: 'SUPER_ADMIN only.'
+      parameters:
+      - $ref: '#/components/parameters/RegionPath'
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The region
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [region]
+                      properties:
+                        region: { $ref: '#/components/schemas/Region' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: adminUpdateRegion
+      tags: [Admin]
+      summary: Open or close a region
+      description: 'SUPER_ADMIN only. Idempotent. The districts keep their own switches; opening tells the customers who wait for the ones that are on. Placed orders are not affected. Audited `region.opened` / `region.closed`.'
+      parameters:
+      - $ref: '#/components/parameters/RegionPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegionUpdateRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The region
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [region]
+                      properties:
+                        region: { $ref: '#/components/schemas/Region' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/districts/{district}:
+    patch:
+      operationId: adminUpdateDistrict
+      tags: [Admin]
+      summary: Open or close a district, or set how many factories it needs
+      description: 'SUPER_ADMIN only. At least one field. `required_factories` is advice: a district can be opened with fewer. Audited `district.opened` / `district.closed` / `district.updated`.'
+      parameters:
+      - $ref: '#/components/parameters/DistrictPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DistrictUpdateRequest' }
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '200':
+          description: The district
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [district]
+                      properties:
+                        district: { $ref: '#/components/schemas/District' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /admin/subscription-plans:
     get:
       operationId: adminListSubscriptionPlans
@@ -6620,6 +6910,24 @@ components:
       schema:
         type: integer
         minimum: 1
+    RegionPath:
+      name: region
+      in: path
+      required: true
+      description: Region id
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 999999999999999999
+    DistrictPath:
+      name: district
+      in: path
+      required: true
+      description: District id
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 999999999999999999
     AddressPath:
       name: address
       in: path
@@ -6733,8 +7041,8 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders, order_already_reviewed, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, telegram_login_unavailable, telegram_login_expired, sms_login_unavailable, sms_login_expired, staff_account, admin_account, factory_suspended]
-          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`. Telegram sign-in (TELEGRAM_LOGIN.md): 503 `telegram_login_unavailable`, 401 `telegram_login_expired`; SMS sign-in (SMS_LOGIN.md): 503 `sms_login_unavailable`, 401 `sms_login_expired`; both: 403 `staff_account` / `admin_account`. 403 `factory_suspended`: the owner and staff of a suspended factory, on every organization, notification and device endpoint (FINAL_SYSTEM_CHECK.md C2).'
+          enum: [customer_blocked, factory_not_accepting_orders, order_already_reviewed, district_required, district_not_open, district_not_served, district_already_open, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, telegram_login_unavailable, telegram_login_expired, sms_login_unavailable, sms_login_expired, staff_account, admin_account, factory_suspended]
+          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`. Telegram sign-in (TELEGRAM_LOGIN.md): 503 `telegram_login_unavailable`, 401 `telegram_login_expired`; SMS sign-in (SMS_LOGIN.md): 503 `sms_login_unavailable`, 401 `sms_login_expired`; both: 403 `staff_account` / `admin_account`. 403 `factory_suspended`: the owner and staff of a suspended factory, on every organization, notification and device endpoint (FINAL_SYSTEM_CHECK.md C2). 422 `district_required` / `district_not_open` / `district_not_served` when placing an order, `district_already_open` on the waiting list (SERVICE_AREAS.md).'
         feature:
           type: string
           enum: [analytics, exports, advanced_reports]
@@ -7639,12 +7947,13 @@ components:
           - order.completed
           - order.cancelled
           - payment.received
+          - district.opened
           - subscription.expiring
           - subscription.expired
           - subscription.payment_recorded
         data:
           type: object
-          description: 'Parameters of the type. Orders: order_id, order_number, status; customer types also factory_name, final_total (order.final_priced), reason (order.rejected / order.cancelled), amount (payment.received). Subscription: days, ends_at, trial (expiring); ended_at (expired); amount, period_ends_at (payment_recorded).'
+          description: 'Parameters of the type. Orders: order_id, order_number, status; customer types also factory_name, final_total (order.final_priced), reason (order.rejected / order.cancelled), amount (payment.received). district.opened: district_id, district_uz, district_ru. Subscription: days, ends_at, trial (expiring); ended_at (expired); amount, period_ends_at (payment_recorded).'
           additionalProperties: true
           properties:
             order_id:
@@ -8902,11 +9211,86 @@ components:
           - uz
           - ru
           - en
+    PublicRegion:
+      type: object
+      required: [id, code, name, districts]
+      properties:
+        id: { type: integer }
+        code: { type: string, description: Permanent, example: andijan }
+        name: { type: object, required: [uz, ru], properties: { uz: { type: string }, ru: { type: string } } }
+        districts:
+          type: array
+          items:
+            type: object
+            required: [id, code, name, is_city, is_open]
+            properties:
+              id: { type: integer }
+              code: { type: string, description: Unique within the region, example: asaka }
+              name: { type: object, required: [uz, ru], properties: { uz: { type: string }, ru: { type: string } } }
+              is_city: { type: boolean }
+              is_open: { type: boolean, description: Both the region and the district are switched on }
+    Region:
+      type: object
+      required: [id, code, name, is_open, opened_at, districts_count, open_districts_count, factories_count, waiting_count]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: object, required: [uz, ru], properties: { uz: { type: string }, ru: { type: string } } }
+        is_open: { type: boolean }
+        opened_at: { type: [string, 'null'], format: date-time, description: The last time it was opened }
+        districts_count: { type: integer }
+        open_districts_count: { type: integer, description: 'Districts switched on, also while the region is off' }
+        factories_count: { type: integer, description: 'Active factories that take orders and serve at least one of its districts, each once' }
+        waiting_count: { type: integer, description: 'Customers waiting for any of its districts, each once' }
+        districts:
+          type: array
+          description: Only for a single region
+          items: { $ref: '#/components/schemas/District' }
+    District:
+      type: object
+      required: [id, region_id, code, name, is_city, is_center, is_open, opened_at, required_factories, factories_count, waiting_count]
+      properties:
+        id: { type: integer }
+        region_id: { type: integer }
+        code: { type: string }
+        name: { type: object, required: [uz, ru], properties: { uz: { type: string }, ru: { type: string } } }
+        is_city: { type: boolean }
+        is_center: { type: boolean, description: The centre of the region (every district of Tashkent city) }
+        is_open: { type: boolean, description: Its own switch; customers are served when the region is open too }
+        opened_at: { type: [string, 'null'], format: date-time }
+        required_factories: { type: integer, minimum: 1, maximum: 100 }
+        factories_count: { type: integer, description: Active factories that take orders and serve the district }
+        waiting_count: { type: integer }
+    RegionUpdateRequest:
+      type: object
+      required: [is_open]
+      properties:
+        is_open: { type: boolean }
+    DistrictUpdateRequest:
+      type: object
+      minProperties: 1
+      properties:
+        is_open: { type: boolean }
+        required_factories: { type: integer, minimum: 1, maximum: 100 }
+    ServedDistrictsRequest:
+      type: object
+      required: [district_ids]
+      properties:
+        district_ids:
+          type: array
+          maxItems: 250
+          uniqueItems: true
+          items: { type: integer }
     CustomerAddress:
       type: object
       properties:
         id:
           type: integer
+        district_id:
+          type:
+          - integer
+          - 'null'
+          description: From GET /regions; null when the address names none
         title:
           type: string
         address_line:
@@ -8947,6 +9331,11 @@ components:
       - latitude
       - longitude
       properties:
+        district_id:
+          type:
+          - integer
+          - 'null'
+          description: From GET /regions; null when the address names none
         title:
           type: string
           maxLength: 60
@@ -8990,6 +9379,11 @@ components:
       type: object
       description: Partial; latitude and longitude together; is_default not accepted.
       properties:
+        district_id:
+          type:
+          - integer
+          - 'null'
+          description: From GET /regions; null when the address names none
         title:
           type: string
           maxLength: 60

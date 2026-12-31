@@ -17,6 +17,7 @@ use App\Enums\UserRole;
 use App\Http\Requests\Api\V1\Auth\TelegramWebhookRequest;
 use App\Models\CustomerAddress;
 use App\Models\CustomerProfile;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\Factory;
@@ -24,6 +25,7 @@ use App\Models\FactoryCustomer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Region;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
@@ -85,6 +87,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'customer_address' => CustomerAddress::class,
             'customer_profile' => CustomerProfile::class,
+            'district' => District::class,
             'employee' => Employee::class,
             'expense' => Expense::class,
             'factory' => Factory::class,
@@ -92,6 +95,7 @@ class AppServiceProvider extends ServiceProvider
             'order' => Order::class,
             'order_item' => OrderItem::class,
             'payment' => Payment::class,
+            'region' => Region::class,
             'service' => Service::class,
             'subscription' => Subscription::class,
             'subscription_payment' => SubscriptionPayment::class,

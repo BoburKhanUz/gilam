@@ -15,6 +15,14 @@ final class DomainRuleViolation extends DomainException
 {
     public const CUSTOMER_BLOCKED = 'customer_blocked';
 
+    public const DISTRICT_ALREADY_OPEN = 'district_already_open';
+
+    public const DISTRICT_NOT_OPEN = 'district_not_open';
+
+    public const DISTRICT_NOT_SERVED = 'district_not_served';
+
+    public const DISTRICT_REQUIRED = 'district_required';
+
     public const FACTORY_NOT_ACCEPTING_ORDERS = 'factory_not_accepting_orders';
 
     public const ORDER_ALREADY_REVIEWED = 'order_already_reviewed';

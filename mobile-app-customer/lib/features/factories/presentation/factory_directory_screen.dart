@@ -16,6 +16,7 @@ import '../../../shared/widgets/map_view.dart';
 import '../../../shared/widgets/page_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surfaces.dart';
+import '../../areas/presentation/area_gate.dart';
 import '../application/factory_providers.dart';
 import '../data/factory_models.dart';
 import 'factory_card.dart';
@@ -102,71 +103,83 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gaps.page, 2, Gaps.page, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _search,
-                  onChanged: _onSearch,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: l.searchFactories,
-                    prefixIcon: const LineIcon(Icons.search_rounded, size: 20),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 43, minHeight: 48),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(Radii.control),
-                      borderSide: BorderSide(color: AppTheme.fieldEdge(context.colors)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(Radii.control),
-                      borderSide: BorderSide(color: context.colors.primary, width: 2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SegmentTrack(
-                  child: Row(
-                    children: [
-                      for (final (map, icon, label) in [
-                        (false, Icons.view_list_rounded, l.listView),
-                        (true, Icons.map_outlined, l.mapView),
-                      ])
-                        Expanded(
-                          child: SegmentButton(
-                            icon: icon,
-                            label: label,
-                            selected: _map == map,
-                            onPressed: () => setState(() => _map = map),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (_mode == _Mode.all) ...[
-                  const SizedBox(height: 14),
-                  LocateButton(
-                    onSurface: true,
-                    onPressed: () {
-                      setState(() => _mode = _Mode.nearby);
-                      if (!(ref.read(nearbyProvider).value?.location.hasPosition ?? false)) {
-                        ref.read(nearbyProvider.notifier).locate();
-                      }
-                    },
-                  ),
-                ],
-              ],
-            ),
-          ),
-          SectionTitle(
-            _mode == _Mode.all ? l.allFactories : l.nearbyServices,
-            linkLabel: _mode == _Mode.all ? null : l.seeAll,
-            onLink: () => setState(() => _mode = _Mode.all),
-          ),
-          Expanded(child: _mode == _Mode.all ? _browse() : _nearby()),
+          const Padding(padding: EdgeInsets.fromLTRB(Gaps.page, 2, Gaps.page, Gaps.m), child: AreaBar()),
+          Expanded(child: AreaGate(builder: _companies)),
         ],
       ),
+    );
+  }
+
+  Widget _companies(BuildContext context) {
+    final l = context.l10n;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gaps.page, 2, Gaps.page, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _search,
+                onChanged: _onSearch,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l.searchFactories,
+                  prefixIcon: const LineIcon(Icons.search_rounded, size: 20),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 43, minHeight: 48),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.control),
+                    borderSide: BorderSide(color: AppTheme.fieldEdge(context.colors)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.control),
+                    borderSide: BorderSide(color: context.colors.primary, width: 2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SegmentTrack(
+                child: Row(
+                  children: [
+                    for (final (map, icon, label) in [
+                      (false, Icons.view_list_rounded, l.listView),
+                      (true, Icons.map_outlined, l.mapView),
+                    ])
+                      Expanded(
+                        child: SegmentButton(
+                          icon: icon,
+                          label: label,
+                          selected: _map == map,
+                          onPressed: () => setState(() => _map = map),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (_mode == _Mode.all) ...[
+                const SizedBox(height: 14),
+                LocateButton(
+                  onSurface: true,
+                  onPressed: () {
+                    setState(() => _mode = _Mode.nearby);
+                    if (!(ref.read(nearbyProvider).value?.location.hasPosition ?? false)) {
+                      ref.read(nearbyProvider.notifier).locate();
+                    }
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+        SectionTitle(
+          _mode == _Mode.all ? l.allFactories : l.nearbyServices,
+          linkLabel: _mode == _Mode.all ? null : l.seeAll,
+          onLink: () => setState(() => _mode = _Mode.all),
+        ),
+        Expanded(child: _mode == _Mode.all ? _browse() : _nearby()),
+      ],
     );
   }
 

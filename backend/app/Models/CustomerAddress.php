@@ -16,7 +16,7 @@ class CustomerAddress extends Model
 
     /** is_default is set only by App\Domain\CustomerAccount\CustomerAddressBook. @var list<string> */
     protected $fillable = [
-        'title', 'address_line', 'apartment', 'entrance', 'floor',
+        'district_id', 'title', 'address_line', 'apartment', 'entrance', 'floor',
         'latitude', 'longitude', 'delivery_notes',
     ];
 

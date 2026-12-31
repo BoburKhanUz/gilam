@@ -318,6 +318,48 @@ test("customers: exact lookup only, reset a forgotten password", async ({ page }
   await expect(page.getByTestId("audit-table")).toContainText("admin.customer_password_reset");
 });
 
+test("regions: a district opens on its own, below its norm only with a warning, and stays when the region closes", async ({ page }) => {
+  await page.goto("/regions");
+  await expect(page.getByRole("heading", { level: 1, name: t.regions.title })).toBeVisible();
+  await expect(page.getByTestId("regions-table").locator("tbody tr")).toHaveCount(14);
+  const andijan = page.locator('[data-region="andijan"]');
+  await expect(andijan).toContainText(t.regions.status.closed);
+  await expect(andijan).toContainText("0 / 16");
+  await expectAccessible(page);
+
+  await andijan.getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Andijon viloyati" })).toBeVisible();
+  await expect(page.getByTestId("districts-table").locator("tbody tr")).toHaveCount(16);
+  await expectAccessible(page);
+
+  const asaka = page.locator('[data-district="asaka"]');
+  let dialog = await openDialog(page, "district-switch-asaka");
+  await expect(dialog).toContainText(t.regions.openDistrictRegionClosed);
+  await expect(dialog).toContainText(t.regions.openDistrictNobody);
+  await dialog.getByRole("button", { name: t.regions.turnOn }).click();
+  await expect(asaka).toContainText(t.regions.on);
+  await expect(page.getByTestId("open-count")).toContainText("1 / 16");
+  await expect(page.getByText(t.regions.regionClosedNote)).toBeVisible();
+
+  dialog = await openDialog(page, "region-switch");
+  await dialog.getByRole("button", { name: t.regions.turnOn }).click();
+  await expect(page.getByTestId("region-state")).toContainText(t.regions.on);
+  await expect(page.getByText(t.regions.regionClosedNote)).toHaveCount(0);
+
+  dialog = await openDialog(page, "district-norm-asaka");
+  await dialog.locator('[name="required_factories"]').fill("0");
+  await dialog.getByRole("button", { name: t.common.save }).click();
+  await expect(dialog.locator('[name="required_factories"]')).toHaveAttribute("aria-invalid", "true");
+  await dialog.locator('[name="required_factories"]').fill("4");
+  await dialog.getByRole("button", { name: t.common.save }).click();
+  await expect(asaka).toContainText("0 / 4");
+
+  dialog = await openDialog(page, "region-switch");
+  await dialog.getByRole("button", { name: t.regions.turnOff }).click();
+  await expect(page.getByTestId("region-state")).toContainText(t.regions.off);
+  await expect(asaka).toContainText(t.regions.on);
+});
+
 test("audit log: platform entries in full, factory-internal entries withheld", async ({ page }) => {
   await page.goto("/audit?scope=platform&action=subscription_plan.created");
   const row = page.getByTestId("audit-table").locator("tbody tr").first();

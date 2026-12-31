@@ -41,7 +41,7 @@ mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, ca
 | Notifications (Phase 13) | `GET notifications`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `POST / DELETE devices` (push token; `docs/mobile/PUSH_NOTIFICATIONS.md`) |
 | Catalogue | `organization/services`, `/{id}`, `/activate`, `/deactivate`, `/{id}/prices` |
 | Staff | `organization/employees`, `/{id}`, `/permissions`, access actions, `organization/permissions` |
-| Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard?period=&date=&from=&to=` |
+| Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/settings/districts`, `regions`, `organization/dashboard?period=&date=&from=&to=` |
 | Subscription (Phase 11) | `organization/context` → `subscription` (state, read-only, features, limits), `GET organization/subscription` (`subscription.view`) |
 | Excel export (Phase 11) | `GET organization/exports/payments | expenses | report` with the screen's filters (downloaded as bytes, `ApiClient.download`) |
 

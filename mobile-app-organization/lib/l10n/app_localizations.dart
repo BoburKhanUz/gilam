@@ -2060,6 +2060,54 @@ abstract class AppLocalizations {
   /// **'Ish vaqti'**
   String get workingHours;
 
+  /// No description provided for @serviceDistricts.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xizmat koʻrsatadigan tumanlar'**
+  String get serviceDistricts;
+
+  /// No description provided for @serviceDistrictsHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Gilamni olib keta oladigan tumanlaringizni belgilang. Mijozlar sizni faqat shu tumanlarda koʻradi.'**
+  String get serviceDistrictsHint;
+
+  /// No description provided for @serviceDistrictsNone.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlanmagan: mijozlar sizni tuman boʻyicha topa olmaydi'**
+  String get serviceDistrictsNone;
+
+  /// No description provided for @serviceDistrictsCount.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlangan: {count} ta'**
+  String serviceDistrictsCount(int count);
+
+  /// No description provided for @districtOpen.
+  ///
+  /// In uz, this message translates to:
+  /// **'Mijozlarga ochiq'**
+  String get districtOpen;
+
+  /// No description provided for @districtNotOpen.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hali ochilmagan, oldindan tanlash mumkin'**
+  String get districtNotOpen;
+
+  /// No description provided for @selectAllDistricts.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hammasini tanlash'**
+  String get selectAllDistricts;
+
+  /// No description provided for @clearDistricts.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlovni olib tashlash'**
+  String get clearDistricts;
+
   /// No description provided for @readOnlyHint.
   ///
   /// In uz, this message translates to:

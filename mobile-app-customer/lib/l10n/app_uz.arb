@@ -488,6 +488,46 @@
   "enableLocationHint": "Sizga yaqin korxonalarni koʻrsatishimiz uchun telefonda joylashuvni yoqing.",
   "allowLocation": "Ruxsat berish",
   "openSettings": "Sozlamalarni ochish",
+  "areaQuestion": "Gilamni qayerdan olib ketamiz?",
+  "areaQuestionHint": "Tumaningizni tanlang: faqat sizga xizmat qiladigan korxonalarni koʻrsatamiz.",
+  "areaChoose": "Tumanni tanlash",
+  "areaChange": "Oʻzgartirish",
+  "areaRegion": "Viloyatni tanlang",
+  "areaNotOpenYet": "Hali ochilmagan",
+  "areaClosedTitle": "Hududingizda hali ishlamayapmiz",
+  "areaClosedHint": "{district}: xizmat hali yoqilmagan. Ochilganda sizga xabar beramiz.",
+  "@areaClosedHint": {
+    "placeholders": {
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "areaTellMe": "Ochilganda xabar bering",
+  "areaWaiting": "{district}: ochilganda sizga xabar yuboramiz.",
+  "@areaWaiting": {
+    "placeholders": {
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "areaStopWaiting": "Xabar kerak emas",
+  "areaChooseOther": "Boshqa tuman tanlash",
+  "areaNoCompanies": "Bu tumanda hozir buyurtma oladigan korxona yoʻq.",
+  "areaDistrict": "Tuman yoki shahar",
+  "areaDistrictRequired": "Tumanni tanlang",
+  "notifDistrictOpened": "{district}: xizmat ochildi. Buyurtma berishingiz mumkin.",
+  "@notifDistrictOpened": {
+    "placeholders": {
+      "district": {
+        "type": "String"
+      }
+    }
+  },
+  "errorDistrictNotOpen": "Bu manzil joylashgan tumanda xizmat hali ochilmagan.",
+  "errorDistrictNotServed": "Bu korxona manzilingiz joylashgan tumanga xizmat qilmaydi. Boshqa korxona yoki manzilni tanlang.",
+  "errorDistrictRequired": "Manzilingizda tuman koʻrsatilmagan. Manzilni tahrirlab, tumanni tanlang.",
   "startOrderTitle": "Korxonani tanlang",
   "ordersAwaiting": "Narx tasdigʻini kutayotgan buyurtmalar: {count}",
   "@orderAction": {

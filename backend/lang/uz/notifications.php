@@ -27,6 +27,10 @@ return [
         'received' => ['title' => ':factory', 'body' => ':order: :amount toʻlov qabul qilindi.'],
     ],
 
+    'district' => [
+        'opened' => ['title' => 'Endi sizning hududingizda ham', 'body' => ':district: xizmat ochildi. Buyurtma berishingiz mumkin.'],
+    ],
+
     'subscription' => [
         'expiring' => ['title' => 'Obuna tugamoqda', 'body' => 'Obunangiz :date kuni tugaydi. Uzaytirish uchun platformaga murojaat qiling.'],
         'expired' => ['title' => 'Obuna muddati tugadi', 'body' => 'Obuna muddati tugadi: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.'],

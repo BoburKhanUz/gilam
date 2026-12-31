@@ -120,6 +120,8 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($anon, 'GET', '/factories');
         $this->hit($anon, 'GET', '/factories/nearby?latitude=41.31&longitude=69.28');
         $this->hit($anon, 'GET', "/factories/{$factory->id}");
+        $district = $this->hit($anon, 'GET', '/regions')['regions'][0]['districts'][0];
+        $this->hit($anon, 'GET', "/factories?district_id={$district['id']}");
         $this->hit($anon, 'POST', "/factories/{$factory->id}/estimate", ['items' => $this->referenceItems($c)]);
         $registered = $this->hit($anon, 'POST', '/auth/register', ['name' => 'Aziz Karimov', 'phone' => '+998 90 555 11 22', 'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234', 'device_name' => 'contract'], 201);
@@ -164,6 +166,10 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($customer, 'POST', "/customer/addresses/{$home->id}/default");
         $this->hit($customer, 'DELETE', "/customer/addresses/{$second['id']}");
 
+        $this->hit($customer, 'POST', "/customer/district-waitlist/{$district['id']}", [], 201);
+        $this->hit($customer, 'GET', '/customer/district-waitlist');
+        $this->hit($customer, 'DELETE', "/customer/district-waitlist/{$district['id']}");
+
         // ---- Customer orders: one to progress, one to cancel.
         $appOrder = $this->hit($customer, 'POST', "/customer/factories/{$factory->id}/orders", ['items' => $this->referenceItems($c, withDelivery: true),
             'delivery_required' => true, 'delivery_address_id' => $home->id, 'customer_note' => 'Call first'], 201, ['Idempotency-Key' => (string) Str::uuid()])['order'];
@@ -182,6 +188,8 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($owner, 'PATCH', '/organization/settings', ['accepts_orders' => true]);
         $this->hit($owner, 'GET', '/organization/settings/working-hours');
         $this->hit($owner, 'PUT', '/organization/settings/working-hours', ['days' => $this->week()]);
+        $this->hit($owner, 'GET', '/organization/settings/districts');
+        $this->hit($owner, 'PUT', '/organization/settings/districts', ['district_ids' => [$district['id']]]);
         $this->hit($owner, 'GET', '/organization/permissions');
         $this->hit($owner, 'GET', '/organization/subscription');
 
@@ -323,6 +331,11 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($asAdmin, 'GET', '/admin/dashboard');
         $this->hit($asAdmin, 'GET', '/admin/subscription-payments');
         $this->hit($asAdmin, 'GET', '/admin/audit-logs');
+        $region = $this->hit($asAdmin, 'GET', '/admin/regions')['regions'][0];
+        $this->hit($asAdmin, 'GET', "/admin/regions/{$region['id']}");
+        $this->hit($asAdmin, 'PATCH', "/admin/regions/{$region['id']}", ['is_open' => true]);
+        $this->hit($asAdmin, 'PATCH', "/admin/districts/{$district['id']}", ['is_open' => true, 'required_factories' => 6]);
+        $this->hit($customer, 'POST', "/customer/district-waitlist/{$district['id']}", [], 422);
         $this->hit($asAdmin, 'GET', '/admin/subscription-plans');
         $plan = $this->hit($asAdmin, 'POST', '/admin/subscription-plans', ['code' => 'GROWTH', 'name' => 'Growth', 'price' => 249_000, 'billing_interval' => 'month',
             'trial_days' => 14, 'features' => ['analytics' => true, 'exports' => true, 'advanced_reports' => false, 'max_employees' => 5]], 201)['plan'];
@@ -396,6 +409,6 @@ class OpenApiResponseContractTest extends TestCase
         // ---- Every documented operation was exercised with a success.
         $missing = array_values(array_diff(self::documentedOperations(), array_keys(self::$validatedSuccess)));
         $this->assertSame([], $missing, 'operations never validated with a 2xx');
-        $this->assertCount(150, self::documentedOperations());
+        $this->assertCount(160, self::documentedOperations());
     }
 }

@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/line_icon.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../areas/application/area_providers.dart';
+import '../../areas/presentation/area_gate.dart';
 import '../../factories/application/factory_providers.dart';
 import '../../factories/application/location_service.dart';
 import '../../factories/application/order_companies.dart';
@@ -67,8 +69,10 @@ class _CompanySheetState extends ConsumerState<_CompanySheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final text = context.theme.textTheme;
-    final value = ref.watch(orderCompaniesProvider);
-    final found = value.isLoading ? null : value.value;
+    // The location is asked for only once there is a district to look in.
+    final open = ref.watch(areaProvider).value?.district.isOpen ?? false;
+    final value = open ? ref.watch(orderCompaniesProvider) : null;
+    final found = value == null || value.isLoading ? null : value.value;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
@@ -87,54 +91,62 @@ class _CompanySheetState extends ConsumerState<_CompanySheet> {
                     found.byDistance ? l.nearAndCheapFirst : l.cheapFirst,
                     style: text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                   ),
+                const Padding(
+                  padding: EdgeInsets.only(top: Gaps.m),
+                  child: AreaBar(),
+                ),
               ],
             ),
           ),
           Flexible(
-            child: value.when(
-              skipLoadingOnRefresh: false,
-              data: (found) {
-                final status = found.location.status;
+            child: value == null
+                // The question or "not here yet", as high as its text.
+                ? SingleChildScrollView(child: AreaGate(builder: (_) => const SizedBox.shrink()))
+                : value.when(
+                    skipLoadingOnRefresh: false,
+                    data: (found) {
+                      final status = found.location.status;
 
-                return ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(horizontal: Gaps.l),
-                  children: [
-                    if (status.isRefused || status.needsSettings)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Gaps.m),
-                        child: _AllowLocation(status: status, onPressed: () => _allow(status)),
-                      ),
-                    if (found.companies.isEmpty)
-                      MessageView(icon: Icons.storefront_outlined, title: l.noFactories)
-                    else
-                      for (final factory in found.companies)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: Gaps.s),
-                          child: FactoryCard(
-                            factory: factory,
-                            compact: true,
-                            showPrice: true,
-                            onTap: () => Navigator.of(context).pop(Routes.newOrder(factory.id)),
-                          ),
-                        ),
-                  ],
-                );
-              },
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(horizontal: Gaps.l),
-                child: SkeletonBox(height: 88),
+                      return ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(horizontal: Gaps.l),
+                        children: [
+                          if (status.isRefused || status.needsSettings)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Gaps.m),
+                              child: _AllowLocation(status: status, onPressed: () => _allow(status)),
+                            ),
+                          if (found.companies.isEmpty)
+                            MessageView(icon: Icons.storefront_outlined, title: l.areaNoCompanies)
+                          else
+                            for (final factory in found.companies)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: Gaps.s),
+                                child: FactoryCard(
+                                  factory: factory,
+                                  compact: true,
+                                  showPrice: true,
+                                  onTap: () => Navigator.of(context).pop(Routes.newOrder(factory.id)),
+                                ),
+                              ),
+                        ],
+                      );
+                    },
+                    loading: () => const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: Gaps.l),
+                      child: SkeletonBox(height: 88),
+                    ),
+                    error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(orderCompaniesProvider)),
+                  ),
+          ),
+          if (open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.s, Gaps.l, Gaps.s),
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(Routes.factories),
+                child: Text(l.allFactories),
               ),
-              error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(orderCompaniesProvider)),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.s, Gaps.l, Gaps.s),
-            child: TextButton(
-              onPressed: () => Navigator.of(context).pop(Routes.factories),
-              child: Text(l.allFactories),
-            ),
-          ),
         ],
       ),
     );

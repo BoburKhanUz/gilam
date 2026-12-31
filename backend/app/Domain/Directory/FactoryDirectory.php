@@ -32,13 +32,25 @@ final class FactoryDirectory
             ->whereNotNull('latitude');
     }
 
+    /** Visible and taking orders: the companies a district is counted ready by. */
+    public function ready(): Builder
+    {
+        return $this->visible()->where('accepts_orders', true);
+    }
+
+    /** Visible and driving to the district; nobody while it is closed. */
+    public function serving(int $districtId): Builder
+    {
+        return $this->visible()->whereHas('districts', fn (Builder $q) => $q->whereKey($districtId)->served());
+    }
+
     /** @return Collection<int, Factory> nearest first, each with a `distance_km` attribute */
-    public function nearby(float $latitude, float $longitude, float $radiusKm, int $limit = 50): Collection
+    public function nearby(float $latitude, float $longitude, float $radiusKm, int $limit = 50, ?int $districtId = null): Collection
     {
         $distance = sprintf(self::DISTANCE_SQL, self::EARTH_RADIUS_KM);
         $latDelta = rad2deg($radiusKm / self::EARTH_RADIUS_KM);
 
-        $inner = $this->visible()
+        $inner = ($districtId === null ? $this->visible() : $this->serving($districtId))
             ->select('factories.*')
             ->selectRaw("{$distance} AS distance_km", [$latitude, $latitude, $longitude])
             ->whereBetween('latitude', [$latitude - $latDelta, $latitude + $latDelta]);

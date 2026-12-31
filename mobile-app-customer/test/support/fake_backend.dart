@@ -15,6 +15,17 @@ Map<String, dynamic> fixtureData(String name) => fixture(name)['data'] as Map<St
 
 Map<String, dynamic> deepCopy(Map<String, dynamic> json) => jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
 
+/// The regions with every district of one region open for customers.
+List<Map<String, dynamic>> regionsWithOpen(String? code) => [
+  for (final r in (fixtureData('regions')['regions'] as List<dynamic>).cast<Map<String, dynamic>>())
+    {
+      ...r,
+      'districts': [
+        for (final d in r['districts'] as List<dynamic>) {...d as Map<String, dynamic>, 'is_open': r['code'] == code},
+      ],
+    },
+];
+
 class FakeResponse {
   const FakeResponse(this.status, this.body, {this.headers = const {}});
 
@@ -105,6 +116,8 @@ class FakeBackend implements HttpClientAdapter {
     b.json('GET auth/me', fixture('me'));
     b.json('GET customer/profile', fixture('profile'));
     b.json('GET customer/addresses', fixture('addresses'));
+    b.on('GET regions', (_) => FakeResponse.ok({'regions': regionsWithOpen('andijan')}));
+    b.on('GET customer/district-waitlist', (_) => FakeResponse.ok({'district_ids': <int>[]}));
     b.json('GET factories', fixture('factories_page'));
     b.json('GET factories/1', fixture('factory_1'));
     b.json('GET factories/nearby', fixture('factories_nearby'));

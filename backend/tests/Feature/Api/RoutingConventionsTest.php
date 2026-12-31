@@ -48,7 +48,7 @@ class RoutingConventionsTest extends TestCase
     /** Deliberately public endpoints: customer registration, login (both steps with two-factor, Phase 16b) and the factory directory. */
     public const PUBLIC_ROUTES = ['api/v1/auth/register', 'api/v1/auth/login', 'api/v1/auth/two-factor/challenge',
         'api/v1/auth/sms/start', 'api/v1/auth/sms/verify',
-        'api/v1/auth/telegram/start', 'api/v1/auth/telegram/verify', 'api/v1/auth/telegram/webhook', 'api/v1/factories', 'api/v1/factories/nearby',
+        'api/v1/auth/telegram/start', 'api/v1/auth/telegram/verify', 'api/v1/auth/telegram/webhook', 'api/v1/factories', 'api/v1/regions', 'api/v1/factories/nearby',
         'api/v1/factories/{factory}', 'api/v1/factories/{factory}/estimate'];
 
     /** Public POSTs that compute without storing anything (tested in PublicEstimateTest). */
@@ -81,7 +81,7 @@ class RoutingConventionsTest extends TestCase
             if (in_array($route->uri(), self::PUBLIC_CALCULATIONS, true)) {
                 $this->assertSame(['POST'], $route->methods(), $route->uri());
                 $this->assertContains('throttle:estimates', $route->gatherMiddleware(), $route->uri());
-            } elseif (in_array($route->uri(), self::PUBLIC_ROUTES, true) && str_starts_with($route->uri(), 'api/v1/factories')) {
+            } elseif (in_array($route->uri(), self::PUBLIC_ROUTES, true) && in_array(explode('/', $route->uri())[2], ['factories', 'regions'], true)) {
                 $this->assertSame(['GET', 'HEAD'], $route->methods(), $route->uri());
             }
         }

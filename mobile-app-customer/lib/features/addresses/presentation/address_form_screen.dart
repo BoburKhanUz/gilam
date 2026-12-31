@@ -17,6 +17,8 @@ import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/labeled_field.dart';
 import '../../../shared/widgets/map_view.dart';
 import '../../../shared/widgets/page_bar.dart';
+import '../../areas/application/area_providers.dart';
+import '../../areas/presentation/area_picker.dart';
 import '../../factories/application/factory_providers.dart';
 import '../application/address_providers.dart';
 import '../data/address_models.dart';
@@ -42,6 +44,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   final _notes = TextEditingController();
   final _map = MapController();
   LatLng _point = AppMap.tashkent;
+  int? _districtId;
   var _busy = false;
   ApiException? _error;
   var _loaded = false;
@@ -78,12 +81,14 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       }, onError: (Object _) {});
     } else {
       _title.text = context.l10n.titleHome;
+      _districtId = ref.read(chosenDistrictProvider);
     }
   }
 
   void _fill(CustomerAddress existing) {
     _title.text = existing.title;
     _ownTitle = ![context.l10n.titleHome, context.l10n.titleWork].contains(existing.title);
+    _districtId = existing.districtId;
     _line.text = existing.addressLine;
     _apartment.text = existing.apartment ?? '';
     _entrance.text = existing.entrance ?? '';
@@ -119,6 +124,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       _error = null;
     });
     final input = AddressInput(
+      districtId: _districtId,
       title: _title.text.trim(),
       addressLine: _line.text.trim(),
       apartment: _apartment.text,
@@ -288,6 +294,12 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                             input(l.addressTitle, _title, max: 60, error: field('title'), check: required),
                             const SizedBox(height: 14),
                           ],
+                          _DistrictField(
+                            districtId: _districtId,
+                            error: field('district_id'),
+                            onChanged: (id) => setState(() => _districtId = id),
+                          ),
+                          const SizedBox(height: 14),
                           input(
                             l.addressLine,
                             _line,
@@ -357,4 +369,47 @@ class _TitleChip extends StatelessWidget {
     selected: selected,
     onSelected: (_) => onSelected(),
   );
+}
+
+/// Which district the address is in: it decides which companies come.
+class _DistrictField extends ConsumerWidget {
+  const _DistrictField({required this.districtId, required this.error, required this.onChanged});
+
+  final int? districtId;
+  final String? error;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final area = findArea(ref.watch(regionsProvider).value ?? const [], districtId);
+    final name = area == null
+        ? null
+        : '${area.district.name(context.languageCode)}, ${area.region.name(context.languageCode)}';
+
+    return LabeledField(
+      label: l.areaDistrict,
+      child: FormField<int>(
+        validator: (_) => districtId == null ? l.areaDistrictRequired : null,
+        builder: (state) => InkWell(
+          key: const Key('address-district'),
+          borderRadius: BorderRadius.circular(Radii.field),
+          onTap: () async {
+            final id = await pickDistrict(context, selected: districtId);
+            if (id != null) onChanged(id);
+          },
+          child: InputDecorator(
+            isEmpty: name == null,
+            decoration: InputDecoration(
+              hintText: l.areaChoose,
+              errorText: districtId == null ? state.errorText ?? error : error,
+              errorMaxLines: 2,
+              suffixIcon: const LineIcon(Icons.chevron_right_rounded, size: 20),
+            ),
+            child: name == null ? null : Text(name),
+          ),
+        ),
+      ),
+    );
+  }
 }

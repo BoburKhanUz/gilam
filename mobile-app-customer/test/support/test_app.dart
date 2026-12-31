@@ -27,6 +27,9 @@ final testConfig = AppConfig(
 );
 final _base = Uri.parse('http://api.test/api/v1');
 
+/// The district chosen on the phone unless a test says otherwise; open in the fixtures.
+const andijanCity = 1;
+
 class FakeLocation implements LocationService {
   FakeLocation([this.result = const LocationResult(LocationStatus.denied)]);
 
@@ -70,8 +73,12 @@ Future<List<Override>> testOverrides({
   LocationService? location,
   FakePushMessaging? push,
   Future<bool> Function(Uri)? openLink,
+  int? district,
 }) async {
-  SharedPreferences.setMockInitialValues({'settings.language': ?language});
+  SharedPreferences.setMockInitialValues({
+    'settings.language': ?language,
+    if (district != null) 'cache.district': '{"value":$district,"stored_at":"2026-12-31T00:00:00Z"}',
+  });
   final prefs = await SharedPreferences.getInstance();
   final dio = Dio(BaseOptions(baseUrl: '$_base/', contentType: Headers.jsonContentType))..httpClientAdapter = backend;
 
@@ -100,6 +107,7 @@ Future<TestHarness> pumpApp(
   FakePushMessaging? push,
   Future<bool> Function(Uri)? openLink,
   Size size = const Size(1080, 2400),
+  int? district = andijanCity,
 }) async {
   final b = backend ?? FakeBackend.withFixtures();
   final tokens = signedIn ? signedInTokens() : MemoryTokenStorage();
@@ -113,6 +121,7 @@ Future<TestHarness> pumpApp(
     language: language,
     location: location,
     openLink: openLink,
+    district: district,
   );
   final prefs = await SharedPreferences.getInstance();
   tester.view.physicalSize = size;

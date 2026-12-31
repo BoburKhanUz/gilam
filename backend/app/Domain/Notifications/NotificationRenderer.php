@@ -25,6 +25,7 @@ final class NotificationRenderer
         $data = $notification->data;
         $replace = [
             'factory' => (string) ($data['factory_name'] ?? ''),
+            'district' => (string) ($data["district_{$locale}"] ?? ''),
             'order' => (string) ($data['order_number'] ?? ''),
             'amount' => $this->money($data['final_total'] ?? $data['amount'] ?? null, $locale),
             'date' => $this->date($data['ends_at'] ?? $data['period_ends_at'] ?? null),

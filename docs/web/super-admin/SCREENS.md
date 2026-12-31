@@ -19,6 +19,8 @@ states the consequence; the Server Action runs once, the page refreshes.
 | Edit factory | `/factories/[id]/edit` | `PATCH admin/factories/{id}` | profile + order settings |
 | Edit owner | `/factories/[id]/owner` | `PATCH admin/factory-owners/{id}` | name, phone, email |
 | Subscription | `/factories/[id]/subscription` | `GET …/subscription`, plans | assign / change plan (+ optional or required first payment), record payment, cancel at period end, cancel now; payments and term history |
+| Regions | `/regions` | `GET admin/regions` | every region: state, districts switched on, ready factories, waiting customers |
+| Region | `/regions/[id]` | `GET` / `PATCH admin/regions/{id}`, `PATCH admin/districts/{id}` | the region's switch, then each district's switch and norm (confirmed; a warning below the norm) |
 | Plans | `/plans` | `GET admin/subscription-plans` | activate / deactivate (confirmed), edit, new |
 | Plan | `/plans/new`, `/plans/[id]` | `POST` / `PATCH admin/subscription-plans` | form built from `features_catalogue` (flag → checkbox, limit → number, blank = unlimited); code fixed after creation |
 | Subscription payments | `/payments` | `GET admin/subscription-payments` | period (or all time), plan (incl. "plan not recorded"), method, factory (from a factory page); totals by plan and method |

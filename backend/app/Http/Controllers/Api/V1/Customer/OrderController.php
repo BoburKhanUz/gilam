@@ -66,6 +66,7 @@ class OrderController extends Controller
             $address = $id === null ? null : $this->ownAddress($user, (int) $id);
             $details["{$leg}_address"] = $address?->toSnapshot($user->phone);
             $details["{$leg}_address_id"] = $address?->id;
+            $details["{$leg}_district_id"] = $address?->district_id;
         }
 
         // One transaction (Phase 15, QF5): a failed placement leaves no new

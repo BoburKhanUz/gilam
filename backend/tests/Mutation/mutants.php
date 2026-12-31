@@ -54,6 +54,7 @@ $limits = ['tests/Feature/Security/PublicRouteLimitTest.php', 'tests/Feature/Aut
 $connections = ['tests/Feature/Infrastructure/PersistentConnectionTest.php'];
 $finalCheck = ['tests/Feature/FactoryManagement/ServiceCatalogTest.php', 'tests/Feature/Security/RouteMatrixTest.php',
     'tests/Feature/Security/StaffMembershipTest.php', 'tests/Feature/Infrastructure/ErrorReportingTest.php'];
+$serviceAreas = ['tests/Feature/ServiceAreas'];
 $paymentState = ['tests/Feature/Orders/OrderListAndIsolationTest.php', 'tests/Feature/CustomerApp/CustomerAppSupportTest.php'];
 
 return [
@@ -712,4 +713,16 @@ return [
     ['RV3', 'somebody else\'s order reviewed', 'app/Domain/Orders/ReviewOrder.php', 'if ($order->factoryCustomer?->user_id !== $customer->id) {', 'if (false) {', $reviews],
     ['RV4', 'the review offered twice', 'app/Domain/Orders/ReviewOrder.php', ' && $order->review === null;', ';', $reviews],
     ['RV5', 'an unreviewed factory rated zero', 'app/Models/Factory.php', '$this->rating_average === null ? null : [', 'false ? null : [', $reviews],
+
+    // Regions and districts (docs/architecture/SERVICE_AREAS.md).
+    ['SA1', 'orders accepted in a closed district', 'app/Domain/ServiceAreas/OrderArea.php', '! District::query()->served()->whereKey($districtId)->exists()', 'false', $serviceAreas],
+    ['SA2', 'orders accepted where the company does not go', 'app/Domain/ServiceAreas/OrderArea.php', '! $factory->districts()->whereKey($districtId)->exists()', 'false', $serviceAreas],
+    ['SA3', 'the region\'s switch ignored', 'app/Models/District.php', '->whereHas(\'region\', fn (Builder $q) => $q->where(\'is_open\', true))', '', $serviceAreas],
+    ['SA4', 'companies listed in a closed district', 'app/Domain/Directory/FactoryDirectory.php', '$q->whereKey($districtId)->served()', '$q->whereKey($districtId)', $serviceAreas],
+    ['SA5', 'waiting customers told while the region is closed', 'app/Domain/ServiceAreas/DistrictWaitlist.php', "        if (! \$district->isServed()) {\n            return 0;\n        }\n", '', $serviceAreas],
+    ['SA6', 'told customers stay on the list', 'app/Domain/ServiceAreas/DistrictWaitlist.php', "                    \$this->leave(\$user, \$district->id);\n", '', $serviceAreas],
+    ['SA7', 'staff orders checked against districts', 'app/Domain/Orders/PlaceOrder.php', '$source === OrderSource::APP && $details["{$leg}_required"]', '$details["{$leg}_required"]', $serviceAreas],
+    ['SA8', 'only the pickup leg checked', 'app/Domain/Orders/PlaceOrder.php', '$source === OrderSource::APP && $details["{$leg}_required"]', '$source === OrderSource::APP && $leg === \'pickup\' && $details["{$leg}_required"]', $serviceAreas],
+    ['SA9', 'opening the region tells nobody', 'app/Domain/ServiceAreas/ManageServiceAreas.php', '                if ($open) {', '                if (false) {', $serviceAreas],
+    ['SA10', 'companies not taking orders counted ready', 'app/Domain/Directory/FactoryDirectory.php', '->where(\'accepts_orders\', true)', '', $serviceAreas],
 ];

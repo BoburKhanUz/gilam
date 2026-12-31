@@ -35,6 +35,23 @@ Any 401 → Welcome ("Sessiya tugadi"). Deep links are the paths above.
 | 6 | Review | Completed order → five stars → "Bahoni yuborish" → "Sizning bahoyingiz"; once, never changed |
 | 7 | Account | Profile → edit (name, e-mail with current password), avatar (camera / gallery / remove, progress, retry), addresses, language, password (only an account that has one), logout |
 
+## District (SERVICE_AREAS.md)
+
+Every list of companies — Home, Korxonalar, the order sheet — is for one
+district, chosen as region → district and kept on the phone until sign-out:
+
+| District | What the customer sees |
+|---|---|
+| not chosen | "Gilamni qayerdan olib ketamiz?" and *Tumanni tanlash*; no companies |
+| open | the companies that serve it, near and cheap ones first when the location is known |
+| closed | "Hududingizda hali ishlamayapmiz", *Ochilganda xabar bering* (stored on the server) and *Boshqa tuman tanlash*; never companies from elsewhere |
+
+The district is chosen by hand: the platform has no district borders, so the
+phone's location only orders the list. An address names its district too (the
+chosen one unless changed); the server checks it when the order is placed.
+The `district.opened` notification switches to that district and opens
+Korxonalar.
+
 ## Order wizard
 
 1. **Xizmatlar** — cleaning services as buttons; each added line gets the right

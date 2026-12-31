@@ -1026,6 +1026,33 @@ class AppLocalizationsUz extends AppLocalizations {
   String get workingHours => 'Ish vaqti';
 
   @override
+  String get serviceDistricts => 'Xizmat koʻrsatadigan tumanlar';
+
+  @override
+  String get serviceDistrictsHint =>
+      'Gilamni olib keta oladigan tumanlaringizni belgilang. Mijozlar sizni faqat shu tumanlarda koʻradi.';
+
+  @override
+  String get serviceDistrictsNone => 'Tanlanmagan: mijozlar sizni tuman boʻyicha topa olmaydi';
+
+  @override
+  String serviceDistrictsCount(int count) {
+    return 'Tanlangan: $count ta';
+  }
+
+  @override
+  String get districtOpen => 'Mijozlarga ochiq';
+
+  @override
+  String get districtNotOpen => 'Hali ochilmagan, oldindan tanlash mumkin';
+
+  @override
+  String get selectAllDistricts => 'Hammasini tanlash';
+
+  @override
+  String get clearDistricts => 'Tanlovni olib tashlash';
+
+  @override
   String get readOnlyHint => 'Koʻrish rejimi: oʻzgartirish uchun ruxsat kerak.';
 
   @override

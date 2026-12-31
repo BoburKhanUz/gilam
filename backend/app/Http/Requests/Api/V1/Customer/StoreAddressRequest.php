@@ -27,6 +27,7 @@ class StoreAddressRequest extends FormRequest
         $presence = $required ? 'required' : 'sometimes';
 
         return [
+            'district_id' => ['sometimes', 'nullable', 'integer', 'exists:districts,id'],
             'title' => [$presence, 'string', 'min:1', 'max:60'],
             'address_line' => [$presence, 'string', 'min:3', 'max:255'],
             'apartment' => ['sometimes', 'nullable', 'string', 'max:20'],

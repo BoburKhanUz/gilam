@@ -459,6 +459,23 @@ and is not stored again. Never updated or deleted (`App\Models\Review`). A
 factory's average and count are computed when read, from the
 `(factory_id, rating)` index; nothing is denormalized.
 
+## 14f. Service areas — one forward migration
+
+`2026_12_31_000002_create_service_area_tables`
+(`docs/architecture/SERVICE_AREAS.md`):
+
+- `regions` (14) and `districts` (206: 175 districts, 31 cities) with Uzbek
+  and Russian names, inserted by the migration from
+  `database/data/service_areas.php`, all closed. `code` is permanent: **U**
+  for a region, **U** (`region_id`, `code`) for a district.
+  `required_factories` **CK** 1–100.
+- `factory_districts` **PK** (`factory_id`, `district_id`): what a company
+  serves.
+- `district_waitlist` **PK** (`district_id`, `user_id`): customers to tell;
+  a row goes once they are told.
+- `customer_addresses.district_id` **FK → districts (restrict)**, null for
+  addresses that name none.
+
 ## 15. Phase 4 forward migrations
 
 All additive; applied to the existing development database without data

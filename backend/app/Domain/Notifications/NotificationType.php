@@ -30,6 +30,9 @@ enum NotificationType: string
     case ORDER_CANCELLED = 'order.cancelled';
     case PAYMENT_RECEIVED = 'payment.received';
 
+    // To the customers who asked to be told (DistrictWaitlist).
+    case DISTRICT_OPENED = 'district.opened';
+
     // To the factory owner.
     case SUBSCRIPTION_EXPIRING = 'subscription.expiring';
     case SUBSCRIPTION_EXPIRED = 'subscription.expired';

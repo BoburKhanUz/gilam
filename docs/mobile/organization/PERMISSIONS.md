@@ -30,7 +30,7 @@ with more grants. Keys are the backend's (`App\Enums\Permission`).
 | `employees.view` | Employees list and detail (read-only) |
 | `employees.create` / `employees.update` / `employees.delete` | **Owner only** (never effective for an employee): add employee, permissions, access actions, remove |
 | `factory.view` / `factory.manage` | Factory profile / editing it |
-| `settings.view` / `settings.manage` | Settings and working hours / changing them |
+| `settings.view` / `settings.manage` | Settings, working hours and districts served / changing them |
 | `reports.view` | Today's money on home, the report (periods, methods, categories, receivables, credits) |
 | `analytics.view` | Tahlil: trend, services, customer counts (Phase 10) |
 | `analytics.view` + `customers.view` | The top-customers list (names and phones); without `customers.view` the server sends none |

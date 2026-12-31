@@ -20,10 +20,12 @@ use App\Enums\Permission;
 use App\Enums\PricingUnit;
 use App\Enums\ServiceKind;
 use App\Enums\SubscriptionStatus;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Factory;
 use App\Models\FactoryCustomer;
 use App\Models\Permission as PermissionRecord;
+use App\Models\Region;
 use App\Models\Service;
 use App\Models\ServicePrice;
 use App\Models\Subscription;
@@ -77,6 +79,12 @@ class DemoDataSeeder extends Seeder
             ]);
             $factory->forceFill(['owner_id' => $owner->id])->save();
 
+            // Tashkent city's Chilonzor and Yunusobod are open and served.
+            $districts = District::query()->whereIn('code', ['chilonzor', 'yunusobod'])->get()->keyBy('code');
+            Region::query()->where('code', 'tashkent-city')->update(['is_open' => true, 'opened_at' => now()]);
+            District::query()->whereKey($districts->modelKeys())->update(['is_open' => true, 'opened_at' => now()]);
+            $factory->districts()->attach($districts->modelKeys());
+
             foreach (range(1, 7) as $day) {
                 $factory->workingHours()->create(['day_of_week' => $day, 'opens_at' => '09:00', 'closes_at' => '19:00', 'is_closed' => $day === 7]);
             }
@@ -99,7 +107,7 @@ class DemoDataSeeder extends Seeder
             $profile->addresses()->make([
                 'title' => 'Home', 'address_line' => 'Tashkent, Yunusobod 4, house 12', 'apartment' => '34', 'entrance' => '2',
                 'floor' => '5', 'latitude' => '41.366000', 'longitude' => '69.289000',
-            ])->forceFill(['is_default' => true])->save();
+            ])->forceFill(['is_default' => true, 'district_id' => $districts['yunusobod']->id])->save();
 
             $appCustomer = (new FactoryCustomer(['name' => $customerUser->name, 'phone' => $customerUser->phone]))
                 ->forceFill(['factory_id' => $factory->id, 'user_id' => $customerUser->id, 'source' => 'app', 'created_by' => $owner->id]);
