@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The factory's non-deleted expenses (Phase 10): one filter shared by the
- * paginated list and the CSV export. Scoped to the given factory explicitly.
+ * paginated list and the Excel export. Scoped to the given factory explicitly.
  */
 final class ExpenseJournal
 {

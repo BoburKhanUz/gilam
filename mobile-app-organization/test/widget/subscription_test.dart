@@ -204,17 +204,20 @@ void main() {
     });
   });
 
-  group('CSV export', () {
-    const csv = '\u{FEFF}metric,value\r\nperiod.type,today\r\n';
+  group('Excel export', () {
+    const file = 'PK workbook bytes';
 
     testWidgets('report, expenses and journal hand the server file for the shown filter to the share sheet', (
       tester,
     ) async {
       final shared = <ApiDownload>[];
       final b = FakeBackend.withFixtures()
-        ..on('GET organization/exports/report', (_) => FakeResponse.file(csv, 'report_2026-09-29_2026-09-29.csv'))
-        ..on('GET organization/exports/expenses', (_) => FakeResponse.file(csv, 'expenses_all.csv'))
-        ..on('GET organization/exports/payments', (_) => FakeResponse.file(csv, 'payments_2026-09-29_2026-09-29.csv'));
+        ..on('GET organization/exports/report', (_) => FakeResponse.file(file, 'report_2026-09-29_2026-09-29.xlsx'))
+        ..on('GET organization/exports/expenses', (_) => FakeResponse.file(file, 'expenses_all.xlsx'))
+        ..on(
+          'GET organization/exports/payments',
+          (_) => FakeResponse.file(file, 'payments_2026-09-29_2026-09-29.xlsx'),
+        );
       final h = await pumpApp(
         tester,
         backend: b,
@@ -227,13 +230,14 @@ void main() {
       await tester.tap(find.byKey(const Key('export-report')));
       await tester.pumpAndSettle();
       expect(h.backend.sent('GET organization/exports/report').single.queryParameters, {'period': 'month'});
-      expect(shared.single.filename, 'report_2026-09-29_2026-09-29.csv');
+      expect(shared.single.filename, 'report_2026-09-29_2026-09-29.xlsx');
+      expect(shared.single.contentType, xlsxContentType);
       expect(shared.single.bytes.length, greaterThan(10));
 
       await goTo(tester, Routes.expenses);
       await tester.tap(find.byKey(const Key('export-expenses')));
       await tester.pumpAndSettle();
-      expect(shared.last.filename, 'expenses_all.csv');
+      expect(shared.last.filename, 'expenses_all.xlsx');
 
       await goTo(tester, Routes.payments);
       await tester.tap(find.byKey(const Key('export-payments')));

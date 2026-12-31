@@ -5820,8 +5820,8 @@ paths:
       operationId: exportPayments
       tags:
       - Organization
-      summary: Payments journal as CSV
-      description: 'Permission: `payments.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). Exactly the rows of GET organization/payments for the same filter (same order; newest first); `paid_at` in Asia/Tashkent. Σ completed payments − refunds = the journal''s `totals.net`. Text cells starting with = + - @ tab or CR are prefixed with an apostrophe (spreadsheet formula injection). Rate limit: 10 per minute per user.'
+      summary: Payments journal as Excel
+      description: 'Permission: `payments.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). Exactly the rows of GET organization/payments for the same filter (same order; newest first); `paid_at` in Asia/Tashkent. Σ completed payments − refunds = the journal''s `totals.net`. Text is always a text cell, never a formula. Rate limit: 10 per minute per user.'
       parameters:
       - $ref: '#/components/parameters/ReportPeriodType'
       - $ref: '#/components/parameters/ReportDate'
@@ -5850,16 +5850,17 @@ paths:
       responses:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
-          description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `id`, `paid_at`, `order_number`, `customer`, `type`, `method`, `status`, `amount`, `reference`.'
+          description: 'Excel workbook (.xlsx) with one sheet: a bold, frozen header row, then the rows, then bold totals. Numbers and dates are typed cells. Labels are Uzbek or Russian by `Accept-Language` (default Uzbek). Columns: id, paid at, order number, customer, type, method, status, amount, reference; totals: received, refunded, net (the journal''s `totals`).'
           headers:
             Content-Disposition:
               schema:
                 type: string
-              description: attachment; filename="<kind>_<from>_<to>.csv" (or <kind>_all.csv without a period)
+              description: attachment; filename="<kind>_<from>_<to>.xlsx" (or <kind>_all.xlsx without a period)
           content:
-            text/csv:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
+                format: binary
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -5874,8 +5875,8 @@ paths:
       operationId: exportExpenses
       tags:
       - Organization
-      summary: Expenses as CSV
-      description: 'Permission: `expenses.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). Exactly the rows of GET organization/expenses for the same filter (deleted expenses excluded). Σ amount = the list''s `totals.amount`. Text cells starting with = + - @ tab or CR are prefixed with an apostrophe (spreadsheet formula injection). Rate limit: 10 per minute per user.'
+      summary: Expenses as Excel
+      description: 'Permission: `expenses.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). Exactly the rows of GET organization/expenses for the same filter (deleted expenses excluded). Σ amount = the list''s `totals.amount`. Text is always a text cell, never a formula. Rate limit: 10 per minute per user.'
       parameters:
       - $ref: '#/components/parameters/ReportPeriodType'
       - $ref: '#/components/parameters/ReportDate'
@@ -5901,16 +5902,17 @@ paths:
       responses:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
-          description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `id`, `spent_on`, `category`, `amount`, `description`, `created_by`, `created_at`.'
+          description: 'Excel workbook (.xlsx) with one sheet: a bold, frozen header row, then the rows, then bold totals. Numbers and dates are typed cells. Labels are Uzbek or Russian by `Accept-Language` (default Uzbek). Columns: id, date, category, amount, description, created by, created at; total: the list''s `totals.amount`.'
           headers:
             Content-Disposition:
               schema:
                 type: string
-              description: attachment; filename="<kind>_<from>_<to>.csv" (or <kind>_all.csv without a period)
+              description: attachment; filename="<kind>_<from>_<to>.xlsx" (or <kind>_all.xlsx without a period)
           content:
-            text/csv:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
+                format: binary
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -5925,8 +5927,8 @@ paths:
       operationId: exportReport
       tags:
       - Organization
-      summary: Dashboard summary as CSV
-      description: 'Permission: `reports.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). The dashboard of the period (GET organization/dashboard, same period rules and default today; D5 applies) as metric / value rows: period.*, orders.*, the money figures, receivables.*, credits.*, by_method.<method>.*, expenses_by_category.<category>.*, pipeline_now.*. An empty average is an empty cell. Text cells starting with = + - @ tab or CR are prefixed with an apostrophe (spreadsheet formula injection). Rate limit: 10 per minute per user.'
+      summary: Dashboard summary as Excel
+      description: 'Permission: `reports.view` and plan feature `exports` (403 `feature_not_in_plan`) (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §12, D6 / D7). The dashboard of the period (GET organization/dashboard, same period rules and default today; D5 applies) as metric / value rows by section: period, orders, money, payment methods, expenses by category, debts and credits, orders in progress. An empty average is an empty cell. Text is always a text cell, never a formula. Rate limit: 10 per minute per user.'
       parameters:
       - $ref: '#/components/parameters/ReportPeriodType'
       - $ref: '#/components/parameters/ReportDate'
@@ -5935,16 +5937,17 @@ paths:
       responses:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '200':
-          description: 'CSV download (streamed). UTF-8 with BOM, comma-separated, CRLF rows, header row first. Columns: `metric`, `value`.'
+          description: 'Excel workbook (.xlsx) with one sheet: a bold, frozen header row, then metric / value rows under bold section titles. Labels are Uzbek or Russian by `Accept-Language` (default Uzbek).'
           headers:
             Content-Disposition:
               schema:
                 type: string
-              description: attachment; filename="<kind>_<from>_<to>.csv" (or <kind>_all.csv without a period)
+              description: attachment; filename="<kind>_<from>_<to>.xlsx" (or <kind>_all.xlsx without a period)
           content:
-            text/csv:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
+                format: binary
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':

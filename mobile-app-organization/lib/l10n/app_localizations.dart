@@ -3173,7 +3173,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureExports.
   ///
   /// In uz, this message translates to:
-  /// **'CSV eksport'**
+  /// **'Excelga yuklash'**
   String get featureExports;
 
   /// No description provided for @featureAdvancedReports.
@@ -3239,7 +3239,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureUnavailableExports.
   ///
   /// In uz, this message translates to:
-  /// **'CSV eksport joriy tarifda yoʻq.'**
+  /// **'Excelga yuklash joriy tarifda yoʻq.'**
   String get featureUnavailableExports;
 
   /// No description provided for @errorReadOnly.
@@ -3260,11 +3260,11 @@ abstract class AppLocalizations {
   /// **'Tarif boʻyicha xodimlar chegarasiga yetildi ({total}).'**
   String errorPlanLimit(int total);
 
-  /// No description provided for @shareCsv.
+  /// No description provided for @shareExcel.
   ///
   /// In uz, this message translates to:
-  /// **'CSV ulashish'**
-  String get shareCsv;
+  /// **'Excel faylini ulashish'**
+  String get shareExcel;
 
   /// No description provided for @activityHint.
   ///

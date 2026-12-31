@@ -130,7 +130,7 @@ class ApiClient {
     ),
   );
 
-  /// A file download (e.g. a CSV export): the raw bytes and the server's
+  /// A file download (e.g. an Excel export): the raw bytes and the server's
   /// file name. Errors arrive as the usual envelope and become an
   /// [ApiException] like every other call.
   Future<ApiDownload> download(String path, {Map<String, dynamic>? query}) async {
@@ -145,7 +145,7 @@ class ApiClient {
 
       return ApiDownload(
         Uint8List.fromList(response.data ?? const []),
-        name ?? 'export.csv',
+        name ?? 'export',
         response.headers.value(Headers.contentTypeHeader) ?? 'application/octet-stream',
       );
     } on DioException catch (e) {

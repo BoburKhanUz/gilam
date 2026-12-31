@@ -27,7 +27,7 @@ final fileSharerProvider = Provider<FileSharer>(
   (ref) => (file) async {
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile.fromData(file.bytes, mimeType: 'text/csv', name: file.filename)],
+        files: [XFile.fromData(file.bytes, mimeType: file.contentType, name: file.filename)],
         fileNameOverrides: [file.filename],
         subject: file.filename,
       ),

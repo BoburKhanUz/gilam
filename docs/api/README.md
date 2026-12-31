@@ -126,7 +126,7 @@ validation and storage. Fields a client must never control (`role`,
 | `customer-uploads` | `POST /customer/profile/avatar` | 10/min per customer |
 | `estimates` | `POST /factories/{factory}/estimate` | 30/min per user (valid token) or IP |
 | `customer-orders` | `POST /customer/factories/{factory}/orders` | 10/min per customer |
-| `exports` | `GET /organization/exports/*` (CSV, Phase 11) | 10/min per user |
+| `exports` | `GET /organization/exports/*` (Excel, Phase 11) | 10/min per user |
 | `devices` | `POST` / `DELETE /devices` (Phase 13) | 20/min per user |
 | `organization-uploads` | `POST /organization/profile/logo`, `POST /organization/expenses/{expense}/receipt`, `POST /organization/expenses` **with a receipt file** (Phase 14, D11) | 10/min per user, shared by the three; requests without a file are not counted |
 

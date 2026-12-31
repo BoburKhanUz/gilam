@@ -146,15 +146,17 @@ There is no organization-side change endpoint: `subscription.manage` stays
 in the permission catalogue unused (D8); renewals are arranged with the
 platform.
 
-## CSV exports
+## Excel exports
 
 `GET organization/exports/*` need the list's view permission **and** the
 plan feature `exports`; rate limit 10 per minute per user (429). Files are
-UTF-8 with a BOM (Excel shows Cyrillic and ʻ / ʼ), comma-separated, CRLF
-rows, a header row first, streamed (constant memory). Dates are
-Asia/Tashkent; amounts whole soʻm. Text cells starting with `=` `+` `-` `@`,
-tab or CR get a leading apostrophe (spreadsheet formula injection).
-Filename: `<kind>_<from>_<to>.csv`, or `<kind>_all.csv` without a period.
+`.xlsx` workbooks with one sheet: a bold, frozen header row, column widths,
+typed numbers and dates (Asia/Tashkent; amounts whole soʻm) and the list's
+totals in bold below. Labels are Uzbek or Russian by `Accept-Language`
+(default Uzbek). Text is always a text cell, never a formula, whatever it
+starts with. The file is built before the response starts (constant memory)
+and deleted from the server once sent.
+Filename: `<kind>_<from>_<to>.xlsx`, or `<kind>_all.xlsx` without a period.
 Every figure comes from the Phase 10 query / report code — nothing is
 recomputed for the export.
 
@@ -162,23 +164,22 @@ recomputed for the export.
 
 `payments.view` + `exports`. Query as the payments journal: the report
 period (optional; all time without one), `method`, `type`. Rows = the
-journal's rows for the same filter, same order. Columns: `id`, `paid_at`,
-`order_number`, `customer`, `type`, `method`, `status`, `amount`,
-`reference`. Σ completed payments − refunds = the journal's `totals.net`.
+journal's rows for the same filter, same order. Columns: id, paid at,
+order number, customer, type, method, status, amount, reference; below them
+received, refunded and net = the journal's `totals` (completed rows).
 
 ## GET /api/v1/organization/exports/expenses
 
 `expenses.view` + `exports`. Query as the expense list: the report period
-(optional), `category`. Columns: `id`, `spent_on`, `category`, `amount`,
-`description`, `created_by`, `created_at`. Σ `amount` = the list's
-`totals.amount`; deleted expenses are never included.
+(optional), `category`. Columns: id, date, category, amount,
+description, created by, created at; below them the list's `totals.amount`;
+deleted expenses are never included.
 
 ## GET /api/v1/organization/exports/report
 
 `reports.view` + `exports`. The dashboard of the period (same period rules,
-default today, D5's `advanced_reports` rule) as `metric,value` rows:
-`period.*`, `orders.*`, `billed_order_value`, `average_order_value` (empty
-when no order was completed), `area_washed_sqm`, `cash_collected`,
-`refunds`, `net_cash`, `expenses`, `operating_result`, `receivables.*`,
-`credits.*`, `by_method.<method>.collected|refunds|net`,
-`expenses_by_category.<category>.amount|count`, `pipeline_now.*`.
+default today, D5's `advanced_reports` rule) as metric / value rows under
+section titles: period, orders (with the area washed), money (billed and
+average order value — empty when no order was completed — cash collected,
+refunds, net cash, expenses, operating result), payment methods, expenses by
+category, debts and credits now, orders in progress now.

@@ -273,7 +273,7 @@ action. No Super Admin recipient appears in §39.
 | Password reset (email) | AUTHENTICATION §8; CUSTOMER_MOBILE_APP C6 | none | **no** (D13) | not approved; D4 |
 | Branch limits, promotions, advanced CRM, API access, storage limits | spec §41, §43; SUBSCRIPTION_SAAS §2 / §13 | no module | **no** | no underlying module; not integrations |
 | Reviews | spec §40; DATABASE_DESIGN §14 | none | **no** | not notifications / integrations |
-| XLSX / PDF exports | SUBSCRIPTION_SAAS X5 / D6 | CSV only | **no** | no format specified |
+| XLSX / PDF exports | SUBSCRIPTION_SAAS X5 / D6 | CSV only (Excel since 31 December 2026) | **no** | no format specified |
 | Subscription-state filter (admin) | SUPER_ADMIN_WEB D7 | deferred | **no** | admin UX, not Phase 13 |
 | Revenue / profit / MRR | SUPER_ADMIN_WEB D6 | not reported | **no** | no recognition rule |
 | 2FA for Super Admin | SUPER_ADMIN_WEB §4 | none | **no** | noted as a Phase 14 (security audit) candidate |

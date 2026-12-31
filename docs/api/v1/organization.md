@@ -447,7 +447,7 @@ storage is unreachable: the current receipt is kept (Phase 15, QF1).
 
 `analytics.view`. Every endpoint takes the report period (default today)
 and echoes it. Definitions: FINANCE_ANALYTICS.md §9. Phase 11: the plan
-must include `analytics` (403 `feature_not_in_plan`); CSV exports are in
+must include `analytics` (403 `feature_not_in_plan`); Excel exports are in
 [subscriptions.md](subscriptions.md).
 
 ## GET /api/v1/organization/analytics/trend

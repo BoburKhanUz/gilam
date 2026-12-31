@@ -46,7 +46,7 @@ Super Admin changes subscriptions — decision D8), `audit_log.view`.
 
 **Plan features are not permissions** (Phase 11): a screen needs its
 permission **and**, where the plan gates it, the feature — analytics
-(`analytics`), CSV export (`exports`), quarter / year report periods
+(`analytics`), Excel export (`exports`), quarter / year report periods
 (`advanced_reports`). The server checks the permission first, so a member
 without it sees the usual "no permission"; with it but without the feature
 the app explains that the plan does not include it. Read-only

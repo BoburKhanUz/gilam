@@ -43,7 +43,7 @@ mobile-packages/carpet_mobile_core   ApiClient, ApiException, pages, storage, ca
 | Staff | `organization/employees`, `/{id}`, `/permissions`, access actions, `organization/permissions` |
 | Factory | `organization/profile`, `organization/settings`, `organization/settings/working-hours`, `organization/dashboard?period=&date=&from=&to=` |
 | Subscription (Phase 11) | `organization/context` → `subscription` (state, read-only, features, limits), `GET organization/subscription` (`subscription.view`) |
-| CSV export (Phase 11) | `GET organization/exports/payments | expenses | report` with the screen's filters (downloaded as bytes, `ApiClient.download`) |
+| Excel export (Phase 11) | `GET organization/exports/payments | expenses | report` with the screen's filters (downloaded as bytes, `ApiClient.download`) |
 
 Reference: `docs/api/v1/*.md`, `docs/api/openapi.yaml`.
 

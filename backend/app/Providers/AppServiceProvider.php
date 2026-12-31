@@ -185,7 +185,7 @@ class AppServiceProvider extends ServiceProvider
             ? Limit::none()
             : Limit::perMinute(10)->by('org-upload:'.($request->user()?->getKey() ?? $request->ip())));
 
-        // CSV exports stream whole periods: bounded per user.
+        // Excel exports cover whole periods: bounded per user.
         RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(10)
             ->by('exports:'.($request->user()?->getKey() ?? $request->ip())));
 

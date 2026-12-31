@@ -2,7 +2,7 @@ import 'package:carpet_mobile_core/network/api_client.dart';
 
 import 'subscription_models.dart';
 
-/// The CSV exports (decisions D6 / D7): the server builds every file.
+/// The Excel exports (decisions D6 / D7): the server builds every file.
 enum ExportKind {
   payments('payments'),
   expenses('expenses'),

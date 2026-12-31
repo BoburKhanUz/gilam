@@ -151,7 +151,7 @@ const ru: Dictionary = {
   perInterval: { month: "{price} / мес.", year: "{price} / год" },
   features: {
     analytics: "Аналитика",
-    exports: "Экспорт CSV",
+    exports: "Выгрузка в Excel",
     advanced_reports: "Расширенные отчёты (квартал, год)",
     max_employees: "Лимит сотрудников",
   },

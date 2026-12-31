@@ -5,6 +5,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+/// What the server sends with an export.
+const xlsxContentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 /// Real API responses captured from the development stack (see
 /// docs/mobile/organization/TESTING.md "Contract fixtures").
 Map<String, dynamic> fixture(String name) =>
@@ -18,14 +21,13 @@ Map<String, dynamic> deepCopy(Map<String, dynamic> json) => jsonDecode(jsonEncod
 class FakeResponse {
   const FakeResponse(this.status, this.body, {this.headers = const {}, this.text});
 
-  /// A file download (e.g. a CSV export): [text] is sent as is.
-  factory FakeResponse.file(String text, String filename, {String contentType = 'text/csv; charset=UTF-8'}) =>
-      FakeResponse(
-        200,
-        const {},
-        text: text,
-        headers: {'content-type': contentType, 'content-disposition': 'attachment; filename="$filename"'},
-      );
+  /// A file download (e.g. an Excel export): [text] is sent as is.
+  factory FakeResponse.file(String text, String filename, {String contentType = xlsxContentType}) => FakeResponse(
+    200,
+    const {},
+    text: text,
+    headers: {'content-type': contentType, 'content-disposition': 'attachment; filename="$filename"'},
+  );
 
   factory FakeResponse.ok(Map<String, dynamic> data, {int status = 200}) =>
       FakeResponse(status, {'success': true, 'message': 'OK', 'data': data});

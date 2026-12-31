@@ -35,7 +35,7 @@ customers, prices, staff and settings — each screen and action by
 permission — see `docs/mobile/organization/README.md`. Phase 10 added
 finance and analytics (report periods, expenses, refunds, dashboards),
 Phase 11 SaaS subscriptions (plans, entitlements, the manual subscription
-ledger, CSV exports). The Super Admin Web App (Phase 12, `frontend/`,
+ledger, Excel exports). The Super Admin Web App (Phase 12, `frontend/`,
 Next.js 16) manages factories and their owners, plans, factory
 subscriptions and subscription payments, with a platform dashboard and
 audit log — see `docs/web/super-admin/README.md`. See
