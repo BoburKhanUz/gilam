@@ -23,6 +23,18 @@ abstract final class Fonts {
   /// letters come from [body].
   static const display = 'Manrope';
 
+  /// The name "GilamGo" only: slanted and heavy like the letters of the sign.
+  static const _logotype = 'Poppins';
+
+  static TextStyle logotype({required double size, required Color color}) => TextStyle(
+    fontFamily: _logotype,
+    fontWeight: FontWeight.w800,
+    fontStyle: FontStyle.italic,
+    fontSize: size,
+    height: 1.2,
+    color: color,
+  );
+
   static TextStyle heading(TextStyle? base) =>
       (base ?? const TextStyle()).copyWith(fontFamily: display, fontFamilyFallback: const [body]);
 }

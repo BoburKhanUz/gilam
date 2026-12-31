@@ -15,7 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // The bundled fonts' licence (OFL) travels with the app.
   LicenseRegistry.addLicense(() async* {
-    for (final font in ['Manrope', 'Onest']) {
+    for (final font in ['Manrope', 'Onest', 'Poppins']) {
       yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('assets/fonts/OFL-$font.txt'));
     }
   });

@@ -75,7 +75,7 @@ Any 401 → Welcome ("Sessiya tugadi"). Deep links are the paths above.
 | Spacing | 4 · 8 · 12 · 16 · 24 · 32 |
 | Buttons | filled primary 52 dp high, one per screen; outlined secondary |
 | Touch targets | main actions 52 dp, everything else ≥ 44 dp |
-| Type | Manrope for headings, Onest for text (bundled, SIL OFL; Onest supplies `ʻ` and the Uzbek Cyrillic letters Manrope lacks), text scaling respected |
+| Type | Manrope for headings, Onest for text (bundled, SIL OFL; Onest supplies `ʻ` and the Uzbek Cyrillic letters Manrope lacks), Poppins ExtraBold Italic for the name "GilamGo" beside the sign, text scaling respected |
 
 Status chips always carry words, never colour alone; the timeline uses ✓ / ● / ○
 icons as well as colour. Money is right-aligned in breakdowns; totals are

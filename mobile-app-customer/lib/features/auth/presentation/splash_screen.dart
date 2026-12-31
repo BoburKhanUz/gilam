@@ -17,10 +17,7 @@ class SplashScreen extends StatelessWidget {
         children: [
           const BrandMark(size: 84),
           const SizedBox(height: Gaps.l),
-          Text(
-            context.l10n.appName,
-            style: context.theme.textTheme.headlineMedium?.copyWith(color: context.colors.primary),
-          ),
+          Text(context.l10n.appName, style: BrandName.style(context, size: 28)),
           const SizedBox(height: Gaps.xl),
           SizedBox(
             width: 120,

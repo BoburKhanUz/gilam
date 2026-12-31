@@ -25,16 +25,24 @@ class BrandMark extends StatelessWidget {
 
 /// The sign and the name next to it.
 class BrandName extends StatelessWidget {
-  const BrandName({super.key, this.onNavy = false});
+  const BrandName({super.key, this.size = 40, this.onNavy = false});
 
+  /// Of the sign; the name follows it.
+  final double size;
   final bool onNavy;
+
+  /// White on dark, the brand's navy on light.
+  static TextStyle style(BuildContext context, {required double size, bool onNavy = false}) => Fonts.logotype(
+    size: size,
+    color: onNavy || context.theme.brightness == Brightness.dark ? Colors.white : context.colors.primary,
+  );
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      BrandMark(size: 40, framed: onNavy),
-      const SizedBox(width: 10),
+      BrandMark(size: size, framed: onNavy),
+      SizedBox(width: size / 4),
       Flexible(
         // A logotype: it grows with the text size only a little.
         child: MediaQuery.withClampedTextScaling(
@@ -43,7 +51,7 @@ class BrandName extends StatelessWidget {
             context.l10n.appName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.theme.textTheme.titleLarge?.copyWith(color: onNavy ? Colors.white : context.colors.primary),
+            style: style(context, size: size * 0.525, onNavy: onNavy),
           ),
         ),
       ),

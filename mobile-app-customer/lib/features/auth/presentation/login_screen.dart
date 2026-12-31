@@ -132,7 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// The sign, a title and what the screen is for.
+/// The sign with the name, a title and what the screen is for.
 class AuthHeading extends StatelessWidget {
   const AuthHeading({super.key, required this.title, required this.subtitle});
 
@@ -143,7 +143,7 @@ class AuthHeading extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const BrandMark(size: 64),
+      const BrandName(size: 56),
       const SizedBox(height: 14),
       Semantics(header: true, child: Text(title, style: context.theme.textTheme.headlineMedium)),
       const SizedBox(height: 6),
