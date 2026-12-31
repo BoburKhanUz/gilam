@@ -23,7 +23,7 @@ final class CustomerAddressBook
 {
     public const MAX_ADDRESSES = 20;
 
-    public const FIELDS = ['title', 'address_line', 'apartment', 'entrance', 'floor', 'latitude', 'longitude', 'delivery_notes'];
+    public const FIELDS = ['district_id', 'title', 'address_line', 'apartment', 'entrance', 'floor', 'latitude', 'longitude', 'delivery_notes'];
 
     public function __construct(private readonly AuditLogger $audit) {}
 

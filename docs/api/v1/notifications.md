@@ -27,6 +27,7 @@ recipient.
 | `order.accepted`, `order.rejected`, `order.pickup`, `order.received`, `order.washing`, `order.drying`, `order.ready`, `order.delivering`, `order.completed`, `order.cancelled` | the order's customer | the factory moved the order (cancelled: by the factory) |
 | `order.final_priced` | the order's customer | measured and priced — confirm or decline |
 | `payment.received` | the order's customer | a payment was recorded on the order |
+| `district.opened` | customers who asked | a district they waited for opened |
 | `subscription.expiring` | factory owner | 7 days and 1 day before the running term ends (not if set to cancel at the period end) |
 | `subscription.expired` | factory owner | the term expired (after the grace period) |
 | `subscription.payment_recorded` | factory owner | the platform recorded a subscription payment |

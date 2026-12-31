@@ -1,11 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../areas/application/area_providers.dart';
 import '../data/factory_models.dart';
+import '../data/factory_repository.dart';
 import 'factory_providers.dart';
 import 'location_service.dart';
-
-/// How far an order may go: the widest circle the API searches.
-const _radiusKm = 50.0;
 
 /// A price twice the lowest one weighs as much as this distance.
 const _kmPerDoublePrice = 10.0;
@@ -25,11 +24,14 @@ class OrderCompanies {
 }
 
 /// Asks for the location each time an order starts: near companies cannot be
-/// found without it. A customer who refuses, or has none around, gets the
-/// cheap and good ones.
+/// found without it. A customer who refuses, or is far away, gets the cheap
+/// and good ones. All of them serve the chosen district: a company from
+/// elsewhere is never offered (SERVICE_AREAS.md).
 final orderCompaniesProvider = FutureProvider.autoDispose<OrderCompanies>((ref) async {
+  final districtId = ref.watch(chosenDistrictProvider);
   final known = ref.read(nearbyProvider).value?.location;
   final location = (known?.hasPosition ?? false) ? known! : await ref.read(locationServiceProvider).current(ask: true);
+  if (districtId == null) return OrderCompanies(location, const [], byDistance: false);
   final repository = ref.read(factoryRepositoryProvider);
 
   if (location.hasPosition) {
@@ -38,13 +40,13 @@ final orderCompaniesProvider = FutureProvider.autoDispose<OrderCompanies>((ref) 
     final around = await repository.nearby(
       latitude: location.latitude!,
       longitude: location.longitude!,
-      radiusKm: _radiusKm,
+      districtId: districtId,
     );
     final open = nearAndCheapFirst(around.where((f) => f.acceptsOrders));
     if (open.isNotEmpty) return OrderCompanies(location, open, byDistance: true);
   }
 
-  final cheapest = await repository.cheapest();
+  final cheapest = await repository.cheapest(districtId: districtId);
 
   return OrderCompanies(location, nearAndCheapFirst(cheapest.where((f) => f.acceptsOrders)), byDistance: false);
 });
@@ -64,7 +66,7 @@ List<PublicFactory> nearAndCheapFirst(Iterable<PublicFactory> companies) {
   }
 
   double score(PublicFactory f) =>
-      (f.distanceKm ?? _radiusKm) + priceKm(f) + _kmPerStar * (5 - expectedStars(f.rating));
+      (f.distanceKm ?? FactoryRepository.maxDistanceKm) + priceKm(f) + _kmPerStar * (5 - expectedStars(f.rating));
 
   return companies.toList()..sort((a, b) {
     final byScore = score(a).compareTo(score(b));

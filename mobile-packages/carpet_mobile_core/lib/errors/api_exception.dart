@@ -59,6 +59,13 @@ class ApiException implements Exception {
   static const customerBlocked = 'customer_blocked';
   static const orderAlreadyReviewed = 'order_already_reviewed';
   static const factoryNotAcceptingOrders = 'factory_not_accepting_orders';
+
+  /// The order's address (SERVICE_AREAS.md): the service has not started in
+  /// its district, the company does not go there, or it names no district.
+  static const districtNotOpen = 'district_not_open';
+  static const districtNotServed = 'district_not_served';
+  static const districtRequired = 'district_required';
+  static const districtAlreadyOpen = 'district_already_open';
   static const subscriptionReadOnly = 'subscription_read_only';
   static const featureNotInPlan = 'feature_not_in_plan';
   static const planLimitReached = 'plan_limit_reached';

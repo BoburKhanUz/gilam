@@ -6,12 +6,14 @@ use App\Http\Controllers\Api\V1\Admin\FactoryOwnerController;
 use App\Http\Controllers\Api\V1\Admin\FactorySubscriptionController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\PlatformController;
+use App\Http\Controllers\Api\V1\Admin\ServiceAreaController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\SmsLoginController;
 use App\Http\Controllers\Api\V1\Auth\TelegramLoginController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
+use App\Http\Controllers\Api\V1\Customer\DistrictWaitlistController;
 use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Api\V1\Customer\ProfileController as CustomerProfileController;
@@ -42,6 +44,7 @@ use App\Http\Controllers\Api\V1\Organization\SettingsController;
 use App\Http\Controllers\Api\V1\Organization\SubscriptionController;
 use App\Http\Controllers\Api\V1\Public\EstimateController;
 use App\Http\Controllers\Api\V1\Public\FactoryDirectoryController;
+use App\Http\Controllers\Api\V1\Public\RegionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -112,6 +115,9 @@ Route::prefix('factories')->name('factories.')->controller(FactoryDirectoryContr
     Route::get('{factory}', 'show')->name('show');
 });
 
+// Where the platform works (docs/architecture/SERVICE_AREAS.md).
+Route::get('regions', RegionController::class)->name('regions.index');
+
 // Public estimate: computes, stores nothing (docs/architecture/PRICING_ENGINE.md).
 Route::post('factories/{factory}/estimate', EstimateController::class)
     ->middleware('throttle:estimates')->name('factories.estimate');
@@ -144,6 +150,14 @@ Route::middleware(['auth:sanctum', 'active', 'role:super_admin', 'two-factor'])-
         Route::patch('{factory}', 'update')->name('update');
         Route::post('{factory}/suspend', 'suspend')->name('suspend');
         Route::post('{factory}/activate', 'activate')->name('activate');
+    });
+
+    // Regions and districts, opened one by one (docs/architecture/SERVICE_AREAS.md §2).
+    Route::controller(ServiceAreaController::class)->group(function () {
+        Route::get('regions', 'index')->name('regions.index');
+        Route::get('regions/{region}', 'show')->name('regions.show');
+        Route::patch('regions/{region}', 'updateRegion')->name('regions.update');
+        Route::patch('districts/{district}', 'updateDistrict')->name('districts.update');
     });
 
     // Subscriptions (Phase 11; docs/architecture/SUBSCRIPTION_SAAS.md §10).
@@ -194,6 +208,8 @@ Route::middleware(['auth:sanctum', 'active', 'role:factory_owner,employee', 'ten
             Route::patch('/', 'update')->middleware('can:settings.manage')->name('update');
             Route::get('working-hours', 'workingHours')->middleware('can:settings.view')->name('working-hours.show');
             Route::put('working-hours', 'replaceWorkingHours')->middleware('can:settings.manage')->name('working-hours.update');
+            Route::get('districts', 'districts')->middleware('can:settings.view')->name('districts.show');
+            Route::put('districts', 'replaceDistricts')->middleware('can:settings.manage')->name('districts.update');
         });
 
         // Employee management is owner-only: employees.create/update/delete never take effect for employees.
@@ -327,6 +343,13 @@ Route::middleware(['auth:sanctum', 'active', 'role:customer'])->prefix('customer
         Route::patch('{address}', 'update')->name('update');
         Route::delete('{address}', 'destroy')->name('destroy');
         Route::post('{address}/default', 'makeDefault')->name('default');
+    });
+
+    // "Tell me when my district opens" (docs/architecture/SERVICE_AREAS.md §5).
+    Route::controller(DistrictWaitlistController::class)->prefix('district-waitlist')->name('district-waitlist.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('{district}', 'store')->name('store');
+        Route::delete('{district}', 'destroy')->name('destroy');
     });
 
     Route::get('orders', [CustomerOrderController::class, 'index'])->name('orders.index');

@@ -4,6 +4,7 @@ import '../../../shared/models/json.dart';
 class CustomerAddress {
   const CustomerAddress({
     required this.id,
+    this.districtId,
     required this.title,
     required this.addressLine,
     this.apartment,
@@ -16,6 +17,9 @@ class CustomerAddress {
   });
 
   final int id;
+
+  /// Null for an address saved before the service was split by districts.
+  final int? districtId;
   final String title;
   final String addressLine;
   final String? apartment;
@@ -28,6 +32,7 @@ class CustomerAddress {
 
   factory CustomerAddress.fromJson(Map<String, dynamic> json) => CustomerAddress(
     id: Json.integer(json['id']),
+    districtId: Json.integerOrNull(json['district_id']),
     title: json['title'] as String,
     addressLine: json['address_line'] as String,
     apartment: Json.stringOrNull(json['apartment']),
@@ -41,6 +46,7 @@ class CustomerAddress {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'district_id': districtId,
     'title': title,
     'address_line': addressLine,
     'apartment': apartment,
@@ -56,6 +62,7 @@ class CustomerAddress {
 /// What the address form sends (POST / PATCH).
 class AddressInput {
   const AddressInput({
+    this.districtId,
     required this.title,
     required this.addressLine,
     this.apartment,
@@ -66,6 +73,7 @@ class AddressInput {
     this.deliveryNotes,
   });
 
+  final int? districtId;
   final String title;
   final String addressLine;
   final String? apartment;
@@ -77,6 +85,7 @@ class AddressInput {
 
   /// Coordinates rounded to the API's 6 decimals.
   Map<String, dynamic> toJson() => {
+    'district_id': districtId,
     'title': title,
     'address_line': addressLine,
     'apartment': _blankToNull(apartment),

@@ -36,7 +36,7 @@ class CustomerSurfaceSecurityTest extends TestCase
 
     private function url(string $uri, int $addressId, int $orderId = 1, int $factoryId = 1): string
     {
-        return '/'.str_replace(['{address}', '{order}', '{factory}'], [(string) $addressId, (string) $orderId, (string) $factoryId], $uri);
+        return '/'.str_replace(['{address}', '{order}', '{factory}', '{district}'], [(string) $addressId, (string) $orderId, (string) $factoryId, '1'], $uri);
     }
 
     /** @return array<string, string> */
@@ -52,7 +52,7 @@ class CustomerSurfaceSecurityTest extends TestCase
 
     public function test_the_customer_surface_is_what_was_designed(): void
     {
-        $this->assertCount(18, $this->customerEndpoints());
+        $this->assertCount(21, $this->customerEndpoints());
 
         foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
             if (str_starts_with($route->uri(), 'api/v1/customer/')) {

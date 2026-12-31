@@ -11,12 +11,13 @@ class FactoryRepository {
   final ApiClient _api;
   final LocalStore _store;
 
-  /// `GET factories` (G1). The unfiltered first page is cached for offline browsing.
-  Future<Loaded<ApiPage<PublicFactory>>> browse({String? search, int page = 1}) {
+  /// `GET factories` (G1): the companies that serve a district. The unfiltered
+  /// first page is cached for offline browsing.
+  Future<Loaded<ApiPage<PublicFactory>>> browse({int? districtId, String? search, int page = 1}) {
     Future<ApiPage<PublicFactory>> fetch() => _api.getPage(
       'factories',
       PublicFactory.fromJson,
-      query: {'search': search, 'page': page, 'per_page': 20},
+      query: {'district_id': districtId, 'search': search, 'page': page, 'per_page': 20},
       anonymous: true,
     );
     final cacheable = (search == null || search.isEmpty) && page == 1;
@@ -24,7 +25,7 @@ class FactoryRepository {
 
     return readThrough(
       store: _store,
-      key: 'factories',
+      key: 'factories.$districtId',
       fetch: fetch,
       encode: (p) => {'items': p.items.map(_encode).toList(), 'total': p.total, 'last_page': p.lastPage},
       decode: (json) {
@@ -40,25 +41,26 @@ class FactoryRepository {
     );
   }
 
-  /// The companies with the lowest prices, for a customer who shares no location.
-  Future<List<PublicFactory>> cheapest() async => (await _api.getPage(
+  /// The district's companies with the lowest prices, for a customer who shares no location.
+  Future<List<PublicFactory>> cheapest({required int districtId}) async => (await _api.getPage(
     'factories',
     PublicFactory.fromJson,
-    query: {'sort': 'price', 'per_page': 50},
+    query: {'district_id': districtId, 'sort': 'price', 'per_page': 50},
     anonymous: true,
   )).items;
 
-  Future<List<PublicFactory>> nearby({
-    required double latitude,
-    required double longitude,
-    double radiusKm = 10,
-  }) async {
+  /// The widest circle the API searches: whether a company comes at all is
+  /// decided by the districts it serves, the distance only orders the list.
+  static const maxDistanceKm = 50.0;
+
+  Future<List<PublicFactory>> nearby({required double latitude, required double longitude, int? districtId}) async {
     final data = await _api.get(
       'factories/nearby',
       query: {
         'latitude': latitude.toStringAsFixed(6),
         'longitude': longitude.toStringAsFixed(6),
-        'radius_km': radiusKm,
+        'radius_km': maxDistanceKm,
+        'district_id': districtId,
       },
       anonymous: true,
     );

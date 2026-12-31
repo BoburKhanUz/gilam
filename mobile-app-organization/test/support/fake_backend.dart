@@ -155,6 +155,8 @@ class FakeBackend implements HttpClientAdapter {
     b.json('GET organization/profile', fixture('profile'));
     b.json('GET organization/settings', fixture('settings'));
     b.json('GET organization/settings/working-hours', fixture('working_hours'));
+    b.json('GET regions', fixture('regions'));
+    b.on('GET organization/settings/districts', (_) => FakeResponse.ok({'district_ids': <int>[]}));
     b.on(
       'GET organization/dashboard',
       (r) => FakeResponse(200, fixture(r.queryParameters['period'] == 'month' ? 'dashboard_month' : 'dashboard')),

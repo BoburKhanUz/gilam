@@ -29,6 +29,7 @@ Bosh sahifa (the API enforces the same permission again). "—" = always.
 | Factory profile | `/more/factory` | `factory.view` (edit: `factory.manage`) | `profile` |
 | Settings | `/more/settings` | `settings.view` (edit: `settings.manage`) | `settings` |
 | Working hours | `/more/hours` | `settings.view` (edit: `settings.manage`) | `settings/working-hours` |
+| Districts served | `/more/districts` | `settings.view` (edit: `settings.manage`) | `regions`, `settings/districts` |
 | Report | `/more/report` | `reports.view` | `dashboard?period=&date=` (or custom `from` / `to`); drill-downs to `orders?payment_state=unpaid|partially_paid|overpaid` (`orders.view`) |
 | Analytics (Tahlil, Phase 10) | `/more/analytics` | `analytics.view` | `analytics/trend`, `analytics/services`, `analytics/customers` (top customers only with `customers.view`) |
 | Expenses (Phase 10) | `/more/expenses`, `/more/expenses/:id` | `expenses.view` (edit / receipt: `expenses.update`; delete: `expenses.delete`) | `expenses?period=&category=`, `expenses/{id}`, `PUT`, `DELETE`, `POST/DELETE expenses/{id}/receipt` |

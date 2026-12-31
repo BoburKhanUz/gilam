@@ -12,6 +12,20 @@ flags, minimum order, active services with current prices, `rating`.
 Never: legal name, owner, employees, finances, permissions, audit log,
 subscription (tested).
 
+## GET /api/v1/regions
+
+Every region with its districts and cities, in display order
+([SERVICE_AREAS.md](../../architecture/SERVICE_AREAS.md)). Not paginated.
+`is_open` of a district is true only when its region is open too.
+
+```json
+{ "regions": [ { "id": 1, "code": "andijan", "name": { "uz": "Andijon viloyati", "ru": "Андижанская область" },
+  "districts": [ { "id": 4, "code": "asaka", "name": { "uz": "Asaka tumani", "ru": "Асакинский район" },
+                   "is_city": false, "is_open": true } ] } ] }
+```
+
+**Errors:** 429.
+
 ## GET /api/v1/factories
 
 Browse and search without coordinates (Phase 8, for customers who do not
@@ -22,6 +36,7 @@ paginated (`data.items` + `meta.pagination`).
 |---|---|
 | `search` | optional, ≤ 100 — display name, city or district, case-insensitive; `%` / `_` are literal |
 | `city` | optional, ≤ 100 — city, case-insensitive exact match |
+| `district_id` | optional, from `GET /regions` — only factories serving the district; none while it is closed |
 | `sort` | optional, `name` (default) or `price` — the lowest `price_per_sqm_from` first, factories without one last |
 | `per_page`, `page` | 1–100 (default 20), ≥ 1 |
 
@@ -37,6 +52,7 @@ Factories within `radius_km` of a point, nearest first.
 | `latitude` | required, −90…90 |
 | `longitude` | required, −180…180 |
 | `radius_km` | optional, 0.1…50, default 10 |
+| `district_id` | optional, from `GET /regions` — only factories serving the district; none while it is closed |
 | `limit` | optional, 1…50, default 50 |
 
 Distance = great-circle (Haversine, Earth radius 6371.0088 km) computed in

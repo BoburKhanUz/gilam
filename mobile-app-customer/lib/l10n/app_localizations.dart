@@ -1958,6 +1958,120 @@ abstract class AppLocalizations {
   /// **'Sozlamalarni ochish'**
   String get openSettings;
 
+  /// No description provided for @areaQuestion.
+  ///
+  /// In uz, this message translates to:
+  /// **'Gilamni qayerdan olib ketamiz?'**
+  String get areaQuestion;
+
+  /// No description provided for @areaQuestionHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tumaningizni tanlang: faqat sizga xizmat qiladigan korxonalarni koʻrsatamiz.'**
+  String get areaQuestionHint;
+
+  /// No description provided for @areaChoose.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tumanni tanlash'**
+  String get areaChoose;
+
+  /// No description provided for @areaChange.
+  ///
+  /// In uz, this message translates to:
+  /// **'Oʻzgartirish'**
+  String get areaChange;
+
+  /// No description provided for @areaRegion.
+  ///
+  /// In uz, this message translates to:
+  /// **'Viloyatni tanlang'**
+  String get areaRegion;
+
+  /// No description provided for @areaNotOpenYet.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hali ochilmagan'**
+  String get areaNotOpenYet;
+
+  /// No description provided for @areaClosedTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Hududingizda hali ishlamayapmiz'**
+  String get areaClosedTitle;
+
+  /// No description provided for @areaClosedHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'{district}: xizmat hali yoqilmagan. Ochilganda sizga xabar beramiz.'**
+  String areaClosedHint(String district);
+
+  /// No description provided for @areaTellMe.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ochilganda xabar bering'**
+  String get areaTellMe;
+
+  /// No description provided for @areaWaiting.
+  ///
+  /// In uz, this message translates to:
+  /// **'{district}: ochilganda sizga xabar yuboramiz.'**
+  String areaWaiting(String district);
+
+  /// No description provided for @areaStopWaiting.
+  ///
+  /// In uz, this message translates to:
+  /// **'Xabar kerak emas'**
+  String get areaStopWaiting;
+
+  /// No description provided for @areaChooseOther.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boshqa tuman tanlash'**
+  String get areaChooseOther;
+
+  /// No description provided for @areaNoCompanies.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu tumanda hozir buyurtma oladigan korxona yoʻq.'**
+  String get areaNoCompanies;
+
+  /// No description provided for @areaDistrict.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tuman yoki shahar'**
+  String get areaDistrict;
+
+  /// No description provided for @areaDistrictRequired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tumanni tanlang'**
+  String get areaDistrictRequired;
+
+  /// No description provided for @notifDistrictOpened.
+  ///
+  /// In uz, this message translates to:
+  /// **'{district}: xizmat ochildi. Buyurtma berishingiz mumkin.'**
+  String notifDistrictOpened(String district);
+
+  /// No description provided for @errorDistrictNotOpen.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu manzil joylashgan tumanda xizmat hali ochilmagan.'**
+  String get errorDistrictNotOpen;
+
+  /// No description provided for @errorDistrictNotServed.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bu korxona manzilingiz joylashgan tumanga xizmat qilmaydi. Boshqa korxona yoki manzilni tanlang.'**
+  String get errorDistrictNotServed;
+
+  /// No description provided for @errorDistrictRequired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Manzilingizda tuman koʻrsatilmagan. Manzilni tahrirlab, tumanni tanlang.'**
+  String get errorDistrictRequired;
+
   /// No description provided for @startOrderTitle.
   ///
   /// In uz, this message translates to:

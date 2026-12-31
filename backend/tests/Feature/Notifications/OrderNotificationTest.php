@@ -287,6 +287,6 @@ class OrderNotificationTest extends TestCase
         }
         $this->assertSame(['order.new', 'order.price_confirmed', 'order.price_declined', 'order.cancelled_by_customer'], $audiences['factory_staff']);
         $this->assertSame(['subscription.expiring', 'subscription.expired', 'subscription.payment_recorded'], $audiences['factory_owner']);
-        $this->assertCount(12, $audiences['customer']);
+        $this->assertCount(13, $audiences['customer']);
     }
 }

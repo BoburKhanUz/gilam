@@ -438,6 +438,21 @@
   "acceptsDelivery": "Yetkazib berish xizmati",
   "minimumOrder": "Minimal buyurtma",
   "workingHours": "Ish vaqti",
+  "serviceDistricts": "Xizmat koʻrsatadigan tumanlar",
+  "serviceDistrictsHint": "Gilamni olib keta oladigan tumanlaringizni belgilang. Mijozlar sizni faqat shu tumanlarda koʻradi.",
+  "serviceDistrictsNone": "Tanlanmagan: mijozlar sizni tuman boʻyicha topa olmaydi",
+  "serviceDistrictsCount": "Tanlangan: {count} ta",
+  "@serviceDistrictsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "districtOpen": "Mijozlarga ochiq",
+  "districtNotOpen": "Hali ochilmagan, oldindan tanlash mumkin",
+  "selectAllDistricts": "Hammasini tanlash",
+  "clearDistricts": "Tanlovni olib tashlash",
   "readOnlyHint": "Koʻrish rejimi: oʻzgartirish uchun ruxsat kerak.",
   "open": "Ochiq",
   "closed": "Dam olish",

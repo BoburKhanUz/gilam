@@ -13,6 +13,7 @@ import '../../../shared/widgets/page_bar.dart';
 import '../../../shared/widgets/surfaces.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../areas/application/area_providers.dart';
 import '../../orders/data/order_models.dart';
 import '../application/notification_providers.dart';
 
@@ -93,6 +94,12 @@ class NotificationsScreen extends ConsumerWidget {
                   onTap: (n) {
                     ref.read(notificationsProvider.notifier).markRead(n);
                     if (n.orderId != null) context.go(Routes.order(n.orderId!));
+                    if (n.type == 'district.opened') {
+                      final district = n.data['district_id'];
+                      if (district is int) ref.read(chosenDistrictProvider.notifier).choose(district);
+                      ref.invalidate(regionsProvider);
+                      context.go(Routes.factories);
+                    }
                   },
                 ),
         ),
@@ -213,6 +220,7 @@ class NotificationTile extends StatelessWidget {
     return switch (n.type) {
       'order.final_priced' => l.notifFinalPriced(amount),
       'payment.received' => l.notifPaymentReceived(amount),
+      'district.opened' => l.notifDistrictOpened('${n.data['district_${context.languageCode}'] ?? ''}'),
       _ when _status != null && n.type.startsWith('order.') => l.notifStatus(context.statusLabel(_status!)),
       _ => l.notifUnknown,
     };
@@ -249,6 +257,8 @@ class NotificationTile extends StatelessWidget {
               ? Icons.price_check_rounded
               : n.type == 'payment.received'
               ? Icons.payments_outlined
+              : n.type == 'district.opened'
+              ? Icons.location_on_outlined
               : status == null
               ? Icons.notifications_outlined
               : StatusBadge.iconOf(status),

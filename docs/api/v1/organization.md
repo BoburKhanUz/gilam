@@ -60,6 +60,19 @@ must be a non-negative integer (decimals → 422).
 
 `settings.view`. **200** `data.working_hours` (up to 7 entries, Monday = 1).
 
+## GET /api/v1/organization/settings/districts
+
+`settings.view`. **200** `data.district_ids`: the districts the factory
+drives to (ids from `GET /regions`).
+
+## PUT /api/v1/organization/settings/districts
+
+`settings.manage`. `district_ids`: the whole list, from any region, also
+districts that are not open yet; `[]` = none. Unknown or repeated ids → 422.
+Customers of a district see the factory once it is open
+([SERVICE_AREAS.md](../../architecture/SERVICE_AREAS.md) §3).
+Audited: `factory.districts_updated`.
+
 ## PUT /api/v1/organization/settings/working-hours
 
 `settings.manage`. Replaces the whole week:

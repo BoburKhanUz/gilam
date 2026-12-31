@@ -990,6 +990,70 @@ class AppLocalizationsUz extends AppLocalizations {
   String get openSettings => 'Sozlamalarni ochish';
 
   @override
+  String get areaQuestion => 'Gilamni qayerdan olib ketamiz?';
+
+  @override
+  String get areaQuestionHint => 'Tumaningizni tanlang: faqat sizga xizmat qiladigan korxonalarni koʻrsatamiz.';
+
+  @override
+  String get areaChoose => 'Tumanni tanlash';
+
+  @override
+  String get areaChange => 'Oʻzgartirish';
+
+  @override
+  String get areaRegion => 'Viloyatni tanlang';
+
+  @override
+  String get areaNotOpenYet => 'Hali ochilmagan';
+
+  @override
+  String get areaClosedTitle => 'Hududingizda hali ishlamayapmiz';
+
+  @override
+  String areaClosedHint(String district) {
+    return '$district: xizmat hali yoqilmagan. Ochilganda sizga xabar beramiz.';
+  }
+
+  @override
+  String get areaTellMe => 'Ochilganda xabar bering';
+
+  @override
+  String areaWaiting(String district) {
+    return '$district: ochilganda sizga xabar yuboramiz.';
+  }
+
+  @override
+  String get areaStopWaiting => 'Xabar kerak emas';
+
+  @override
+  String get areaChooseOther => 'Boshqa tuman tanlash';
+
+  @override
+  String get areaNoCompanies => 'Bu tumanda hozir buyurtma oladigan korxona yoʻq.';
+
+  @override
+  String get areaDistrict => 'Tuman yoki shahar';
+
+  @override
+  String get areaDistrictRequired => 'Tumanni tanlang';
+
+  @override
+  String notifDistrictOpened(String district) {
+    return '$district: xizmat ochildi. Buyurtma berishingiz mumkin.';
+  }
+
+  @override
+  String get errorDistrictNotOpen => 'Bu manzil joylashgan tumanda xizmat hali ochilmagan.';
+
+  @override
+  String get errorDistrictNotServed =>
+      'Bu korxona manzilingiz joylashgan tumanga xizmat qilmaydi. Boshqa korxona yoki manzilni tanlang.';
+
+  @override
+  String get errorDistrictRequired => 'Manzilingizda tuman koʻrsatilmagan. Manzilni tahrirlab, tumanni tanlang.';
+
+  @override
   String get startOrderTitle => 'Korxonani tanlang';
 
   @override

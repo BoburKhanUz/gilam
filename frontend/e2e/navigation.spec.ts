@@ -19,6 +19,7 @@ const pages = [
   { path: "/plans", heading: t.plans.title },
   { path: "/payments", heading: t.payments.title },
   { path: "/audit", heading: t.audit.title },
+  { path: "/regions", heading: t.regions.title },
 ];
 
 /** SQL against this run's throwaway database (never the development one). */

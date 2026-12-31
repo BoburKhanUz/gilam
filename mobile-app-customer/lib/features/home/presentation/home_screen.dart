@@ -10,6 +10,8 @@ import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/line_icon.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../areas/application/area_providers.dart';
+import '../../areas/presentation/area_gate.dart';
 import '../../auth/application/session_controller.dart';
 import '../../factories/application/factory_providers.dart';
 import '../../factories/data/factory_models.dart';
@@ -37,6 +39,7 @@ class HomeScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             refreshOrders(ref.invalidate);
+            ref.invalidate(regionsProvider);
             ref.invalidate(nearbyProvider);
             ref.invalidate(factoryBrowseProvider);
             ref.invalidate(unreadCountProvider);
@@ -81,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
               ),
               ..._awaitingBanners(context, open.value?.items ?? const []),
               _ActiveOrder(orders: open),
-              const _NearbySection(),
+              AreaGate(builder: (_) => const _NearbySection()),
               _RecentOrders(),
             ],
           ),
@@ -256,6 +259,8 @@ class _NearbySection extends ConsumerWidget {
     final l = context.l10n;
     final nearby = ref.watch(nearbyProvider);
     final located = nearby.value?.location.hasPosition ?? false;
+    // The district's other companies when none is around the customer.
+    final around = located && nearby.value!.factories.isNotEmpty;
     final browse = ref.watch(factoryBrowseProvider(''));
 
     Widget cards(List<PublicFactory> factories) => Column(
@@ -272,23 +277,24 @@ class _NearbySection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(
-          located ? l.nearbyServices : l.popularServices,
+          around ? l.nearbyServices : l.popularServices,
           linkLabel: l.seeAll,
           onLink: () => context.go(Routes.factories),
         ),
         const Padding(padding: EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, 10), child: _HomeSearch()),
+        const Padding(padding: EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, 10), child: AreaBar()),
         if (nearby.value?.location.status.isRefused ?? false)
           Padding(padding: const EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, 10), child: Text(l.locationDenied)),
-        if (located)
-          nearby.value!.factories.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
-                  child: Text(l.noNearbyFactories),
-                )
-              : cards(nearby.value!.factories)
+        if (around)
+          cards(nearby.value!.factories)
         else
           browse.when(
-            data: (page) => cards(page.items),
+            data: (page) => page.items.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Gaps.page),
+                    child: Text(l.areaNoCompanies),
+                  )
+                : cards(page.items),
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(horizontal: Gaps.page),
               child: SkeletonBox(height: 110),

@@ -1,7 +1,7 @@
 # Super Admin — platform views (v1, Phase 12)
 
 All endpoints: Bearer token, **SUPER_ADMIN only** (`role:super_admin`);
-owner, employee and customer tokens get 403, no token 401. Read-only.
+owner, employee and customer tokens get 403, no token 401. Read-only, except the service areas at the end.
 Design and decisions: `docs/architecture/SUPER_ADMIN_WEB.md` (D2, D4, D6).
 Schemas: `PlatformDashboard`, `PlatformSubscriptionPayment`,
 `PlatformAuditLog` in [../openapi.yaml](../openapi.yaml). Money: whole soʻm.
@@ -54,3 +54,28 @@ period (optional, on `created_at`), `per_page`, `page`.
   contain personal data the platform does not need (D2).
 
 `data.actions` lists every audit action with its scope (filter choices).
+
+## GET /api/v1/admin/regions
+
+The switches of the service areas
+([SERVICE_AREAS.md](../../architecture/SERVICE_AREAS.md) §2), not read-only
+like the views above. `data.regions` (`Region`): `is_open`,
+`open_districts_count` of `districts_count`, `factories_count` (active, takes
+orders, serves a district there), `waiting_count` (customers).
+
+## GET /api/v1/admin/regions/{region}
+
+The same with `districts` (`District`), each with its own `is_open`,
+`required_factories`, `factories_count` and `waiting_count`.
+
+## PATCH /api/v1/admin/regions/{region}
+
+`is_open` (required). The districts keep their own switches. Audit:
+`region.opened` / `region.closed`.
+
+## PATCH /api/v1/admin/districts/{district}
+
+`is_open` and / or `required_factories` (1–100). The number is advice: a
+district can be opened with fewer. Audit: `district.opened` /
+`district.closed` (with the factories counted at that moment),
+`district.updated` (the number).

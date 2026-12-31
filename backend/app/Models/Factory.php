@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -143,6 +144,12 @@ class Factory extends Model
     public function workingHours(): HasMany
     {
         return $this->hasMany(FactoryWorkingHour::class)->orderBy('day_of_week');
+    }
+
+    /** The districts it drives to (App\Domain\ServiceAreas\SetFactoryDistricts). @return BelongsToMany<District, $this> */
+    public function districts(): BelongsToMany
+    {
+        return $this->belongsToMany(District::class, 'factory_districts');
     }
 
     /** @return HasMany<Subscription, $this> */

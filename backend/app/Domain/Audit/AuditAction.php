@@ -10,6 +10,7 @@ enum AuditAction: string
     case FACTORY_PROFILE_UPDATED = 'factory.profile_updated';
     case FACTORY_SETTINGS_UPDATED = 'factory.settings_updated';
     case FACTORY_WORKING_HOURS_UPDATED = 'factory.working_hours_updated';
+    case FACTORY_DISTRICTS_UPDATED = 'factory.districts_updated';
     case FACTORY_LOGO_UPDATED = 'factory.logo_updated';
     case FACTORY_SUSPENDED = 'factory.suspended';
     case FACTORY_ACTIVATED = 'factory.activated';
@@ -64,6 +65,12 @@ enum AuditAction: string
     case SUBSCRIPTION_PLAN_UPDATED = 'subscription_plan.updated';
     case SUBSCRIPTION_PLAN_ACTIVATED = 'subscription_plan.activated';
     case SUBSCRIPTION_PLAN_DEACTIVATED = 'subscription_plan.deactivated';
+
+    case REGION_OPENED = 'region.opened';
+    case REGION_CLOSED = 'region.closed';
+    case DISTRICT_OPENED = 'district.opened';
+    case DISTRICT_CLOSED = 'district.closed';
+    case DISTRICT_UPDATED = 'district.updated';
 
     case CUSTOMER_CREATED = 'customer.created';
     case CUSTOMER_UPDATED = 'customer.updated';

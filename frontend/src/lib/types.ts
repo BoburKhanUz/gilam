@@ -109,6 +109,37 @@ export type SubscriptionPlan = {
   updated_at: string;
 };
 
+type LocalizedName = { uz: string; ru: string };
+
+/** Region (docs/api/v1/admin-platform.md); `districts` only for a single one. */
+export type Region = {
+  id: number;
+  code: string;
+  name: LocalizedName;
+  is_open: boolean;
+  opened_at: string | null;
+  districts_count: number;
+  open_districts_count: number;
+  factories_count: number;
+  waiting_count: number;
+  districts?: District[];
+};
+
+export type District = {
+  id: number;
+  region_id: number;
+  code: string;
+  name: LocalizedName;
+  is_city: boolean;
+  is_center: boolean;
+  /** Its own switch; customers are served when the region is open too. */
+  is_open: boolean;
+  opened_at: string | null;
+  required_factories: number;
+  factories_count: number;
+  waiting_count: number;
+};
+
 export type FeatureCatalogueEntry = { key: string; type: "flag" | "limit" };
 
 /** SubscriptionPayment (admin view). */

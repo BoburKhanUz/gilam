@@ -23,7 +23,9 @@ class FactoryDirectoryController extends Controller
     {
         $pattern = $request->likePattern();
 
-        $page = $this->directory->visible()
+        $district = $request->districtId();
+
+        $page = ($district === null ? $this->directory->visible() : $this->directory->serving($district))
             ->with(['workingHours', 'media', 'currentSubscription.plan'])
             ->withMin('squareMetrePrices as price_per_sqm_from', 'amount')
             ->withRating()
@@ -43,7 +45,7 @@ class FactoryDirectoryController extends Controller
     public function nearby(NearbyFactoriesRequest $request): JsonResponse
     {
         $factories = $this->directory
-            ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit())
+            ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit(), $request->districtId())
             ->load(['workingHours', 'media', 'currentSubscription.plan'])
             ->loadMin('squareMetrePrices as price_per_sqm_from', 'amount')
             ->loadAvg('reviews as rating_average', 'rating')

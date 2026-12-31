@@ -22,6 +22,7 @@ import '../../features/expenses/presentation/expense_form_screen.dart';
 import '../../features/expenses/presentation/expenses_screen.dart';
 import '../../features/factory/presentation/factory_profile_screen.dart';
 import '../../features/factory/presentation/report_screen.dart';
+import '../../features/factory/presentation/service_districts_screen.dart';
 import '../../features/factory/presentation/settings_screen.dart';
 import '../../features/factory/presentation/working_hours_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -55,6 +56,7 @@ abstract final class Routes {
   static const factory = '/more/factory';
   static const settings = '/more/settings';
   static const workingHours = '/more/hours';
+  static const districts = '/more/districts';
   static const report = '/more/report';
   static const analytics = '/more/analytics';
   static const expenses = '/more/expenses';
@@ -91,7 +93,11 @@ List<String> permissionsFor(String location) => switch (location) {
   _ when location.startsWith(Routes.employees) => [Perm.employeesView],
   _ when location.startsWith(Routes.newEmployee) => [Perm.employeesCreate],
   _ when location.startsWith(Routes.factory) => [Perm.factoryView],
-  _ when location.startsWith(Routes.settings) || location.startsWith(Routes.workingHours) => [Perm.settingsView],
+  _
+      when location.startsWith(Routes.settings) ||
+          location.startsWith(Routes.workingHours) ||
+          location.startsWith(Routes.districts) =>
+    [Perm.settingsView],
   _ when location.startsWith(Routes.report) => [Perm.reportsView],
   _ when location.startsWith(Routes.analytics) => [Perm.analyticsView],
   _ when location.startsWith(Routes.expenses) => [Perm.expensesView],
@@ -215,6 +221,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'factory', builder: (_, _) => const FactoryProfileScreen()),
                   GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
                   GoRoute(path: 'hours', builder: (_, _) => const WorkingHoursScreen()),
+                  GoRoute(path: 'districts', builder: (_, _) => const ServiceDistrictsScreen()),
                   GoRoute(path: 'report', builder: (_, _) => const ReportScreen()),
                   GoRoute(path: 'analytics', builder: (_, _) => const AnalyticsScreen()),
                   GoRoute(

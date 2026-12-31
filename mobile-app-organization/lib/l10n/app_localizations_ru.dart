@@ -1026,6 +1026,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get workingHours => 'Часы работы';
 
   @override
+  String get serviceDistricts => 'Районы обслуживания';
+
+  @override
+  String get serviceDistrictsHint =>
+      'Отметьте районы, откуда вы можете забирать ковры. Клиенты увидят вас только в этих районах.';
+
+  @override
+  String get serviceDistrictsNone => 'Не выбраны: клиенты не найдут вас по району';
+
+  @override
+  String serviceDistrictsCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get districtOpen => 'Открыт для клиентов';
+
+  @override
+  String get districtNotOpen => 'Ещё не открыт, можно выбрать заранее';
+
+  @override
+  String get selectAllDistricts => 'Выбрать все';
+
+  @override
+  String get clearDistricts => 'Снять выбор';
+
+  @override
   String get readOnlyHint => 'Только просмотр: для изменений нужны права.';
 
   @override

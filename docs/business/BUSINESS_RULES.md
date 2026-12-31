@@ -452,6 +452,7 @@ nothing outside this matrix is ever sent.
 | Customer confirmed / declined the final price, cancelled the order | the owner + active employees with `orders.view` |
 | Order accepted, rejected, pickup, received, final price ready (measurement completed), washing, drying, ready, delivering, completed, cancelled by the factory | the order's customer (their app account) |
 | Payment received (not refunds) | the order's customer |
+| A district opened | the customers who asked to be told, once |
 | Subscription ends in 7 days, in 1 day (trial or paid term; not when cancelled at the period end), expired, subscription payment recorded | the factory owner only |
 
 - Recipients are always derived server-side from the order / factory.
@@ -476,6 +477,21 @@ nothing outside this matrix is ever sent.
 - Read state is per user on the server. Notifications are kept 12 months;
   device tokens are removed at logout / session end, when FCM reports them
   invalid, and after 60 days unused.
+
+## 16b. Service Areas
+
+`docs/architecture/SERVICE_AREAS.md`; decided by the owner.
+
+- The Super Admin opens a region first, then each of its districts
+  separately. Customers are served only where both are open.
+- Each district has its own number of companies it should have before it
+  opens (3; 5 for a region's centre). It is advice, not a lock.
+- A company chooses the districts it drives to, in any region.
+- A customer sees only companies serving their district. In a closed
+  district they see none — never another place's companies — and can ask to
+  be told when it opens.
+- The server checks the district again when an app order is placed.
+- Closing a district or region changes no order already placed.
 
 ## 17. Promotions
 
