@@ -153,7 +153,7 @@ const uz = {
   perInterval: { month: "{price} / oy", year: "{price} / yil" },
   features: {
     analytics: "Tahlil",
-    exports: "CSV eksport",
+    exports: "Excelga yuklash",
     advanced_reports: "Kengaytirilgan hisobotlar (chorak, yil)",
     max_employees: "Xodimlar chegarasi",
   },

@@ -7,7 +7,7 @@ import '../application/subscription_providers.dart';
 import '../data/subscription_models.dart';
 import '../data/subscription_repository.dart';
 
-/// "Share CSV" in an app bar: downloads the server's export of what the
+/// "Share Excel file" in an app bar: downloads the server's export of what the
 /// screen shows (same filters) and opens the share sheet. Shown only when
 /// the plan includes exports; the server checks permission and plan again.
 class ExportButton extends ConsumerStatefulWidget {
@@ -43,7 +43,7 @@ class _ExportButtonState extends ConsumerState<ExportButton> {
 
     return IconButton(
       key: Key('export-${widget.kind.path}'),
-      tooltip: context.l10n.shareCsv,
+      tooltip: context.l10n.shareExcel,
       onPressed: _busy ? null : _export,
       icon: _busy
           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))

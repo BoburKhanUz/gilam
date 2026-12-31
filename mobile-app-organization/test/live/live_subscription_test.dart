@@ -1,7 +1,6 @@
 @Tags(['live'])
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:carpet_mobile_core/errors/api_exception.dart';
@@ -31,7 +30,7 @@ void main() {
     return api;
   }
 
-  test('context summary, subscription screen and CSV exports parse from the live API', () async {
+  test('context summary, subscription screen and Excel exports arrive from the live API', () async {
     final api = await signIn(env['LIVE_LOGIN']!, env['LIVE_PASSWORD']!);
     final context = await AuthRepository(api).context();
     expect(context.subscription.known, isTrue);
@@ -42,12 +41,11 @@ void main() {
 
     if (context.subscription.allows(PlanFeature.exports)) {
       final file = await repo.export(ExportKind.payments, const PeriodQuery(PeriodType.month).toQuery());
-      expect(file.contentType, startsWith('text/csv'));
-      expect(file.filename, startsWith('payments_'));
-      expect(file.bytes.take(3), [0xEF, 0xBB, 0xBF], reason: 'UTF-8 BOM for Excel');
-      expect(utf8.decode(file.bytes.skip(3).toList()).split('\r\n').first, startsWith('id,paid_at,order_number'));
+      expect(file.contentType, contains('spreadsheetml'));
+      expect(file.filename, allOf(startsWith('payments_'), endsWith('.xlsx')));
+      expect(file.bytes.take(2), [0x50, 0x4B], reason: 'an .xlsx file is a zip');
       final report = await repo.export(ExportKind.report, const PeriodQuery.today().toQuery());
-      expect(utf8.decode(report.bytes.skip(3).toList()), contains('net_cash,'));
+      expect(report.bytes.take(2), [0x50, 0x4B]);
     }
     await AuthRepository(api).logout();
   }, skip: skip);

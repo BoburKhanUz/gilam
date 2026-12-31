@@ -1612,7 +1612,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get featureAnalytics => 'Tahlil';
 
   @override
-  String get featureExports => 'CSV eksport';
+  String get featureExports => 'Excelga yuklash';
 
   @override
   String get featureAdvancedReports => 'Kengaytirilgan hisobotlar (chorak, yil)';
@@ -1655,7 +1655,7 @@ class AppLocalizationsUz extends AppLocalizations {
       'Chorak, yil va 31 kundan uzun davrlar kengaytirilgan hisobotlar bilan ochiladi.';
 
   @override
-  String get featureUnavailableExports => 'CSV eksport joriy tarifda yoʻq.';
+  String get featureUnavailableExports => 'Excelga yuklash joriy tarifda yoʻq.';
 
   @override
   String get errorReadOnly => 'Obuna faol emas: oʻzgartirib boʻlmaydi. Obuna uchun platformaga murojaat qiling.';
@@ -1669,7 +1669,7 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
-  String get shareCsv => 'CSV ulashish';
+  String get shareExcel => 'Excel faylini ulashish';
 
   @override
   String get activityHint => 'Bu yerda buyurtmalar tarixidagi voqealar koʻrinadi.';

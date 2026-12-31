@@ -11,9 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The factory's payments journal (Phase 9 G6 / Phase 10): one filter shared
- * by the paginated list and the CSV export, so both return the same rows
- * and totals. Scoped to the given factory explicitly (a streamed export
- * runs after the request pipeline).
+ * by the paginated list and the Excel export, so both return the same rows
+ * and totals. Scoped to the given factory explicitly.
  */
 final class PaymentJournal
 {

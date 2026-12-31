@@ -737,7 +737,7 @@
   "renewalNote": "Obunani yangilash yoki tarifni oʻzgartirish uchun platforma maʼmuriyatiga murojaat qiling. Ilova ichida toʻlov yoʻq.",
   "planIncludes": "Tarifga kiradi",
   "featureAnalytics": "Tahlil",
-  "featureExports": "CSV eksport",
+  "featureExports": "Excelga yuklash",
   "featureAdvancedReports": "Kengaytirilgan hisobotlar (chorak, yil)",
   "employeesUsage": "Xodimlar: {count} / {total}",
   "@employeesUsage": {
@@ -779,7 +779,7 @@
   "featureUnavailable": "Tarifingizga kirmaydi",
   "featureUnavailableAnalytics": "Tahlil boʻlimi joriy tarifda yoʻq. Tarifni oʻzgartirish uchun platformaga murojaat qiling.",
   "featureUnavailableAdvanced": "Chorak, yil va 31 kundan uzun davrlar kengaytirilgan hisobotlar bilan ochiladi.",
-  "featureUnavailableExports": "CSV eksport joriy tarifda yoʻq.",
+  "featureUnavailableExports": "Excelga yuklash joriy tarifda yoʻq.",
   "errorReadOnly": "Obuna faol emas: oʻzgartirib boʻlmaydi. Obuna uchun platformaga murojaat qiling.",
   "noSubscriptionBanner": "Obuna yoʻq: maʼlumotlarni koʻrish mumkin, oʻzgartirib boʻlmaydi.",
   "errorPlanLimit": "Tarif boʻyicha xodimlar chegarasiga yetildi ({total}).",
@@ -790,7 +790,7 @@
       }
     }
   },
-  "shareCsv": "CSV ulashish",
+  "shareExcel": "Excel faylini ulashish",
   "activityHint": "Bu yerda buyurtmalar tarixidagi voqealar koʻrinadi.",
   "notifications": "Bildirishnomalar",
   "notificationsEmpty": "Hozircha bildirishnomalar yoʻq",

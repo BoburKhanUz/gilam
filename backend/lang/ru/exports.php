@@ -1,0 +1,77 @@
+<?php
+
+// Excel exports of the organization app (docs/api/v1/subscriptions.md).
+return [
+    'sheets' => ['payments' => 'Оплаты', 'expenses' => 'Расходы', 'report' => 'Отчёт'],
+
+    'columns' => [
+        'id' => 'ID',
+        'paid_at' => 'Дата',
+        'order_number' => 'Заказ',
+        'customer' => 'Клиент',
+        'type' => 'Тип',
+        'method' => 'Способ оплаты',
+        'status' => 'Статус',
+        'amount' => 'Сумма, сум',
+        'reference' => 'Номер чека',
+        'spent_on' => 'Дата',
+        'category' => 'Статья',
+        'description' => 'Комментарий',
+        'created_by' => 'Кто внёс',
+        'created_at' => 'Время внесения',
+        'metric' => 'Показатель',
+        'value' => 'Значение',
+    ],
+
+    'totals' => ['payments' => 'Получено', 'refunds' => 'Возвращено', 'net' => 'Чистое поступление', 'expenses' => 'Итого'],
+
+    'types' => ['payment' => 'Оплата', 'refund' => 'Возврат'],
+    'methods' => ['cash' => 'Наличные', 'card' => 'Карта', 'bank_transfer' => 'Банковский перевод', 'online' => 'Онлайн'],
+    'statuses' => ['pending' => 'Ожидает', 'completed' => 'Завершена', 'failed' => 'Не прошла', 'cancelled' => 'Отменена'],
+    'categories' => [
+        'electricity' => 'Электроэнергия',
+        'water' => 'Вода',
+        'gas' => 'Газ',
+        'rent' => 'Аренда',
+        'salary' => 'Зарплата',
+        'detergent' => 'Моющие средства',
+        'transport' => 'Транспорт',
+        'equipment_repair' => 'Ремонт оборудования',
+        'advertising' => 'Реклама',
+        'other' => 'Прочее',
+    ],
+
+    'report' => [
+        'sections' => [
+            'period' => 'Период',
+            'orders' => 'Заказы',
+            'money' => 'Деньги, сум',
+            'by_method' => 'По способам оплаты, сум',
+            'expenses_by_category' => 'Расходы по статьям, сум',
+            'balances' => 'Долги и переплаты, сейчас',
+            'pipeline' => 'Заказы в работе, сейчас',
+        ],
+        'from' => 'Начало',
+        'to' => 'Конец',
+        'orders' => ['created' => 'Новые', 'completed' => 'Завершённые', 'cancelled' => 'Отменённые', 'rejected' => 'Отклонённые'],
+        'area_washed_sqm' => 'Выстирано, м²',
+        'billed_order_value' => 'Сумма завершённых заказов',
+        'average_order_value' => 'Средний заказ',
+        'cash_collected' => 'Получено денег',
+        'refunds' => 'Возвраты',
+        'net_cash' => 'Чистое поступление',
+        'expenses' => 'Расходы',
+        'operating_result' => 'Результат (чистое поступление − расходы)',
+        'method' => ['collected' => ':method: получено', 'refunds' => ':method: возвращено', 'net' => ':method: чистое поступление'],
+        'receivables' => ['outstanding' => 'Долги клиентов, сум', 'orders_with_balance' => 'Заказы с долгом'],
+        'credits' => ['outstanding' => 'К возврату клиентам, сум', 'orders_with_credit' => 'Заказы с переплатой'],
+        'pipeline' => [
+            'new' => 'Новые',
+            'accepted' => 'Принятые',
+            'awaiting_measurement' => 'Ожидают замера',
+            'in_process' => 'Стирка и сушка',
+            'ready' => 'Готовы',
+            'delivering' => 'Доставляются',
+        ],
+    ],
+];

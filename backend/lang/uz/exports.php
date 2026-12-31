@@ -1,0 +1,77 @@
+<?php
+
+// Excel exports of the organization app (docs/api/v1/subscriptions.md).
+return [
+    'sheets' => ['payments' => 'Toʻlovlar', 'expenses' => 'Xarajatlar', 'report' => 'Hisobot'],
+
+    'columns' => [
+        'id' => 'ID',
+        'paid_at' => 'Sana',
+        'order_number' => 'Buyurtma',
+        'customer' => 'Mijoz',
+        'type' => 'Turi',
+        'method' => 'Toʻlov usuli',
+        'status' => 'Holati',
+        'amount' => 'Summa, soʻm',
+        'reference' => 'Chek raqami',
+        'spent_on' => 'Sana',
+        'category' => 'Turi',
+        'description' => 'Izoh',
+        'created_by' => 'Kim kiritgan',
+        'created_at' => 'Kiritilgan vaqti',
+        'metric' => 'Koʻrsatkich',
+        'value' => 'Qiymat',
+    ],
+
+    'totals' => ['payments' => 'Qabul qilindi', 'refunds' => 'Qaytarildi', 'net' => 'Sof tushum', 'expenses' => 'Jami'],
+
+    'types' => ['payment' => 'Toʻlov', 'refund' => 'Qaytarish'],
+    'methods' => ['cash' => 'Naqd', 'card' => 'Karta', 'bank_transfer' => 'Bank oʻtkazmasi', 'online' => 'Onlayn'],
+    'statuses' => ['pending' => 'Kutilmoqda', 'completed' => 'Yakunlangan', 'failed' => 'Oʻtmagan', 'cancelled' => 'Bekor qilingan'],
+    'categories' => [
+        'electricity' => 'Elektr energiyasi',
+        'water' => 'Suv',
+        'gas' => 'Gaz',
+        'rent' => 'Ijara',
+        'salary' => 'Ish haqi',
+        'detergent' => 'Yuvish vositalari',
+        'transport' => 'Transport',
+        'equipment_repair' => 'Uskuna taʼmiri',
+        'advertising' => 'Reklama',
+        'other' => 'Boshqa',
+    ],
+
+    'report' => [
+        'sections' => [
+            'period' => 'Davr',
+            'orders' => 'Buyurtmalar',
+            'money' => 'Pul, soʻm',
+            'by_method' => 'Toʻlov usullari boʻyicha, soʻm',
+            'expenses_by_category' => 'Xarajatlar turlari boʻyicha, soʻm',
+            'balances' => 'Qarz va ortiqcha toʻlov, hozir',
+            'pipeline' => 'Jarayondagi buyurtmalar, hozir',
+        ],
+        'from' => 'Boshlanishi',
+        'to' => 'Tugashi',
+        'orders' => ['created' => 'Yangi', 'completed' => 'Yakunlangan', 'cancelled' => 'Bekor qilingan', 'rejected' => 'Rad etilgan'],
+        'area_washed_sqm' => 'Yuvilgan maydon, m²',
+        'billed_order_value' => 'Yakunlangan buyurtmalar summasi',
+        'average_order_value' => 'Oʻrtacha buyurtma',
+        'cash_collected' => 'Qabul qilingan pul',
+        'refunds' => 'Qaytarilgan',
+        'net_cash' => 'Sof tushum',
+        'expenses' => 'Xarajatlar',
+        'operating_result' => 'Natija (sof tushum − xarajatlar)',
+        'method' => ['collected' => ':method: qabul qilindi', 'refunds' => ':method: qaytarildi', 'net' => ':method: sof tushum'],
+        'receivables' => ['outstanding' => 'Mijozlar qarzi, soʻm', 'orders_with_balance' => 'Qarzi bor buyurtmalar'],
+        'credits' => ['outstanding' => 'Mijozlarga qaytarilishi kerak, soʻm', 'orders_with_credit' => 'Ortiqcha toʻlangan buyurtmalar'],
+        'pipeline' => [
+            'new' => 'Yangi',
+            'accepted' => 'Qabul qilingan',
+            'awaiting_measurement' => 'Oʻlchov kutilmoqda',
+            'in_process' => 'Yuvish va quritishda',
+            'ready' => 'Tayyor',
+            'delivering' => 'Yetkazilmoqda',
+        ],
+    ],
+];

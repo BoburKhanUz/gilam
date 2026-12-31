@@ -176,7 +176,7 @@ On a real Android phone, from the internal-testing install:
   Russian, offline banner, sign out.
 - Organization: sign in as owner and as an employee with few permissions,
   accept an order through to completion, record a payment, an expense with
-  a receipt photo, a CSV export, the subscription screen.
+  a receipt photo, an Excel export, the subscription screen.
 - Both: a Super Admin account is refused; with two-factor authentication on
   (required in production) the message is "this account is for the
   administrator panel".

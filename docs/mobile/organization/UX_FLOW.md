@@ -136,7 +136,7 @@ subscription has ended (reading works, changes are refused — the server
 answers every change with "subscription ended"). Tahlil outside the plan
 shows why instead of loading; quarter / year chips carry a lock without
 advanced reports; adding an employee at the plan limit explains the limit.
-"Share CSV" on the report, expenses and payments journal sends the server's
+"Share Excel file" on the report, expenses and payments journal sends the server's
 file (the screen's filters) to the share sheet when the plan includes
 exports.
 

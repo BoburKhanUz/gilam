@@ -71,8 +71,8 @@ refunded, then `no_credit`, dashboard / journal show it; J analytics for the
 same period; the other factory's owner gets 404 on the expense and the
 refund; K the employee is refused expenses / analytics / report it does not
 hold. `live_subscription_test.dart` (Phase 11, read-only): the context
-summary equals the subscription screen, the CSV exports arrive with a BOM
-and their header; with `LIVE_LIMITED_LOGIN` the typed `feature_not_in_plan`
+summary equals the subscription screen, the Excel exports arrive as
+`.xlsx` files; with `LIVE_LIMITED_LOGIN` the typed `feature_not_in_plan`
 refusals for analytics and export. Run it on a development stack.
 
 ## Screenshots

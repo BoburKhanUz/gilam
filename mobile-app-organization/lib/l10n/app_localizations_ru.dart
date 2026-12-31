@@ -1612,7 +1612,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get featureAnalytics => 'Аналитика';
 
   @override
-  String get featureExports => 'Экспорт CSV';
+  String get featureExports => 'Выгрузка в Excel';
 
   @override
   String get featureAdvancedReports => 'Расширенные отчёты (квартал, год)';
@@ -1654,7 +1654,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get featureUnavailableAdvanced => 'Квартал, год и периоды длиннее 31 дня доступны с расширенными отчётами.';
 
   @override
-  String get featureUnavailableExports => 'Экспорт CSV недоступен на текущем тарифе.';
+  String get featureUnavailableExports => 'Выгрузка в Excel недоступна на текущем тарифе.';
 
   @override
   String get errorReadOnly => 'Подписка не активна: изменения недоступны. Обратитесь к платформе.';
@@ -1668,7 +1668,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get shareCsv => 'Поделиться CSV';
+  String get shareExcel => 'Поделиться файлом Excel';
 
   @override
   String get activityHint => 'Здесь видны события из истории заказов.';

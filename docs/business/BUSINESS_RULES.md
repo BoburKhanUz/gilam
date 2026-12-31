@@ -432,7 +432,7 @@ Phase 11 rules (decisions D1–D11, `docs/architecture/SUBSCRIPTION_SAAS.md`):
 - **Employee limit**: non-deleted employees of any status count, the owner
   never; hard limit at creation (422 `plan_limit_reached`); a downgrade
   removes nobody; 0 = none, absent = unlimited (D4).
-- **Exports**: CSV only (UTF-8 with BOM) of the payments journal, expenses
+- **Exports**: Excel (`.xlsx`) of the payments journal, expenses
   and the report summary, from the same queries as the screens; needs the
   view permission and the `exports` feature (D6, D7).
 - **Subscription payments** are manual (money that arrived outside the

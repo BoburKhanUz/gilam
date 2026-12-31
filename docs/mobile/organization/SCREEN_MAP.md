@@ -34,7 +34,7 @@ Bosh sahifa (the API enforces the same permission again). "—" = always.
 | Expenses (Phase 10) | `/more/expenses`, `/more/expenses/:id` | `expenses.view` (edit / receipt: `expenses.update`; delete: `expenses.delete`) | `expenses?period=&category=`, `expenses/{id}`, `PUT`, `DELETE`, `POST/DELETE expenses/{id}/receipt` |
 | New / edit expense | `/expense-new`, `/expense-edit/:id` | `expenses.create` / `expenses.update` | `POST expenses` (JSON or multipart with `receipt`), `PUT expenses/{id}` |
 | Subscription (Obuna, Phase 11) | `/more/subscription` | `subscription.view` | `organization/subscription` |
-| · Share CSV (Phase 11) | report / expenses / journal | the list's permission; shown only when the plan includes `exports` | `organization/exports/report | expenses | payments` |
+| · Share Excel file (Phase 11) | report / expenses / journal | the list's permission; shown only when the plan includes `exports` | `organization/exports/report | expenses | payments` |
 | Language | `/more/language` | — | local |
 | Change password | `/more/password` | — | `auth/change-password` |
 | Sign out | Koʻproq | — | `auth/logout` |

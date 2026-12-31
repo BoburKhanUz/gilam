@@ -273,8 +273,9 @@ Whatever is approved reuses the Phase 10 query layer (`ReportPeriod`,
 `FactoryDashboard`, the journal and expense queries) — no second set of
 formulas. Rows are streamed (cursor, `StreamedResponse`), Asia/Tashkent
 dates, integer soʻm, the same period rules and permissions, plus the
-`exports` feature. CSV needs no dependency; XLSX and PDF would each need a
-new backend library.
+`exports` feature. Phase 11 shipped CSV; since 31 December 2026 the files are
+Excel (`.xlsx`, `openspout/openspout`) with labels in the app language and
+the list's totals. PDF would need another library.
 
 ## 13. Mobile
 
@@ -308,7 +309,7 @@ new backend library.
 | D3 | Read-only scope | Every GET keeps working (orders, customers, history, reports); every write is refused (403 `subscription_read_only`). Features the plan lists (analytics, exports) stay readable — reading is never blocked by expiry |
 | D4 | `max_employees` semantics | Count non-deleted employees (all statuses), owner excluded; hard limit at creation; missing key = unlimited? → recommend **absent = unlimited**, explicit `0` = none |
 | D5 | What "advanced reports" gates | Dashboard periods beyond the current month's scope: `quarter`, `year` and custom ranges longer than 31 days; today / week / month stay basic |
-| D6 | Export formats | **CSV only** (UTF-8 with BOM so Excel shows Cyrillic and ʻ; semicolon-free comma CSV); XLSX and PDF deferred (not specified, need new libraries) |
+| D6 | Export formats | **CSV only** (UTF-8 with BOM so Excel shows Cyrillic and ʻ; semicolon-free comma CSV); XLSX and PDF deferred (not specified, need new libraries) — **replaced by Excel (`.xlsx`) on 31 December 2026** at the owner's request |
 | D7 | Export datasets and where | Payments journal, expenses, report summary (dashboard figures) for a period — API endpoints; organization app offers "Share CSV" (needs `share_plus` + a temp file) — or API-only now and UI in Phase 12 web |
 | D8 | `subscription.manage` | Unused in Phase 11 (the Super Admin changes subscriptions, §47); documented, not removed |
 | D9 | HTTP status for gates | 403 with codes `feature_not_in_plan` / `subscription_read_only`; 422 `plan_limit_reached` (not 402) |
@@ -357,7 +358,7 @@ new backend library.
 | Employee limit | `CreateEmployee` — factory row lock, count of non-deleted employees, 422 `plan_limit_reached` with `limit`, `allowed`, `used` |
 | Read-only factories and customers (D10) | `Factory::acceptsAppOrders()` — `PlaceOrder` (app source), directory, profile and estimate `accepts_orders` |
 | Factory creation (D1) | `subscription_plan_id` required, optional `subscription_payment` |
-| Exports (D6 / D7) | `ExportController` over `PaymentJournal`, `ExpenseJournal` (the Phase 10 list queries, extracted — the list endpoints use the same classes) and `FactoryDashboard`; `App\Support\CsvExport` (BOM, CRLF, formula guard, streamed); limiter `exports` 10 / min per user |
+| Exports (D6 / D7) | `ExportController` over `PaymentJournal`, `ExpenseJournal` (the Phase 10 list queries, extracted — the list endpoints use the same classes) and `FactoryDashboard`; `App\Support\ExcelExport` (typed cells, no formulas, constant memory; CSV until 31 December 2026); limiter `exports` 10 / min per user |
 | Scheduler | `subscriptions:sync`, hourly, without overlapping |
 | Audit | `subscription.assigned`, `subscription.plan_changed`, `subscription.renewed`, `subscription.cancelled`, `subscription.status_changed` (system actor), `subscription_payment.recorded`, `subscription_plan.created / updated / activated / deactivated` |
 
