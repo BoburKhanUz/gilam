@@ -10,7 +10,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appName => 'Чистка ковров';
+  String get appName => 'GilamGo';
 
   @override
   String get devBadge => 'DEV';
@@ -154,15 +154,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get signIn => 'Войти';
 
   @override
-  String get signUp => 'Регистрация';
-
-  @override
-  String get signInTitle => 'Вход в аккаунт';
-
-  @override
-  String get signUpTitle => 'Создайте аккаунт';
-
-  @override
   String get phone => 'Номер телефона';
 
   @override
@@ -187,9 +178,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginWithPhone => 'Войти по номеру телефона';
 
   @override
-  String get invalidCredentials => 'Неверный номер телефона или пароль.';
-
-  @override
   String get phoneHint => 'XX XXX XX XX';
 
   @override
@@ -208,15 +196,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nameRequired => 'Введите имя.';
 
   @override
-  String get emailInvalid => 'Неверный e-mail.';
-
-  @override
-  String get haveAccount => 'Уже есть аккаунт? Войти';
-
-  @override
-  String get noAccount => 'Нет аккаунта? Зарегистрируйтесь';
-
-  @override
   String get orDivider => 'или';
 
   @override
@@ -226,19 +205,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get telegramStepStart => 'Нажмите «Start» в боте';
 
   @override
-  String get telegramStepStartHint => 'Кнопка ниже откроет нашего Telegram-бота.';
+  String get telegramStepStartHint => 'Кнопка ниже откроет бота GilamGo';
 
   @override
   String get telegramStepPhone => 'Отправьте свой номер';
 
   @override
-  String get telegramStepPhoneHint => 'Бот покажет кнопку «Отправить номер».';
+  String get telegramStepPhoneHint => 'Бот покажет кнопку «Отправить номер»';
 
   @override
   String get telegramStepCode => 'Скопируйте код и вернитесь в приложение';
 
   @override
-  String get telegramStepCodeHint => 'Код из 6 цифр придёт сразу.';
+  String get telegramStepCodeHint => 'Код из 6 цифр придёт сразу';
 
   @override
   String get telegramOpen => 'Открыть Telegram';
@@ -250,10 +229,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get telegramCodeTitle => 'Введите код';
 
   @override
-  String get telegramCodeHint => 'Введите код из 6 цифр, который прислал бот.';
-
-  @override
-  String get telegramCodeLabel => 'Код из бота';
+  String get telegramCodeHint => 'Введите код из 6 цифр, который прислал бот GilamGo.';
 
   @override
   String get telegramConfirm => 'Подтвердить';
@@ -268,7 +244,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get telegramCodeWrong => 'Код неверный или устарел. Проверьте и введите снова.';
 
   @override
-  String get telegramNoCode => 'Код не пришёл? Отправьте боту свой номер ещё раз.';
+  String get telegramNoCode => 'Код не пришёл? Нажмите «Старт» в боте ещё раз.';
 
   @override
   String get telegramNotOpened => 'Не удалось открыть Telegram. Проверьте, что он установлен.';
@@ -277,19 +253,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get telegramExpired => 'Время входа истекло. Откройте Telegram и начните снова.';
 
   @override
-  String get telegramUnavailable => 'Вход через Telegram пока не работает. Войдите с паролем.';
-
-  @override
-  String get phoneVerificationLater => 'Подтверждение номера по SMS появится позже.';
+  String get telegramUnavailable => 'Вход через Telegram сейчас не работает. Войдите по коду из SMS.';
 
   @override
   String get navHome => 'Главная';
 
   @override
   String get navFactories => 'Компании';
-
-  @override
-  String get navServices => 'Услуги';
 
   @override
   String get navOrders => 'Заказы';
@@ -331,11 +301,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recentOrders => 'Последние заказы';
-
-  @override
-  String finalPriceBanner(String number) {
-    return '$number: итоговая цена готова — подтвердите';
-  }
 
   @override
   String get noOrdersYet => 'Заказов пока нет';
@@ -644,9 +609,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cannotCancelHint => 'Чтобы отменить, позвоните на фабрику.';
 
   @override
-  String get finalPriceReady => 'Итоговая цена готова';
-
-  @override
   String get finalPriceExplain => 'Ваши ковры измерены. После подтверждения начнётся стирка.';
 
   @override
@@ -880,7 +842,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get phoneNotVerified => 'Не подтверждён';
 
   @override
-  String get phoneChangeNotice => 'Сменить номер можно будет после появления SMS-подтверждения.';
+  String get phoneChangeNotice => 'Сменить номер в приложении пока нельзя.';
 
   @override
   String get emailChangeNeedsPassword => 'Чтобы изменить e-mail, введите текущий пароль.';
@@ -915,10 +877,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get profileSaved => 'Сохранено';
-
-  @override
-  String get privacyText =>
-      'Мы храним только данные, нужные для заказа: имя, номер телефона, адреса и заказы. Ваши адреса видите только вы; фабрика видит лишь адрес, указанный в её заказе. Пароль хранится в зашифрованном виде, ключ входа — только в защищённом хранилище этого устройства. Приложение не передаёт личные данные для рекламы или аналитики.';
 
   @override
   String version(String version) {
@@ -971,28 +929,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get errorStillProcessing => 'Запрос ещё выполняется. Повторите через несколько секунд — дубликата не будет.';
 
   @override
-  String get servicesComingSoonTitle => 'Каталог услуг скоро появится';
-
-  @override
-  String get servicesComingSoonBody => 'Пока услуги и цены можно посмотреть на странице каждой компании.';
-
-  @override
-  String get servicesBrowseCompanies => 'Смотреть компании';
-
-  @override
   String get appSection => 'Приложение';
-
-  @override
-  String get invalidCredentialsEmail => 'Неверный e-mail или пароль.';
-
-  @override
-  String get passwordRuleLength => 'Не менее 8 символов';
-
-  @override
-  String get passwordRuleLetter => 'Хотя бы одна буква';
-
-  @override
-  String get passwordRuleDigit => 'Хотя бы одна цифра';
 
   @override
   String get notificationsToday => 'Сегодня';
@@ -1023,4 +960,143 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get wizardStay => 'Остаться';
+
+  @override
+  String get orderAction => 'Заказать';
+
+  @override
+  String pricePerSqmFrom(String price) {
+    return 'от $price / м²';
+  }
+
+  @override
+  String get nearAndCheapFirst => 'Сначала близкие и недорогие';
+
+  @override
+  String get cheapFirst => 'Сначала самые недорогие';
+
+  @override
+  String get allowLocationHint => 'Разрешите доступ к местоположению, чтобы мы показали компании рядом с вами.';
+
+  @override
+  String get enableLocationHint =>
+      'Включите определение местоположения на телефоне, чтобы мы показали компании рядом с вами.';
+
+  @override
+  String get allowLocation => 'Разрешить';
+
+  @override
+  String get openSettings => 'Открыть настройки';
+
+  @override
+  String get startOrderTitle => 'Выберите компанию';
+
+  @override
+  String ordersAwaiting(int count) {
+    return 'Заказов ждут подтверждения цены: $count';
+  }
+
+  @override
+  String get signInSubtitle => 'Введите номер телефона, мы отправим код по SMS.';
+
+  @override
+  String privacyConsent(String privacy) {
+    return 'Продолжая, вы принимаете условия раздела «$privacy».';
+  }
+
+  @override
+  String get smsCodeTitle => 'Введите код из SMS';
+
+  @override
+  String smsCodeSent(String phone) {
+    return 'Код отправлен по SMS на номер $phone.';
+  }
+
+  @override
+  String get codeLabel => 'Код из 6 цифр';
+
+  @override
+  String smsResendIn(String time) {
+    return 'Запросить код снова можно через $time.';
+  }
+
+  @override
+  String get smsNotReceived => 'Код не пришёл?';
+
+  @override
+  String get smsResend => 'Отправить код снова';
+
+  @override
+  String get smsUnavailable => 'SMS сейчас не работает. Войдите через Telegram.';
+
+  @override
+  String get smsExpired => 'Код устарел. Запросите новый.';
+
+  @override
+  String get smsNoCodeCopied => 'Код из 6 цифр не скопирован. Скопируйте код из SMS.';
+
+  @override
+  String get nameTitle => 'Давайте знакомиться';
+
+  @override
+  String get nameSubtitle => 'Номер подтверждён. Как предприятию к вам обращаться?';
+
+  @override
+  String get nameHint => 'Например, Дильноза';
+
+  @override
+  String get nameStart => 'Начать';
+
+  @override
+  String get telegramEnterCode => 'Ввести код';
+
+  @override
+  String get telegramOpenFirst => 'Сначала откройте Telegram и нажмите «Старт» в боте.';
+
+  @override
+  String get confirmPriceBadge => 'Подтвердите цену';
+
+  @override
+  String get progressAccepted => 'Принят';
+
+  @override
+  String get progressWashed => 'Постирали';
+
+  @override
+  String get finalPriceBannerTitle => 'Итоговая цена готова — подтвердите';
+
+  @override
+  String get currency => 'сум';
+
+  @override
+  String get addMore => 'Добавить ещё';
+
+  @override
+  String extraService(String price) {
+    return 'Доп. услуга · $price';
+  }
+
+  @override
+  String get choose => 'Выбрать';
+
+  @override
+  String get estimateNoteMeasured => 'Итоговая цена определяется после замера на фабрике.';
+
+  @override
+  String get timelineAwaiting => 'Измерено — подтвердите цену';
+
+  @override
+  String get avatarChange => 'Изменить фото';
+
+  @override
+  String get privacyData => 'Мы храним только данные, нужные для заказа: имя, номер телефона, адреса и заказы.';
+
+  @override
+  String get privacyAddresses => 'Ваши адреса видите только вы; фабрика видит лишь адрес, указанный в её заказе.';
+
+  @override
+  String get privacyKey => 'Ключ входа хранится только в защищённом хранилище этого устройства.';
+
+  @override
+  String get privacyNoAds => 'Приложение не передаёт личные данные для рекламы или аналитики.';
 }

@@ -49,7 +49,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.title, style: context.theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(widget.title, style: context.theme.textTheme.titleLarge),
             if (widget.explanation != null) ...[
               const SizedBox(height: Gaps.s),
               Text(

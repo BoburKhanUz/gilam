@@ -6,10 +6,16 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/context_ext.dart';
+import '../../../shared/widgets/page_bar.dart';
 import '../../../shared/widgets/form_fields.dart';
+import '../../../shared/widgets/line_icon.dart';
+import '../../../shared/widgets/surfaces.dart';
+import '../../../shared/widgets/code_field.dart';
 import '../application/session_controller.dart';
 import '../data/auth_models.dart';
+import 'code_entry.dart';
 
 /// Opens a link outside the app; false when nothing on the phone can.
 final linkOpenerProvider = Provider<Future<bool> Function(Uri)>(
@@ -30,8 +36,11 @@ class TelegramLoginScreen extends ConsumerStatefulWidget {
 class _TelegramLoginScreenState extends ConsumerState<TelegramLoginScreen> {
   final _code = TextEditingController();
 
-  /// The sign-in the bot was opened for; the code step shows while it is set.
+  /// The sign-in the bot was opened for.
   TelegramLogin? _login;
+
+  /// The code step shows instead of the steps.
+  var _entering = false;
   var _busy = false;
   String? _error;
 
@@ -53,8 +62,12 @@ class _TelegramLoginScreenState extends ConsumerState<TelegramLoginScreen> {
       if (!mounted) return;
       final l = context.l10n;
       setState(() {
-        if (e.code == ApiException.telegramLoginExpired) _login = null;
-        _code.clear();
+        if (e.code == ApiException.telegramLoginExpired) {
+          _login = null;
+          _entering = false;
+        }
+        // Without network the typed code stays for the next try.
+        if (!e.isOffline) _code.clear();
         _error = e.firstFieldError('code') != null
             ? l.telegramCodeWrong
             : ErrorMessage.of(l, e, context: ErrorContext.signIn).title;
@@ -79,6 +92,7 @@ class _TelegramLoginScreenState extends ConsumerState<TelegramLoginScreen> {
     setState(() {
       if (opened) {
         _login = login;
+        _entering = true;
       } else {
         _error = context.l10n.telegramNotOpened;
       }
@@ -87,152 +101,187 @@ class _TelegramLoginScreenState extends ConsumerState<TelegramLoginScreen> {
 
   Future<void> _verify() async {
     final login = _login;
-    if (login == null || _code.text.length != _codeLength) return;
+    if (login == null || _code.text.length != CodeField.length) return;
     await _run(() => ref.read(sessionProvider.notifier).signInWithTelegram(request: login.request, code: _code.text));
   }
 
-  Future<void> _paste() async {
-    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
-    final code = RegExp(r'(?<!\d)\d{3}\s?\d{3}(?!\d)').firstMatch(text)?.group(0)?.replaceAll(RegExp(r'\s'), '');
-    if (!mounted) return;
-    if (code == null) {
-      setState(() => _error = context.l10n.telegramNoCodeCopied);
-
-      return;
-    }
-    _code.text = code;
-    await _verify();
-  }
+  void _enterCode() => setState(() {
+    _entering = _login != null;
+    // A code belongs to a sign-in the bot knows about.
+    _error = _login == null ? context.l10n.telegramOpenFirst : null;
+  });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
-    body: SafeArea(
-      child: ListView(padding: const EdgeInsets.all(Gaps.xl), children: _login == null ? _steps() : _codeEntry()),
-    ),
-  );
-
-  List<Widget> _steps() {
+  Widget build(BuildContext context) {
     final l = context.l10n;
 
-    return [
-      _Title(l.telegramSignIn),
-      const SizedBox(height: Gaps.xl),
-      _Step(1, l.telegramStepStart, l.telegramStepStartHint),
-      _Step(2, l.telegramStepPhone, l.telegramStepPhoneHint),
-      _Step(3, l.telegramStepCode, l.telegramStepCodeHint),
-      ..._errorBox(),
-      const SizedBox(height: Gaps.l),
-      BusyButton(label: l.telegramOpen, icon: Icons.telegram, busy: _busy, onPressed: _openTelegram),
-    ];
-  }
-
-  List<Widget> _codeEntry() {
-    final l = context.l10n;
-
-    return [
-      _Title(l.telegramCodeTitle),
-      const SizedBox(height: Gaps.s),
-      Text(
-        l.telegramCodeHint,
-        style: context.theme.textTheme.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-      ),
-      const SizedBox(height: Gaps.xl),
-      TextField(
-        key: const Key('telegram-code'),
-        controller: _code,
-        readOnly: _busy,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.done,
-        textAlign: TextAlign.center,
-        maxLength: _codeLength,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_codeLength)],
-        style: context.theme.textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: 10,
-          fontFeatures: const [FontFeature.tabularFigures()],
+    return PopScope(
+      // Back from the code goes to the steps, not out of the sign-in.
+      canPop: !_entering,
+      onPopInvokedWithResult: (popped, _) => popped
+          ? null
+          : setState(() {
+              _entering = false;
+              _error = null;
+            }),
+      child: Scaffold(
+        backgroundColor: context.colors.surface,
+        appBar: PageBar(background: context.colors.surface, title: _entering ? l.telegramCodeTitle : l.telegramSignIn),
+        body: SafeArea(
+          child: _entering
+              ? CodeEntry(
+                  fieldKey: const Key('telegram-code'),
+                  errorKey: const Key('telegram-error'),
+                  hint: Text(l.telegramCodeHint),
+                  controller: _code,
+                  busy: _busy,
+                  error: _error,
+                  onConfirm: _verify,
+                  onNothingCopied: () => setState(() => _error = l.telegramNoCodeCopied),
+                  onEdited: () => _error == null ? null : setState(() => _error = null),
+                  footer: [
+                    Text(
+                      l.telegramNoCode,
+                      textAlign: TextAlign.center,
+                      style: context.theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 14,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                    TextButton(onPressed: _busy ? null : _openTelegram, child: Text(l.telegramOpenAgain)),
+                  ],
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(Gaps.page, 6, Gaps.page, Gaps.xl),
+                  children: [
+                    const _Bridge(),
+                    const SizedBox(height: 26),
+                    _Step(1, l.telegramStepStart, l.telegramStepStartHint),
+                    _Step(2, l.telegramStepPhone, l.telegramStepPhoneHint),
+                    _Step(3, l.telegramStepCode, l.telegramStepCodeHint, last: true),
+                  ],
+                ),
         ),
-        decoration: InputDecoration(labelText: l.telegramCodeLabel, counterText: ''),
-        onChanged: (_) => _verify(),
+        // The way out to Telegram is always in sight, however long the steps are.
+        bottomNavigationBar: _entering
+            ? null
+            : ActionBar(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_error != null) ...[
+                      FormErrorBox(_error!, textKey: const Key('telegram-error')),
+                      const SizedBox(height: Gaps.m),
+                    ],
+                    BusyButton(
+                      label: l.telegramOpen,
+                      leading: const LineIcon(Icons.telegram, size: 22),
+                      busy: _busy,
+                      onPressed: _openTelegram,
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      onPressed: _busy ? null : _enterCode,
+                      child: Text(l.telegramEnterCode),
+                    ),
+                  ],
+                ),
+              ),
       ),
-      ..._errorBox(),
-      const SizedBox(height: Gaps.m),
-      TextButton.icon(
-        onPressed: _busy ? null : _paste,
-        icon: const Icon(Icons.content_paste_rounded),
-        label: Text(l.telegramPasteCode),
-      ),
-      const SizedBox(height: Gaps.l),
-      BusyButton(label: l.telegramConfirm, busy: _busy, onPressed: _verify),
-      const SizedBox(height: Gaps.xl),
-      Text(
-        l.telegramNoCode,
-        textAlign: TextAlign.center,
-        style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-      ),
-      TextButton(onPressed: _busy ? null : _openTelegram, child: Text(l.telegramOpenAgain)),
-    ];
+    );
   }
-
-  List<Widget> _errorBox() => [
-    if (_error != null) ...[
-      const SizedBox(height: Gaps.l),
-      FormErrorBox(_error!, textKey: const Key('telegram-error')),
-    ],
-  ];
-
-  static const _codeLength = 6;
 }
 
-class _Title extends StatelessWidget {
-  const _Title(this.text);
-
-  final String text;
+/// The app and Telegram, side by side: where the customer goes and returns.
+class _Bridge extends StatelessWidget {
+  const _Bridge();
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: context.theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700));
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      height: 168,
+      decoration: BoxDecoration(color: BrandColors.navy, borderRadius: BorderRadius.circular(Radii.sheet - 4)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const BrandMark(size: 72, framed: true),
+          const SizedBox(width: Gaps.l),
+          for (final color in const [Colors.white, BrandColors.red, Colors.white])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Transform.rotate(angle: 0.7854, child: Container(width: 7, height: 7, color: color)),
+            ),
+          const SizedBox(width: Gaps.l),
+          Container(
+            width: 72,
+            height: 72,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+            child: const LineIcon(Icons.send_outlined, size: 36, color: BrandColors.navy),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Step extends StatelessWidget {
-  const _Step(this.number, this.title, this.hint);
+  const _Step(this.number, this.title, this.hint, {this.last = false});
 
   final int number;
   final String title;
   final String hint;
+  final bool last;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Gaps.xl),
-    child: MergeSemantics(
+  Widget build(BuildContext context) => MergeSemantics(
+    child: IntrinsicHeight(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.colors.primaryContainer,
-              borderRadius: BorderRadius.circular(Radii.control),
-            ),
-            child: Text(
-              '$number',
-              style: context.theme.textTheme.titleMedium?.copyWith(
-                color: context.colors.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
+          Column(
+            children: [
+              Container(
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(Radii.tile - 1),
+                ),
+                child: Text(
+                  '$number',
+                  style: context.theme.textTheme.titleSmall?.copyWith(
+                    color: context.colors.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+              if (!last)
+                Expanded(
+                  child: SizedBox(width: 2, child: ColoredBox(color: context.colors.primaryContainer)),
+                ),
+            ],
           ),
-          const SizedBox(width: Gaps.l),
+          const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: context.theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: Gaps.xs),
-                Text(hint, style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-              ],
+            child: Padding(
+              padding: EdgeInsets.only(top: 6, bottom: last ? 0 : 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.theme.textTheme.titleSmall?.copyWith(fontSize: 16)),
+                  const SizedBox(height: 3),
+                  Text(
+                    hint,
+                    style: context.theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 14,
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

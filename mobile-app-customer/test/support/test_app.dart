@@ -33,7 +33,17 @@ class FakeLocation implements LocationService {
   LocationResult result;
 
   @override
-  Future<LocationResult> current({required bool ask}) async => result;
+  Future<LocationResult> current({required bool ask}) async {
+    if (ask) asked++;
+
+    return result;
+  }
+
+  int asked = 0;
+  final opened = <LocationStatus>[];
+
+  @override
+  Future<void> openSettings(LocationStatus status) async => opened.add(status);
 }
 
 class TestHarness {

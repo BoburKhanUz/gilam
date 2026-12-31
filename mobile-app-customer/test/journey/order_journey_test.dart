@@ -5,6 +5,7 @@ import 'package:carpet_customer/features/home/presentation/home_screen.dart';
 import 'package:carpet_customer/features/orders/application/order_providers.dart';
 import 'package:carpet_customer/features/orders/presentation/order_detail_screen.dart';
 import 'package:carpet_customer/features/orders/presentation/order_placed_screen.dart';
+import 'package:carpet_customer/shared/widgets/labeled_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,14 +47,17 @@ void main() {
   testWidgets('login → factory → estimate → address → order → detail → final price → confirmation', (tester) async {
     final backend = FakeBackend.withFixtures();
     backend.on(
-      'POST auth/login',
-      (_) => FakeResponse(200, {
-        'success': true,
-        'message': 'Login successful.',
-        'data': {
-          'user': fixtureData('me')['user'],
-          'token': {'type': 'Bearer', 'access_token': 'cp_journey', 'expires_at': '2099-01-01T00:00:00+00:00'},
-        },
+      'POST auth/sms/start',
+      (_) => FakeResponse.ok({
+        'sms_login': {'request': 'a-secret', 'expires_at': '2099-01-01T00:00:00+00:00', 'resend_in': 60},
+      }, status: 201),
+    );
+    backend.on(
+      'POST auth/sms/verify',
+      (_) => FakeResponse.ok({
+        'user': fixtureData('me')['user'],
+        'token': {'type': 'Bearer', 'access_token': 'cp_journey', 'expires_at': '2099-01-01T00:00:00+00:00'},
+        'new_account': false,
       }),
     );
     backend.on(
@@ -76,9 +80,10 @@ void main() {
     expect(find.byType(WelcomeScreen), findsOneWidget);
     await tester.tap(find.text('Kirish'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, '900000021');
-    await tester.enterText(find.byType(TextFormField).last, 'demo-pass-1');
-    await tester.tap(find.widgetWithText(FilledButton, 'Kirish'));
+    await tester.enterText(find.byType(TextFormField), '900000021');
+    await tester.tap(find.widgetWithText(FilledButton, 'Davom etish'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('sms-code')), '482915');
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
 
@@ -120,14 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('delivery-switch')));
     await tester.pumpAndSettle();
-    expect(find.text('Home'), findsOneWidget, reason: 'the default address is preselected');
-    await tester.tap(find.byKey(const Key('wizard-next')));
-    await tester.pumpAndSettle();
-
-    // 5. Review and place (the delivery charge line is now priced too).
-    await settleEstimate(tester);
-    expect(find.text('Taxminiy hisob'), findsOneWidget);
-    expect(find.text('Yakuniy narx oʻlchovdan keyin aniqlanadi.'), findsOneWidget);
+    expect(find.textContaining('Home · '), findsOneWidget, reason: 'the default address is preselected');
     await tester.scrollUntilVisible(
       find.byKey(const Key('order-note')),
       300,
@@ -135,6 +133,13 @@ void main() {
     );
     await tester.enterText(find.byKey(const Key('order-note')), 'Iltimos, oldindan qoʻngʻiroq qiling');
     await tester.pumpAndSettle(); // provider changes reach listeners on the next frame
+    await tester.tap(find.byKey(const Key('wizard-next')));
+    await tester.pumpAndSettle();
+
+    // 5. Review and place (the delivery charge line is now priced too).
+    await settleEstimate(tester);
+    expect(find.text('Taxminiy hisob'), findsOneWidget);
+    expect(find.text('Yakuniy narx oʻlchovdan keyin aniqlanadi.'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Buyurtma berish'));
     await tester.pumpAndSettle();
 
@@ -169,11 +174,11 @@ void main() {
     containerOf(tester).invalidate(orderDetailProvider(2));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Yakuniy narx tayyor'),
+      find.text('Narx tasdiqlanishi kutilmoqda'),
       -300,
       scrollable: find.byType(Scrollable).hitTestable().first,
     );
-    expect(find.text('Yakuniy narx tayyor'), findsOneWidget);
+    expect(find.text('Narx tasdiqlanishi kutilmoqda'), findsOneWidget);
     expect(find.text('+6${nbsp}840 soʻm'), findsWidgets);
     expect(find.byKey(const Key('cancel-order')), findsNothing, reason: 'while awaiting, cancelling means declining');
 
@@ -209,7 +214,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(backend.sent('POST customer/orders/2/confirm-final'), hasLength(1));
-    expect(find.text('Yakuniy narx tayyor'), findsNothing);
+    expect(find.text('Narx tasdiqlanishi kutilmoqda'), findsNothing);
     expect(find.text('Narx tasdiqlandi. Yuvish tez orada boshlanadi.'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Narx tasdiqlandi'),
@@ -337,7 +342,10 @@ void main() {
     await tester.tap(find.text('Manzil qoʻshish'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Ish'));
-    await tester.enterText(find.widgetWithText(TextFormField, 'Manzil'), 'Toshkent, Yunusobod 4, 12-uy');
+    await tester.enterText(
+      find.descendant(of: find.widgetWithText(LabeledField, 'Manzil'), matching: find.byType(TextFormField)),
+      'Toshkent, Yunusobod 4, 12-uy',
+    );
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Saqlash'));
     await tester.tap(find.widgetWithText(FilledButton, 'Saqlash'));
     await tester.pumpAndSettle();
@@ -378,6 +386,9 @@ void main() {
     expect(backend.sent('POST notifications/${priced['id']}/read'), hasLength(1));
     expect(find.byType(OrderDetailScreen), findsOneWidget);
 
+    // The order covers the tabs: back to them, then Home.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bosh sahifa'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Bildirishnomalar'));

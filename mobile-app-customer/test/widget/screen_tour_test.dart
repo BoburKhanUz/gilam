@@ -15,7 +15,6 @@ const _sizes = [('phone', Size(1080, 2400)), ('360dp', Size(990, 2000)), ('narro
 
 final _signedIn = [
   Routes.home,
-  Routes.services,
   Routes.factories,
   Routes.factory(1),
   Routes.newOrder(1),
@@ -33,7 +32,7 @@ final _signedIn = [
   Routes.addressEdit(1),
 ];
 
-final _signedOut = [Routes.welcome, Routes.login, Routes.telegramLogin, Routes.register];
+final _signedOut = [Routes.welcome, Routes.login, Routes.telegramLogin, Routes.privacy];
 
 Future<void> _go(WidgetTester tester, String location) async {
   ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).read(routerProvider).go(location);

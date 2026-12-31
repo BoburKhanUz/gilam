@@ -12,21 +12,26 @@ final authRepositoryProvider = Provider((ref) => AuthRepository(ref.watch(apiCli
 
 /// Who is signed in. [user] can be null when signed in offline with no cached user yet.
 class Session {
-  const Session.signedOut({this.expired = false}) : user = null, isSignedIn = false;
+  const Session.signedOut({this.expired = false}) : user = null, isSignedIn = false, needsName = false;
 
-  const Session.signedIn(this.user) : isSignedIn = true, expired = false;
+  const Session.signedIn(this.user, {this.needsName = false}) : isSignedIn = true, expired = false;
 
   final AppUser? user;
   final bool isSignedIn;
 
   /// The previous session ended with a 401 (token expired or revoked).
   final bool expired;
+
+  /// A new account from an SMS sign-in: the name is asked before anything else.
+  final bool needsName;
 }
 
-/// The session lifecycle (CUSTOMER_MOBILE_APP.md §8). OTP-ready: a
-/// verification step would sit between credentials and [Session.signedIn].
+/// The session lifecycle (CUSTOMER_MOBILE_APP.md §8).
 class SessionController extends AsyncNotifier<Session> {
   static const _userCacheKey = 'user';
+  static const _needsNameKey = 'needs_name';
+
+  bool get _needsName => ref.read(localStoreProvider).readCache(_needsNameKey)?.value == true;
 
   @override
   Future<Session> build() async {
@@ -49,7 +54,7 @@ class SessionController extends AsyncNotifier<Session> {
       }
       await ref.read(localStoreProvider).writeCache(_userCacheKey, user.toJson());
 
-      return Session.signedIn(user);
+      return Session.signedIn(user, needsName: _needsName);
     } on ApiException catch (e) {
       if (e.kind == ApiErrorKind.unauthorized || e.kind == ApiErrorKind.forbidden) {
         await _forget();
@@ -59,16 +64,30 @@ class SessionController extends AsyncNotifier<Session> {
       // Offline start: keep the (unexpired) session and the cached user.
       final cached = ref.read(localStoreProvider).readCache(_userCacheKey);
 
-      return Session.signedIn(cached == null ? null : AppUser.fromJson(cached.value! as Map<String, dynamic>));
+      return Session.signedIn(
+        cached == null ? null : AppUser.fromJson(cached.value! as Map<String, dynamic>),
+        needsName: _needsName,
+      );
     }
   }
 
-  /// Errors (401 wrong credentials, 403 suspended, 422, 429, network) are
-  /// thrown to the form; the session state only changes on success.
-  Future<void> signIn({required String login, required String password}) async {
-    final result = await ref.read(authRepositoryProvider).login(login: login, password: password);
+  /// The code sent by SMS; also makes the account of a new number. Errors
+  /// are thrown to the form; the session state only changes on success.
+  Future<void> signInWithSms({required String request, required String code}) async {
+    final result = await ref.read(authRepositoryProvider).verifySmsLogin(request: request, code: code);
     await _adopt(result);
-    ref.read(analyticsProvider).track(AnalyticsEvent.loginCompleted);
+    ref
+        .read(analyticsProvider)
+        .track(result.newAccount ? AnalyticsEvent.signUpCompleted : AnalyticsEvent.loginCompleted);
+  }
+
+  /// The new customer's answer to "what should we call you", already on the server.
+  Future<void> nameSaved(String name) async {
+    final user = state.value?.user?.named(name);
+    final store = ref.read(localStoreProvider);
+    await store.writeCache(_needsNameKey, false);
+    if (user != null) await store.writeCache(_userCacheKey, user.toJson());
+    state = AsyncData(Session.signedIn(user));
   }
 
   /// The code from the Telegram bot; also makes the account of a new number.
@@ -76,26 +95,6 @@ class SessionController extends AsyncNotifier<Session> {
     final result = await ref.read(authRepositoryProvider).verifyTelegramLogin(request: request, code: code);
     await _adopt(result);
     ref.read(analyticsProvider).track(AnalyticsEvent.loginCompleted);
-  }
-
-  Future<void> register({
-    required String name,
-    required String phone,
-    String? email,
-    required String password,
-    required String passwordConfirmation,
-  }) async {
-    final result = await ref
-        .read(authRepositoryProvider)
-        .register(
-          name: name,
-          phone: phone,
-          email: email,
-          password: password,
-          passwordConfirmation: passwordConfirmation,
-        );
-    await _adopt(result);
-    ref.read(analyticsProvider).track(AnalyticsEvent.signUpCompleted);
   }
 
   Future<void> signOut() async {
@@ -132,7 +131,8 @@ class SessionController extends AsyncNotifier<Session> {
     await ref.read(tokenStorageProvider).write(StoredToken(result.token, result.expiresAt));
     ref.read(tokenHolderProvider).token = result.token;
     await ref.read(localStoreProvider).writeCache(_userCacheKey, result.user.toJson());
-    state = AsyncData(Session.signedIn(result.user));
+    if (result.newAccount) await ref.read(localStoreProvider).writeCache(_needsNameKey, true);
+    state = AsyncData(Session.signedIn(result.user, needsName: result.newAccount));
   }
 
   /// Ends a session this device never kept; best effort (offline, it expires on its own).

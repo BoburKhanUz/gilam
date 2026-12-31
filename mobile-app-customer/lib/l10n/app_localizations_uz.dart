@@ -10,7 +10,7 @@ class AppLocalizationsUz extends AppLocalizations {
   AppLocalizationsUz([String locale = 'uz']) : super(locale);
 
   @override
-  String get appName => 'Gilam yuvish';
+  String get appName => 'GilamGo';
 
   @override
   String get devBadge => 'DEV';
@@ -153,15 +153,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get signIn => 'Kirish';
 
   @override
-  String get signUp => 'Roʻyxatdan oʻtish';
-
-  @override
-  String get signInTitle => 'Hisobingizga kiring';
-
-  @override
-  String get signUpTitle => 'Roʻyxatdan oʻting';
-
-  @override
   String get phone => 'Telefon raqam';
 
   @override
@@ -186,9 +177,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get loginWithPhone => 'Telefon raqam bilan kirish';
 
   @override
-  String get invalidCredentials => 'Telefon raqam yoki parol notoʻgʻri.';
-
-  @override
   String get phoneHint => 'XX XXX XX XX';
 
   @override
@@ -207,15 +195,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get nameRequired => 'Ismingizni kiriting.';
 
   @override
-  String get emailInvalid => 'E-mail notoʻgʻri.';
-
-  @override
-  String get haveAccount => 'Hisobingiz bormi? Kirish';
-
-  @override
-  String get noAccount => 'Hisobingiz yoʻqmi? Roʻyxatdan oʻting';
-
-  @override
   String get orDivider => 'yoki';
 
   @override
@@ -225,19 +204,19 @@ class AppLocalizationsUz extends AppLocalizations {
   String get telegramStepStart => 'Botda “Start”ni bosing';
 
   @override
-  String get telegramStepStartHint => 'Quyidagi tugma Telegram botimizni ochadi.';
+  String get telegramStepStartHint => 'Quyidagi tugma GilamGo botini ochadi';
 
   @override
   String get telegramStepPhone => 'Raqamingizni yuboring';
 
   @override
-  String get telegramStepPhoneHint => 'Bot “Raqamni yuborish” tugmasini koʻrsatadi.';
+  String get telegramStepPhoneHint => 'Bot “Raqamni yuborish” tugmasini koʻrsatadi';
 
   @override
   String get telegramStepCode => 'Kodni nusxalab, ilovaga qayting';
 
   @override
-  String get telegramStepCodeHint => '6 xonali kod darhol keladi.';
+  String get telegramStepCodeHint => '6 xonali kod darhol keladi';
 
   @override
   String get telegramOpen => 'Telegramni ochish';
@@ -249,10 +228,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get telegramCodeTitle => 'Kodni kiriting';
 
   @override
-  String get telegramCodeHint => 'Bot yuborgan 6 xonali kodni kiriting.';
-
-  @override
-  String get telegramCodeLabel => 'Botdan kelgan kod';
+  String get telegramCodeHint => 'GilamGo boti yuborgan 6 xonali kodni kiriting.';
 
   @override
   String get telegramConfirm => 'Tasdiqlash';
@@ -267,7 +243,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get telegramCodeWrong => 'Kod notoʻgʻri yoki eskirgan. Tekshirib, qayta kiriting.';
 
   @override
-  String get telegramNoCode => 'Kod kelmadimi? Botda raqamingizni qayta yuboring.';
+  String get telegramNoCode => 'Kod kelmadimi? Botda “Start”ni qayta bosing.';
 
   @override
   String get telegramNotOpened => 'Telegram ochilmadi. U telefoningizda oʻrnatilganini tekshiring.';
@@ -276,19 +252,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get telegramExpired => 'Kirish vaqti tugadi. Telegramni ochib, qaytadan boshlang.';
 
   @override
-  String get telegramUnavailable => 'Telegram orqali kirish hozircha ishlamayapti. Parol bilan kiring.';
-
-  @override
-  String get phoneVerificationLater => 'Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.';
+  String get telegramUnavailable => 'Telegram orqali kirish hozircha ishlamayapti. SMS kod bilan kiring.';
 
   @override
   String get navHome => 'Bosh sahifa';
 
   @override
   String get navFactories => 'Korxonalar';
-
-  @override
-  String get navServices => 'Xizmatlar';
 
   @override
   String get navOrders => 'Buyurtmalar';
@@ -330,11 +300,6 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get recentOrders => 'Soʻnggi buyurtmalar';
-
-  @override
-  String finalPriceBanner(String number) {
-    return '$number: yakuniy narx tayyor — tasdiqlang';
-  }
 
   @override
   String get noOrdersYet => 'Hali buyurtmalar yoʻq';
@@ -643,9 +608,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get cannotCancelHint => 'Bekor qilish uchun korxonaga qoʻngʻiroq qiling.';
 
   @override
-  String get finalPriceReady => 'Yakuniy narx tayyor';
-
-  @override
   String get finalPriceExplain => 'Gilamlaringiz oʻlchandi. Narxni tasdiqlasangiz, yuvish boshlanadi.';
 
   @override
@@ -881,7 +843,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get phoneNotVerified => 'Tasdiqlanmagan';
 
   @override
-  String get phoneChangeNotice => 'Telefon raqamni oʻzgartirish SMS tasdiqlash qoʻshilgach mumkin boʻladi.';
+  String get phoneChangeNotice => 'Telefon raqamni hozircha ilovada oʻzgartirib boʻlmaydi.';
 
   @override
   String get emailChangeNeedsPassword => 'E-mailni oʻzgartirish uchun joriy parolni kiriting.';
@@ -916,10 +878,6 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get profileSaved => 'Saqlandi';
-
-  @override
-  String get privacyText =>
-      'Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz. Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi. Parolingiz shifrlangan holda saqlanadi, kirish kaliti esa faqat shu qurilmaning himoyalangan xotirasida turadi. Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.';
 
   @override
   String version(String version) {
@@ -973,29 +931,7 @@ class AppLocalizationsUz extends AppLocalizations {
       'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.';
 
   @override
-  String get servicesComingSoonTitle => 'Xizmatlar katalogi tez orada';
-
-  @override
-  String get servicesComingSoonBody =>
-      'Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.';
-
-  @override
-  String get servicesBrowseCompanies => 'Korxonalarni koʻrish';
-
-  @override
   String get appSection => 'Ilova';
-
-  @override
-  String get invalidCredentialsEmail => 'E-mail yoki parol notoʻgʻri.';
-
-  @override
-  String get passwordRuleLength => 'Kamida 8 ta belgi';
-
-  @override
-  String get passwordRuleLetter => 'Kamida bitta harf';
-
-  @override
-  String get passwordRuleDigit => 'Kamida bitta raqam';
 
   @override
   String get notificationsToday => 'Bugun';
@@ -1026,4 +962,144 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get wizardStay => 'Qolish';
+
+  @override
+  String get orderAction => 'Buyurtma';
+
+  @override
+  String pricePerSqmFrom(String price) {
+    return '$price / m² dan';
+  }
+
+  @override
+  String get nearAndCheapFirst => 'Yaqin va arzonlari birinchi';
+
+  @override
+  String get cheapFirst => 'Eng arzonlari birinchi';
+
+  @override
+  String get allowLocationHint => 'Sizga yaqin korxonalarni koʻrsatishimiz uchun joylashuvga ruxsat bering.';
+
+  @override
+  String get enableLocationHint => 'Sizga yaqin korxonalarni koʻrsatishimiz uchun telefonda joylashuvni yoqing.';
+
+  @override
+  String get allowLocation => 'Ruxsat berish';
+
+  @override
+  String get openSettings => 'Sozlamalarni ochish';
+
+  @override
+  String get startOrderTitle => 'Korxonani tanlang';
+
+  @override
+  String ordersAwaiting(int count) {
+    return 'Narx tasdigʻini kutayotgan buyurtmalar: $count';
+  }
+
+  @override
+  String get signInSubtitle => 'Telefon raqamingizni yozing, SMS orqali kod yuboramiz.';
+
+  @override
+  String privacyConsent(String privacy) {
+    return 'Davom etsangiz, $privacy shartlariga rozilik bildirasiz.';
+  }
+
+  @override
+  String get smsCodeTitle => 'SMS kodni kiriting';
+
+  @override
+  String smsCodeSent(String phone) {
+    return 'Kod $phone raqamiga SMS orqali yuborildi.';
+  }
+
+  @override
+  String get codeLabel => '6 xonali kod';
+
+  @override
+  String smsResendIn(String time) {
+    return 'Kodni $time dan keyin qayta soʻrash mumkin.';
+  }
+
+  @override
+  String get smsNotReceived => 'Kod kelmadimi?';
+
+  @override
+  String get smsResend => 'Kodni qayta yuborish';
+
+  @override
+  String get smsUnavailable => 'SMS hozircha ishlamayapti. Telegram orqali kiring.';
+
+  @override
+  String get smsExpired => 'Kod eskirdi. Yangi kod soʻrang.';
+
+  @override
+  String get smsNoCodeCopied => '6 xonali kod nusxalanmagan. SMSdagi kodni nusxalang.';
+
+  @override
+  String get nameTitle => 'Tanishib olaylik';
+
+  @override
+  String get nameSubtitle => 'Raqamingiz tasdiqlandi. Korxona sizga qanday murojaat qilsin?';
+
+  @override
+  String get nameHint => 'Masalan, Dilnoza';
+
+  @override
+  String get nameStart => 'Boshlash';
+
+  @override
+  String get telegramEnterCode => 'Kodni kiritish';
+
+  @override
+  String get telegramOpenFirst => 'Avval Telegramni ochib, botda “Start”ni bosing.';
+
+  @override
+  String get confirmPriceBadge => 'Narxni tasdiqlang';
+
+  @override
+  String get progressAccepted => 'Qabul qilindi';
+
+  @override
+  String get progressWashed => 'Yuvildi';
+
+  @override
+  String get finalPriceBannerTitle => 'Yakuniy narx tayyor — tasdiqlang';
+
+  @override
+  String get currency => 'soʻm';
+
+  @override
+  String get addMore => 'Yana qoʻshish';
+
+  @override
+  String extraService(String price) {
+    return 'Qoʻshimcha xizmat · $price';
+  }
+
+  @override
+  String get choose => 'Tanlash';
+
+  @override
+  String get estimateNoteMeasured => 'Yakuniy narx korxonada oʻlchangandan keyin aniqlanadi.';
+
+  @override
+  String get timelineAwaiting => 'Oʻlchandi — narxni tasdiqlang';
+
+  @override
+  String get avatarChange => 'Rasmni oʻzgartirish';
+
+  @override
+  String get privacyData =>
+      'Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz.';
+
+  @override
+  String get privacyAddresses =>
+      'Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi.';
+
+  @override
+  String get privacyKey => 'Kirish kaliti faqat shu qurilmaning himoyalangan xotirasida turadi.';
+
+  @override
+  String get privacyNoAds => 'Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.';
 }

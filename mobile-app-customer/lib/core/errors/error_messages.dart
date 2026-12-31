@@ -19,9 +19,9 @@ class ErrorMessage {
     if (error.code == ApiException.customerBlocked) return ErrorMessage(l.errorCustomerBlocked);
     if (error.code == ApiException.factoryNotAcceptingOrders) return ErrorMessage(l.errorFactoryUnavailable);
     if (error.code == ApiException.idempotencyInProgress) return ErrorMessage(l.errorStillProcessing);
-    if (error.code == ApiException.twoFactorChallenge || error.code == ApiException.adminAccount) {
-      return ErrorMessage(l.accountForAdminPanel);
-    }
+    if (error.code == ApiException.adminAccount) return ErrorMessage(l.accountForAdminPanel);
+    if (error.code == ApiException.smsLoginExpired) return ErrorMessage(l.smsExpired);
+    if (error.code == ApiException.smsLoginUnavailable) return ErrorMessage(l.smsUnavailable);
     if (error.code == ApiException.telegramLoginExpired) return ErrorMessage(l.telegramExpired);
     if (error.code == ApiException.telegramLoginUnavailable) return ErrorMessage(l.telegramUnavailable);
     if (error.code == ApiException.staffAccount) return ErrorMessage(l.accountForOrganizationApp);
@@ -32,9 +32,7 @@ class ErrorMessage {
       ApiErrorKind.timeout => ErrorMessage(
         context == ErrorContext.placeOrder ? l.errorTimeoutSafeRetry : l.errorTimeout,
       ),
-      ApiErrorKind.unauthorized => ErrorMessage(
-        context == ErrorContext.signIn ? l.invalidCredentials : l.sessionExpired,
-      ),
+      ApiErrorKind.unauthorized => ErrorMessage(l.sessionExpired),
       ApiErrorKind.forbidden => ErrorMessage(context == ErrorContext.signIn ? l.accountSuspended : l.errorForbidden),
       ApiErrorKind.notFound => ErrorMessage(
         context == ErrorContext.factory || context == ErrorContext.placeOrder

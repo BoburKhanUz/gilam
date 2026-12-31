@@ -68,7 +68,7 @@ void main() {
     final b = CalculationBreakdown.fromJson(fixtureData('estimate_minimum')['estimate'] as Map<String, dynamic>);
     await pumpLocalized(tester, BreakdownView(breakdown: b));
 
-    expect(find.text('1.5 m² × 12${nbsp}000 soʻm'), findsOneWidget);
+    expect(find.textContaining('1.5 m² × 12${nbsp}000'), findsOneWidget);
     expect(find.text('Minimal buyurtma uchun qoʻshimcha'), findsOneWidget);
     expect(find.text('Minimal buyurtma: 50${nbsp}000 soʻm'), findsOneWidget);
     expect(find.text('${Money(b.minimumOrderAdjustment)} soʻm'), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
     final b = CalculationBreakdown.fromJson(fixtureData('estimate_factory_1')['estimate'] as Map<String, dynamic>);
     await pumpLocalized(tester, BreakdownView(breakdown: b), locale: const Locale('ru'));
 
-    expect(find.text('7.92 м² × 12${nbsp}000 сум'), findsOneWidget);
+    expect(find.textContaining('7.92 м² × 12${nbsp}000'), findsOneWidget);
     expect(find.text('130${nbsp}040 сум'), findsOneWidget);
     expect(find.text('Итоговая цена определяется после замера.'), findsOneWidget);
   });
@@ -93,7 +93,7 @@ void main() {
       'Kutilmoqda',
       'Tasdiqlandi',
       'Korxonada',
-      'Oʻlchanmoqda',
+      'Oʻlchandi — narxni tasdiqlang',
       'Yuvilmoqda',
       'Quritilmoqda',
       'Tayyor',
@@ -103,7 +103,6 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Olib ketilmoqda'), findsNothing, reason: 'no pickup on this order');
-    expect(find.text('Narx tasdiqlanishi kutilmoqda'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(3));
     expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNWidgets(5));
     expect(find.bySemanticsLabel(RegExp('Oʻlchanmoqda, Narx tasdiqlanishi kutilmoqda')), findsOneWidget);
@@ -127,7 +126,7 @@ void main() {
       overrides: await testOverrides(backend: FakeBackend()),
     );
 
-    expect(find.text('Yakuniy narx tayyor'), findsOneWidget);
+    expect(find.text('Narx tasdiqlanishi kutilmoqda'), findsOneWidget);
     expect(find.text('123${nbsp}200 soʻm'), findsOneWidget);
     expect(find.text('130${nbsp}040 soʻm'), findsOneWidget);
     expect(find.text('+6${nbsp}840 soʻm'), findsOneWidget);

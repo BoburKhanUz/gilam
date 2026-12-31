@@ -7,7 +7,7 @@ Source of truth: `docs/architecture/PHASE_13_NOTIFICATIONS_INTEGRATIONS.md`
 
 | | Customer app | Organization app |
 |---|---|---|
-| Where | tab **Xabarlar / События** | bell in the Home app bar → `/notifications` |
+| Where | bell on the home screen → `/notifications` | bell in the Home app bar → `/notifications` |
 | Data | `GET notifications` (stored, 12 months) | same endpoint — the server decides what each member receives |
 | Unread | server `read_at`; badge = `GET notifications/unread-count` | same (bell badge) |
 | Tap | marks read, opens `/orders/{order_id}` | marks read; order types → `/orders/{id}`, `subscription.*` → `/more/subscription` (router permission guard applies) |

@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/line_icon.dart';
+import '../../../shared/widgets/surfaces.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../application/profile_providers.dart';
 
@@ -140,7 +142,7 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
                       if (_file != null)
                         TextButton.icon(
                           onPressed: _upload,
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const LineIcon(Icons.refresh_rounded),
                           label: Text(l.retry),
                         ),
                       if (_file == null) const SizedBox(height: Gaps.s),
@@ -148,18 +150,23 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
                   ),
                 ),
               ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
+                leading: const IconTile(Icons.photo_camera_outlined, size: 40),
                 title: Text(l.avatarCamera),
                 onTap: () => _pick(ImageSource.camera),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
+                leading: const IconTile(Icons.photo_library_outlined, size: 40),
                 title: Text(l.avatarGallery),
                 onTap: () => _pick(ImageSource.gallery),
               ),
               if (widget.hasAvatar)
                 ListTile(
-                  leading: Icon(Icons.delete_outline_rounded, color: context.colors.error),
+                  leading: IconTile(
+                    Icons.delete_outline_rounded,
+                    size: 40,
+                    color: context.colors.onErrorContainer,
+                    background: context.colors.errorContainer,
+                  ),
                   title: Text(l.avatarRemove, style: TextStyle(color: context.colors.error)),
                   onTap: _remove,
                 ),

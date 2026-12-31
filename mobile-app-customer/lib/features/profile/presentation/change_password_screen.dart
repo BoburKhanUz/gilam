@@ -7,6 +7,7 @@ import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/form_fields.dart';
+import '../../../shared/widgets/page_bar.dart';
 import '../../auth/application/session_controller.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
@@ -61,11 +62,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     String? field(String name) => _error?.firstFieldError(name);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.changePassword)),
+      appBar: PageBar(title: l.changePassword),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xl),
+          padding: const EdgeInsets.fromLTRB(Gaps.page, 6, Gaps.page, Gaps.page),
           children: [
             PasswordField(
               controller: _current,
@@ -73,40 +74,23 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               errorText: field('current_password'),
               validator: (v) => (v ?? '').isEmpty ? l.requiredField : null,
             ),
-            const SizedBox(height: Gaps.l),
+            const SizedBox(height: 18),
             PasswordField(
               controller: _password,
               label: l.newPassword,
               errorText: field('password'),
               validator: (v) => _shape.hasMatch(v ?? '') ? null : l.passwordRules,
             ),
-            const SizedBox(height: Gaps.l),
+            const SizedBox(height: 18),
             PasswordField(
               controller: _confirm,
               label: l.passwordConfirm,
               validator: (v) => v == _password.text ? null : l.passwordsDontMatch,
             ),
             if (_error != null && _error!.fieldErrors.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(top: Gaps.l),
-                padding: const EdgeInsets.all(Gaps.m),
-                decoration: BoxDecoration(
-                  color: context.colors.errorContainer,
-                  borderRadius: BorderRadius.circular(Radii.control),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.error_outline_rounded, size: 20, color: context.colors.onErrorContainer),
-                    const SizedBox(width: Gaps.s),
-                    Expanded(
-                      child: Text(
-                        ErrorMessage.of(l, _error!).text,
-                        style: TextStyle(color: context.colors.onErrorContainer),
-                      ),
-                    ),
-                  ],
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: Gaps.l),
+                child: FormErrorBox(ErrorMessage.of(l, _error!).text),
               ),
             const SizedBox(height: Gaps.xl),
             BusyButton(label: l.save, busy: _busy, onPressed: _save),

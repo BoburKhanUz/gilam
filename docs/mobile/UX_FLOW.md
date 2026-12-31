@@ -5,14 +5,21 @@ Product rules: [`CUSTOMER_MOBILE_APP.md`](../architecture/CUSTOMER_MOBILE_APP.md
 ## Navigation
 
 ```
-Splash ──(token? /auth/me)──┬── Welcome ── Login / Register ──┐
+Splash ──(token? /auth/me)──┬── Welcome ── Phone ── Code ─────┐
                             └──────────────────────────────────┴──▶ Shell (bottom navigation)
-Shell tabs:  Bosh sahifa │ Xizmatlar │ Buyurtmalar │ Bildirishnomalar │ Profil
-             /home         /factories   /orders      /notifications     /profile
-                           └ /factories/:id           └ /orders/:id     ├ edit · language · password · privacy
-                                                                        └ addresses
+Tab bar:     Bosh sahifa │ Korxonalar │  (+) Buyurtma  │ Buyurtmalar │ Profil
+             /home         /factories    order button    /orders       /profile
+             │             └ /factories/:id              └ /orders/:id ├ edit · language · password · privacy
+             └ bell → /notifications                                   └ addresses
 Full screen: /new-order/:factoryId → /order-placed/:id ;  /address/new · /address/:id
 ```
+
+The raised **Buyurtma** button is not a tab: it opens the sheet "Korxonani
+tanlang" with the companies that accept orders now (and "Barcha korxonalar"),
+near and cheap ones first; it asks for the location each time, and explains
+why when refused (CUSTOMER_MOBILE_APP.md §13),
+then the wizard. The badge on **Buyurtmalar** counts the orders waiting for the
+customer to confirm the final price.
 
 Any 401 → Welcome ("Sessiya tugadi"). Deep links are the paths above.
 
@@ -20,28 +27,28 @@ Any 401 → Welcome ("Sessiya tugadi"). Deep links are the paths above.
 
 | # | Journey | Screens |
 |---|---|---|
-| 1 | First order | Welcome → Register → Home → Xizmatlar (search / nearby / map) → Factory → Wizard (services & sizes, live server estimate) → Fulfilment & address (map pin) → Review → Placed → Order |
+| 1 | First order | Welcome → phone number → code (SMS, or the Telegram bot) → name (new account) → Home → *Buyurtma* button (pick a company) or Korxonalar (search / nearby / map) → Factory → Wizard (services & sizes, live server estimate) → Fulfilment & address (map pin) → Review → Placed → Order |
 | 2 | Track | Home "Faol buyurtma" / Orders → Order: status, timeline (✓ done with time · ● current · ○ upcoming), items, totals, payment |
-| 3 | Final price | Home banner / feed item / Order card "Yakuniy narx tayyor": estimate vs final vs difference, final sizes → confirm (dialog) or decline (reason sheet) |
+| 3 | Final price | Home banner / feed item / Order "Narx tasdiqlanishi kutilmoqda": final price, estimate and difference, final sizes → confirm (dialog) or decline (reason sheet) |
 | 4 | Cancel | Order → "Buyurtmani bekor qilish" (only when the server allows) → reason → cancelled; otherwise "call the factory" |
 | 5 | Money | Order → Payment: state, payable, paid, remaining or "Sizga qaytariladi" (credit); no in-app payment yet |
-| 6 | Account | Profile → edit (name, e-mail with current password), avatar (camera / gallery / remove, progress, retry), addresses, language, password, logout |
+| 6 | Account | Profile → edit (name, e-mail with current password), avatar (camera / gallery / remove, progress, retry), addresses, language, password (only an account that has one), logout |
 
 ## Order wizard
 
-1. **Xizmatlar** — cleaning services as chips; each added line gets the right
+1. **Xizmatlar** — cleaning services as buttons; each added line gets the right
    input: m² → *Uzunligi × Eni* (metres, comma or point), piece → stepper,
-   fixed → nothing. Extras as checkboxes. The area and amount under each line
+   fixed → nothing. Extras as cards with a check. The total stands on the bar at the bottom. The area and amount under each line
    and the whole breakdown come from `POST factories/{id}/estimate`
    (debounced; the last result stays visible while recalculating).
    *Davom etish* needs ≥ 1 cleaning line with valid sizes.
 2. **Topshirish** — "Uydan olib ketish" / "Uyga yetkazib berish" only when
    the factory offers them; each needs one of my addresses (default
-   preselected, "Manzil qoʻshish" inline). The factory's pickup/delivery
+   preselected, "Tanlash" opens the address book). Note to the factory. The factory's pickup/delivery
    charge is added as its listed service and priced by the server.
 3. **Tasdiqlash** — summary, server estimate ("Taxminiy narx" + "Yakuniy
    narx oʻlchovdan keyin aniqlanadi."), minimum-order top-up shown
-   explicitly, note to the factory, *Buyurtma berish*. Errors show the
+   explicitly, *Buyurtma berish*. Errors show the
    localized message plus the server's detail.
 
 ## States (every screen)
@@ -58,15 +65,18 @@ Any 401 → Welcome ("Sessiya tugadi"). Deep links are the paths above.
 
 | Token | Value |
 |---|---|
-| Primary | `#0B6E99` (Material 3 seed) — trust, water |
-| Attention | amber 700 `#B45309` — "action needed" (final price) |
-| Success / danger | green 700 / red 700 (AA on white) |
-| Radius | cards 16, buttons 14, inputs 12, chips 20 |
+| Navy (primary) | `#1E2A78` — headers, main buttons, selected tab |
+| Red (accent) | `#C4372B` — the order button, badges, "needs you" marks; never for ordinary buttons |
+| Attention | amber container `#FFF1D0` with `#6B4400` text — "action needed" (final price) |
+| Success / danger | green `#17794A` / red `#A32A20` (AA on white) |
+| Dark theme | background `#0D1022`, cards `#171B33`, primary `#B4BDFF`; the brand navy and red stay on the hero, badges and the order button |
+| Carpet motif | diamond pattern on navy surfaces, drawn in code (`shared/widgets/brand.dart`) |
+| Radius | see `Radii` in `app_theme.dart`; chips and the "add service" buttons are pills |
 | Spacing | 4 · 8 · 12 · 16 · 24 · 32 |
 | Buttons | filled primary 52 dp high, one per screen; outlined secondary |
-| Touch targets | ≥ 48 dp |
-| Type | Material 3 scale, system font (Latin + Cyrillic), text scaling respected |
+| Touch targets | main actions 52 dp, everything else ≥ 44 dp |
+| Type | Manrope for headings, Onest for text (bundled, SIL OFL; Onest supplies `ʻ` and the Uzbek Cyrillic letters Manrope lacks), text scaling respected |
 
-Status chips always combine an icon and words; the timeline uses ✓ / ● / ○
+Status chips always carry words, never colour alone; the timeline uses ✓ / ● / ○
 icons as well as colour. Money is right-aligned in breakdowns; totals are
 bold. Dark theme follows the system.

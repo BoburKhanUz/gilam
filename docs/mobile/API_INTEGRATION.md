@@ -26,10 +26,10 @@ unknown enum values render generically.
 
 | Repository | Endpoint | Notes |
 |---|---|---|
-| AuthRepository | `POST auth/register`, `POST auth/login`, `GET auth/me`, `POST auth/logout`, `POST auth/change-password` | phone sent as E.164; `device_name` "Customer app (android)" |
+| AuthRepository | `POST auth/sms/start`, `POST auth/sms/verify`, `POST auth/telegram/start`, `POST auth/telegram/verify`, `GET auth/me`, `POST auth/logout`, `POST auth/change-password` | phone sent as E.164; `device_name` "Customer app (android)" |
 | ProfileRepository | `GET/PATCH customer/profile`, `POST/DELETE customer/profile/avatar` | e-mail change sends `current_password`; phone never sent |
 | AddressRepository | `GET/POST customer/addresses`, `PATCH/DELETE customer/addresses/{id}`, `POST …/{id}/default` | coordinates rounded to 6 decimals; rules are the server's |
-| FactoryRepository | `GET factories` (G1), `GET factories/nearby`, `GET factories/{id}` | anonymous; `rating` never shown |
+| FactoryRepository | `GET factories` (G1; `sort=price` when an order starts without a location), `GET factories/nearby`, `GET factories/{id}` | anonymous; `rating` never shown |
 | EstimateRepository | `POST factories/{id}/estimate` | lines only (service id + sizes); 30/min |
 | OrderRepository | `GET customer/orders?state=open\|closed` (G2), `GET customer/orders/{id}`, `POST customer/factories/{id}/orders`, `POST customer/orders/{id}/cancel`, `POST customer/orders/{id}/confirm-final` | detail always live; `customer_actions` (G3) decide the buttons |
 | NotificationApi (core, Phase 13) | `GET notifications`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `POST / DELETE devices` | stored notifications with server read state; push token bound to the session. `GET customer/notifications` (G4) is no longer used by the app (kept on the server) |

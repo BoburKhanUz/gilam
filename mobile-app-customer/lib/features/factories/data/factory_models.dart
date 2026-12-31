@@ -79,6 +79,7 @@ class PublicFactory {
     required this.acceptsPickup,
     required this.acceptsDelivery,
     required this.minimumOrderAmount,
+    this.pricePerSqmFrom,
     this.openNow,
     this.workingHours = const [],
     this.services = const [],
@@ -102,6 +103,9 @@ class PublicFactory {
   final bool acceptsPickup;
   final bool acceptsDelivery;
   final int minimumOrderAmount;
+
+  /// The lowest price of a washed square metre; null when the company has none.
+  final int? pricePerSqmFrom;
 
   /// null when the factory has not set working hours.
   final bool? openNow;
@@ -131,6 +135,7 @@ class PublicFactory {
     acceptsPickup: Json.boolean(json['accepts_pickup']),
     acceptsDelivery: Json.boolean(json['accepts_delivery']),
     minimumOrderAmount: Json.integerOrNull(json['minimum_order_amount']) ?? 0,
+    pricePerSqmFrom: Json.integerOrNull(json['price_per_sqm_from']),
     openNow: json['open_now'] as bool?,
     workingHours: Json.list(json['working_hours'], WorkingHour.fromJson),
     services: Json.list(json['services'], FactoryService.fromJson),

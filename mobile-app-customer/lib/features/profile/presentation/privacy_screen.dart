@@ -2,43 +2,41 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/context_ext.dart';
+import '../../../shared/widgets/page_bar.dart';
+import '../../../shared/widgets/surfaces.dart';
 
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final text = context.theme.textTheme;
+    final l = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.privacy)),
+      appBar: PageBar(title: l.privacy),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.s, Gaps.l, Gaps.xl),
+        padding: const EdgeInsets.fromLTRB(Gaps.page, 6, Gaps.page, Gaps.page),
         children: [
           // A comfortable reading measure on tablets and landscape.
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(context.l10n.privacyText, style: text.bodyLarge?.copyWith(height: 26 / 16)),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: Gaps.l),
-                    child: Divider(height: 1),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  PanelCard(
+                    padding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.page),
+                    gap: 22,
                     children: [
-                      Icon(Icons.notifications_none_rounded, size: 20, color: context.colors.onSurfaceVariant),
-                      const SizedBox(width: Gaps.m),
-                      Expanded(
-                        child: Text(
-                          context.l10n.pushInfo,
-                          style: text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-                        ),
-                      ),
+                      _Point(Icons.person_outline_rounded, l.privacyData),
+                      _Point(Icons.location_on_outlined, l.privacyAddresses),
+                      _Point(Icons.lock_outline_rounded, l.privacyKey),
+                      _Point(Icons.info_outline_rounded, l.privacyNoAds),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                  PanelCard(
+                    padding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.page),
+                    children: [_Point(Icons.notifications_outlined, l.pushInfo)],
                   ),
                 ],
               ),
@@ -48,4 +46,26 @@ class PrivacyScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Point extends StatelessWidget {
+  const _Point(this.icon, this.text);
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      IconTile(icon),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(text, style: context.theme.textTheme.bodyMedium),
+        ),
+      ),
+    ],
+  );
 }

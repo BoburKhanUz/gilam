@@ -40,6 +40,14 @@ class FactoryRepository {
     );
   }
 
+  /// The companies with the lowest prices, for a customer who shares no location.
+  Future<List<PublicFactory>> cheapest() async => (await _api.getPage(
+    'factories',
+    PublicFactory.fromJson,
+    query: {'sort': 'price', 'per_page': 50},
+    anonymous: true,
+  )).items;
+
   Future<List<PublicFactory>> nearby({
     required double latitude,
     required double longitude,

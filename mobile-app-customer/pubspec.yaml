@@ -47,3 +47,16 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/brand/gilamgo.png
+    - assets/fonts/OFL-Manrope.txt
+    - assets/fonts/OFL-Onest.txt
+  # Variable fonts (SIL Open Font License, bundled above): headings and amounts
+  # in Manrope, everything else in Onest.
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/Onest.ttf

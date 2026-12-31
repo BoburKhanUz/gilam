@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/badges.dart';
+import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../application/order_providers.dart';
+import '../data/order_models.dart';
 
 class OrderPlacedScreen extends ConsumerWidget {
   const OrderPlacedScreen({super.key, required this.orderId});
@@ -17,76 +19,100 @@ class OrderPlacedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final order = ref.watch(orderDetailProvider(orderId)).value;
+    final text = context.theme.textTheme;
 
-    final success = StatusColors.of(context);
-
-    return Scaffold(
-      body: SafeArea(
-        // Scrolls instead of overflowing on short screens or with large text.
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.all(Gaps.xl),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - Gaps.xl * 2),
-              child: IntrinsicHeight(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: BrandColors.navy,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                // Scrolls instead of overflowing on short screens or with large text.
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: Gaps.page),
+                    child: Column(
+                      children: [
+                        DiamondCheck(semanticLabel: l.orderPlaced),
+                        const SizedBox(height: 22),
+                        Text(
+                          l.orderPlaced,
+                          textAlign: TextAlign.center,
+                          style: text.headlineMedium?.copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: Gaps.s),
+                        Text(
+                          l.orderPlacedExplain,
+                          textAlign: TextAlign.center,
+                          style: text.bodyLarge?.copyWith(color: BrandColors.onNavyMuted),
+                        ),
+                        if (order != null) ...[const SizedBox(height: 22), _Summary(order: order)],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, Gaps.xl),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Spacer(),
-                    Center(
-                      child: Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(color: success.successContainer, shape: BoxShape.circle),
-                        child: Icon(
-                          Icons.check_circle_rounded,
-                          size: 64,
-                          color: success.success,
-                          semanticLabel: l.orderPlaced,
-                        ),
-                      ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: BrandColors.navy),
+                      onPressed: () => context.go(Routes.order(orderId)),
+                      child: Text(l.viewOrder),
                     ),
-                    const SizedBox(height: Gaps.xl),
-                    Text(
-                      l.orderPlaced,
-                      textAlign: TextAlign.center,
-                      style: context.theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: Gaps.m),
-                    if (order != null) ...[
-                      Text(
-                        order.orderNumber,
-                        textAlign: TextAlign.center,
-                        style: context.theme.textTheme.titleMedium?.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(48),
+                        textStyle: text.titleSmall?.copyWith(fontSize: 16),
                       ),
-                      const SizedBox(height: Gaps.s),
-                      Center(child: StatusBadge(order.status)),
-                      const SizedBox(height: Gaps.s),
-                      Text(
-                        '${l.estimatedPrice}: ${context.money(order.estimated.total)}',
-                        textAlign: TextAlign.center,
-                        style: context.theme.textTheme.bodyLarge,
-                      ),
-                    ],
-                    const SizedBox(height: Gaps.m),
-                    Text(
-                      l.orderPlacedExplain,
-                      textAlign: TextAlign.center,
-                      style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                      onPressed: () => context.go(Routes.home),
+                      child: Text(l.navHome),
                     ),
-                    const Spacer(),
-                    const SizedBox(height: Gaps.xl),
-                    FilledButton(onPressed: () => context.go(Routes.order(orderId)), child: Text(l.viewOrder)),
-                    const SizedBox(height: Gaps.m),
-                    OutlinedButton(onPressed: () => context.go(Routes.home), child: Text(l.navHome)),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.order});
+
+  final OrderDetail order;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.theme.textTheme;
+    const digits = [FontFeature.tabularFigures()];
+    final quiet = text.bodyMedium?.copyWith(fontSize: 14, color: BrandColors.onNavyMuted, fontFeatures: digits);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Gaps.l),
+      decoration: BoxDecoration(color: BrandColors.navyDeep, borderRadius: BorderRadius.circular(Radii.container)),
+      child: Column(
+        children: [
+          Text(order.orderNumber, textAlign: TextAlign.center, style: quiet),
+          const SizedBox(height: Gaps.s),
+          Text(context.l10n.estimatedPrice, textAlign: TextAlign.center, style: quiet),
+          const SizedBox(height: Gaps.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              context.money(order.estimated.total),
+              style: text.headlineMedium?.copyWith(fontSize: 28, color: Colors.white, fontFeatures: digits),
+            ),
+          ),
+        ],
       ),
     );
   }
