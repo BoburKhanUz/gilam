@@ -11,6 +11,7 @@ class CustomerProfile {
     required this.phoneVerified,
     required this.emailVerified,
     required this.preferredLocale,
+    this.hasPassword = true,
     this.avatarUrl,
     this.memberSince,
   });
@@ -23,6 +24,9 @@ class CustomerProfile {
   final bool phoneVerified;
   final bool emailVerified;
   final String preferredLocale;
+
+  /// False for an account made with Telegram: no password to change or ask for.
+  final bool hasPassword;
 
   /// Signed, expires after 30 minutes — never cached long-term.
   final String? avatarUrl;
@@ -47,6 +51,7 @@ class CustomerProfile {
       phoneVerified: Json.boolean(verification['phone_verified']),
       emailVerified: Json.boolean(verification['email_verified']),
       preferredLocale: (json['preferred_locale'] as String?) ?? 'uz',
+      hasPassword: json['has_password'] != false,
       avatarUrl: Json.stringOrNull(json['avatar_url']),
       memberSince: Json.dateOrNull(json['member_since']),
     );
@@ -61,6 +66,7 @@ class CustomerProfile {
     'email': email,
     'verification': {'phone_verified': phoneVerified, 'email_verified': emailVerified},
     'preferred_locale': preferredLocale,
+    'has_password': hasPassword,
     'avatar_url': null,
     'member_since': memberSince?.toIso8601String(),
   };

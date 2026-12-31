@@ -14,6 +14,7 @@ use App\Domain\Payments\Gateway\ManualPaymentGateway;
 use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Http\Requests\Api\V1\Auth\TelegramWebhookRequest;
 use App\Models\CustomerAddress;
 use App\Models\CustomerProfile;
 use App\Models\Employee;
@@ -141,9 +142,13 @@ class AppServiceProvider extends ServiceProvider
         // another allowance (API_RATE_LIMIT_PER_USER, config/platform.php).
         $perUser = fn (): int => ($limit = (int) config('platform.rate_limits.api_per_user')) > 0 ? $limit : 120;
 
-        RateLimiter::for('api', fn (Request $request) => ($user = $requester($request)) !== null
-            ? Limit::perMinute($perUser())->by('user:'.$user->getKey())
-            : Limit::perMinute(60)->by('ip:'.$request->ip()));
+        RateLimiter::for('api', fn (Request $request) => match (true) {
+            // Every customer's messages to the sign-in bot arrive from
+            // Telegram's few addresses; codes are limited per phone instead.
+            $request->routeIs('v1.auth.telegram.webhook') && TelegramWebhookRequest::isFromTelegram($request) => Limit::none(),
+            ($user = $requester($request)) !== null => Limit::perMinute($perUser())->by('user:'.$user->getKey()),
+            default => Limit::perMinute(60)->by('ip:'.$request->ip()),
+        });
 
         // Per account (identifier + IP) to stop password guessing, plus a looser
         // per-IP cap so many users behind one carrier NAT are not locked out.
@@ -191,6 +196,20 @@ class AppServiceProvider extends ServiceProvider
         // Phase 16b: the second step of a sign-in, per address; codes per
         // account are limited by TwoFactorAuthentication itself.
         RateLimiter::for('auth-two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor:'.$request->ip()));
+
+        // Telegram sign-in: starting and sending the code, per address (many
+        // customers share one behind a carrier NAT); wrong codes are limited
+        // per sign-in and new codes per phone by TelegramLogins itself.
+        RateLimiter::for('auth-telegram', fn (Request $request) => Limit::perMinute(30)->by('telegram:'.$request->ip()));
+
+        // SMS sign-in, per address: messages cost money, so starting is
+        // stricter. Messages per phone and wrong codes per sign-in are
+        // limited by SmsLogins itself.
+        RateLimiter::for('auth-sms-start', fn (Request $request) => [
+            Limit::perMinute(10)->by('sms-start:'.$request->ip()),
+            Limit::perHour(60)->by('sms-start-hour:'.$request->ip()),
+        ]);
+        RateLimiter::for('auth-sms-verify', fn (Request $request) => Limit::perMinute(30)->by('sms-verify:'.$request->ip()));
 
         RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)
             ->by('password:'.($request->user()?->getKey() ?? $request->ip())));

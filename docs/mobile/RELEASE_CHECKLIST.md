@@ -12,7 +12,7 @@ owner's accounts or decisions; everything else is in the repository.
 | Application id | `uz.carpetplatform.customer` | `uz.carpetplatform.organization` |
 | Android | 7.0+ (minSdk 24), targetSdk 36 | same |
 | Accounts | sign-up in the app (phone, optional e-mail) | staff accounts, created by the factory owner |
-| Permissions | internet, notifications, location (foreground only, "use my location") | internet, notifications |
+| Permissions | internet, notifications, location (foreground only, "use my location" and when an order starts) | internet, notifications |
 
 ## 2. One-time setup (owner)
 
@@ -116,7 +116,7 @@ which Play does not count as *sharing*.
 | Personal info → Email address | the account | optional | account |
 | Personal info → User IDs | our account id | yes | account |
 | Personal info → Address | saved addresses | optional | app functionality (pick-up, delivery) |
-| Location → Precise / Approximate | "use my location" for nearby factories; a saved address's map point | optional | app functionality |
+| Location → Precise / Approximate | nearby factories ("use my location", starting an order); a saved address's map point | optional | app functionality |
 | Photos | profile photo | optional | app functionality |
 | Financial info → Purchase history | orders and their payments | yes (to order) | app functionality |
 | App info and performance → Crash logs, Diagnostics | error reports (§1.4 of the 16c design: no personal data) | yes | app functionality |

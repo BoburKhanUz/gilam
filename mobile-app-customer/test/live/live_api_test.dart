@@ -7,6 +7,7 @@ import 'package:carpet_customer/core/errors/api_exception.dart';
 import 'package:carpet_customer/core/network/api_client.dart';
 import 'package:carpet_customer/core/storage/local_store.dart';
 import 'package:carpet_customer/features/addresses/data/address_repository.dart';
+import 'package:carpet_customer/features/auth/data/auth_models.dart';
 import 'package:carpet_customer/features/auth/data/auth_repository.dart';
 import 'package:carpet_customer/features/estimates/data/estimate_repository.dart';
 import 'package:carpet_customer/features/factories/data/factory_models.dart';
@@ -36,7 +37,14 @@ void main() {
     final api = ApiClient(ApiClient.createDio(Uri.parse(base!)), tokens: tokens, onUnauthorized: () => unauthorized++);
 
     final auth = AuthRepository(api);
-    final session = await auth.login(login: env['LIVE_LOGIN']!, password: env['LIVE_PASSWORD']!);
+    // The app signs in with a code; a test account still has a password at the API.
+    final session = AuthResult.fromJson(
+      await api.post(
+        'auth/login',
+        anonymous: true,
+        body: {'login': env['LIVE_LOGIN'], 'password': env['LIVE_PASSWORD'], 'device_name': AuthRepository.deviceName},
+      ),
+    );
     expect(session.user.isCustomer, isTrue);
     tokens.token = session.token;
 

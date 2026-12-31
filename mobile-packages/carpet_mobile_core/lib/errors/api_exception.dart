@@ -75,9 +75,20 @@ class ApiException implements Exception {
   /// two-factor authentication, and they use the web panel (Phase 16c).
   static const twoFactorChallenge = 'two_factor_challenge';
 
-  /// Not sent by the server either: the customer app refused an account of
-  /// another app after sign-in — a factory owner's or employee's, or a Super
-  /// Admin's (Phase 16c).
+  /// The customer sign-in with Telegram: this server has no bot; the sign-in
+  /// expired, was used or ran out of attempts (TELEGRAM_LOGIN.md).
+  static const telegramLoginUnavailable = 'telegram_login_unavailable';
+  static const telegramLoginExpired = 'telegram_login_expired';
+
+  /// The customer sign-in with an SMS code: no provider or the message was
+  /// not taken; the sign-in expired, was used or ran out of attempts
+  /// (SMS_LOGIN.md).
+  static const smsLoginUnavailable = 'sms_login_unavailable';
+  static const smsLoginExpired = 'sms_login_expired';
+
+  /// An account of another app — a factory owner's or employee's, or a Super
+  /// Admin's: sent by the server for a sign-in with a code; the
+  /// customer app also refuses one itself (Phase 16c).
   static const staffAccount = 'staff_account';
   static const adminAccount = 'admin_account';
 

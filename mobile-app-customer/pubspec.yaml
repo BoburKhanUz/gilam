@@ -47,3 +47,22 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/brand/gilamgo.png
+    - assets/fonts/OFL-Manrope.txt
+    - assets/fonts/OFL-Onest.txt
+    - assets/fonts/OFL-Poppins.txt
+  # Variable fonts (SIL Open Font License, bundled above): headings and amounts
+  # in Manrope, everything else in Onest. Poppins (one style): the logotype.
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/Onest.ttf
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-ExtraBoldItalic.ttf
+          weight: 800
+          style: italic

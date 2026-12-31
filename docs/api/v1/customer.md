@@ -15,7 +15,7 @@ Design: `docs/architecture/CUSTOMER_MANAGEMENT.md`. Schemas:
   "name": "Nodira Karimova", "first_name": "Nodira", "last_name": "Karimova",
   "phone": "+998901112233", "email": "nodira@example.com",
   "verification": { "phone_verified": false, "phone_verified_at": null, "email_verified": false, "email_verified_at": null },
-  "preferred_locale": "uz", "avatar_url": null, "status": "active", "member_since": "2026-09-27T10:00:00+00:00" } } }
+  "preferred_locale": "uz", "has_password": true, "avatar_url": null, "status": "active", "member_since": "2026-09-27T10:00:00+00:00" } } }
 ```
 
 ## PATCH /api/v1/customer/profile
@@ -24,8 +24,8 @@ Design: `docs/architecture/CUSTOMER_MANAGEMENT.md`. Schemas:
 |---|---|
 | `name` | 2–120 (display name) |
 | `first_name`, `last_name` | optional, ≤ 60 |
-| `email` | valid, unique, lower-cased; **changing it requires `current_password`** and clears e-mail verification |
-| `current_password` | required only when `email` changes |
+| `email` | valid, unique, lower-cased; **changing it requires `current_password`** (if the account has a password) and clears e-mail verification |
+| `current_password` | required only when `email` changes and `has_password` is true |
 | `preferred_locale` | `uz`, `ru`, `en` |
 | `phone` | **prohibited** until OTP verification exists (D4) |
 | `role`, `status`, `password`, `permissions`, `factory_id`, verification timestamps, financial fields, … | prohibited → 422 |

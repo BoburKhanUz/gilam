@@ -8,7 +8,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/uz_phone.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/form_fields.dart';
+import '../../../shared/widgets/labeled_field.dart';
+import '../../../shared/widgets/page_bar.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/surfaces.dart';
 import '../application/profile_providers.dart';
 import '../data/profile_models.dart';
 
@@ -19,7 +22,7 @@ class EditProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.editProfile)),
+    appBar: PageBar(title: context.l10n.editProfile),
     body: AsyncBody(
       value: ref.watch(profileProvider),
       onRetry: () => ref.invalidate(profileProvider),
@@ -51,6 +54,9 @@ class _FormState extends ConsumerState<_Form> {
 
   bool get _emailChanged => _email.text.trim().toLowerCase() != (widget.profile.email ?? '');
 
+  /// An account made with Telegram has none to confirm with.
+  bool get _needsPassword => _emailChanged && widget.profile.hasPassword;
+
   @override
   void dispose() {
     for (final c in [_name, _first, _last, _email, _password]) {
@@ -66,7 +72,8 @@ class _FormState extends ConsumerState<_Form> {
       if (_name.text.trim() != widget.profile.name) 'name': _name.text.trim(),
       if (blank(_first.text) != widget.profile.firstName) 'first_name': blank(_first.text),
       if (blank(_last.text) != widget.profile.lastName) 'last_name': blank(_last.text),
-      if (_emailChanged) ...{'email': blank(_email.text), 'current_password': _password.text},
+      if (_emailChanged) 'email': blank(_email.text),
+      if (_needsPassword) 'current_password': _password.text,
     };
     if (changes.isEmpty) {
       context.pop();
@@ -96,60 +103,98 @@ class _FormState extends ConsumerState<_Form> {
     final l = context.l10n;
     String? field(String name) => _error?.firstFieldError(name);
 
+    Widget input(
+      String label,
+      TextEditingController controller,
+      String name, {
+      int? max,
+      FormFieldValidator<String>? check,
+    }) => LabeledField(
+      label: label,
+      child: TextFormField(
+        controller: controller,
+        maxLength: max,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(errorText: field(name), errorMaxLines: 2, counterText: ''),
+        validator: check,
+      ),
+    );
+
     return Form(
       key: _form,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xl),
+      child: Column(
         children: [
-          TextFormField(
-            controller: _name,
-            maxLength: 120,
-            decoration: InputDecoration(labelText: l.displayName, errorText: field('name')),
-            validator: (v) => (v ?? '').trim().length < 2 ? l.nameRequired : null,
-          ),
-          const SizedBox(height: Gaps.s),
-          TextFormField(
-            controller: _first,
-            maxLength: 60,
-            decoration: InputDecoration(labelText: l.firstName, errorText: field('first_name')),
-          ),
-          const SizedBox(height: Gaps.s),
-          TextFormField(
-            controller: _last,
-            maxLength: 60,
-            decoration: InputDecoration(labelText: l.lastName, errorText: field('last_name')),
-          ),
-          const SizedBox(height: Gaps.s),
-          TextFormField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: InputDecoration(labelText: l.emailOptional, errorText: field('email')),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (_emailChanged) ...[
-            const SizedBox(height: Gaps.s),
-            Text(l.emailChangeNeedsPassword, style: context.theme.textTheme.bodySmall),
-            const SizedBox(height: Gaps.s),
-            PasswordField(
-              controller: _password,
-              label: l.currentPassword,
-              errorText: field('current_password'),
-              validator: (v) => (v ?? '').isEmpty ? l.requiredField : null,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(Gaps.page, 6, Gaps.page, Gaps.page),
+              children: [
+                input(
+                  l.displayName,
+                  _name,
+                  'name',
+                  max: 120,
+                  check: (v) => (v ?? '').trim().length < 2 ? l.nameRequired : null,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: input(l.firstName, _first, 'first_name', max: 60)),
+                    const SizedBox(width: Gaps.m),
+                    Expanded(child: input(l.lastName, _last, 'last_name', max: 60)),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                LabeledField(
+                  label: l.emailOptional,
+                  child: TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(errorText: field('email'), errorMaxLines: 2),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                if (_needsPassword) ...[
+                  const SizedBox(height: Gaps.s),
+                  Text(l.emailChangeNeedsPassword, style: context.theme.textTheme.bodySmall),
+                  const SizedBox(height: 18),
+                  PasswordField(
+                    controller: _password,
+                    label: l.currentPassword,
+                    errorText: field('current_password'),
+                    validator: (v) => (v ?? '').isEmpty ? l.requiredField : null,
+                  ),
+                ],
+                const SizedBox(height: 18),
+                LabeledField(
+                  label: l.phone,
+                  child: TextFormField(
+                    initialValue: UzPhone.format(widget.profile.phone),
+                    enabled: false,
+                    style: context.theme.textTheme.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
+                    decoration: InputDecoration(
+                      fillColor: context.colors.surfaceContainerHigh,
+                      helperText: l.phoneChangeNotice,
+                      helperMaxLines: 3,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: Gaps.l),
-          TextFormField(
-            initialValue: UzPhone.format(widget.profile.phone),
-            enabled: false,
-            decoration: InputDecoration(labelText: l.phone, helperText: l.phoneChangeNotice, helperMaxLines: 3),
           ),
-          if (_error != null && _error!.fieldErrors.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: Gaps.m),
-              child: Text(ErrorMessage.of(l, _error!).text, style: TextStyle(color: context.colors.error)),
+          ActionBar(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error != null && _error!.fieldErrors.isEmpty) ...[
+                  FormErrorBox(ErrorMessage.of(l, _error!).text),
+                  const SizedBox(height: Gaps.m),
+                ],
+                BusyButton(label: l.save, busy: _busy, onPressed: _save),
+              ],
             ),
-          const SizedBox(height: Gaps.xl),
-          BusyButton(label: l.save, busy: _busy, onPressed: _save),
+          ),
         ],
       ),
     );

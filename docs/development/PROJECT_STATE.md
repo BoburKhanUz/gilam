@@ -29,6 +29,12 @@ Living document. Update after every completed phase / major milestone.
   `deploy/final-check/`); findings C1–C7, the owner's decisions in its
   §11: C1, C2, C3, C5, C6 and C7 fixed, C4 out of this version; part D
   after the first deploy
+- Customer sign-in with a code, no password: **IMPLEMENTED** in the API and
+  the customer app — by SMS (`docs/architecture/SMS_LOGIN.md`; needs a
+  provider contract, not tried against the real one) and with Telegram
+  (`docs/architecture/TELEGRAM_LOGIN.md`; needs the owner's bot)
+- Customer app redesign (GilamGo): **IMPLEMENTED** on every screen; not
+  tried on a physical phone
 
 ## Phase 16 Checkpoint
 
@@ -1422,11 +1428,11 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 
 PostgreSQL 16. Development database `carpet_platform` (migrated forward,
 optional demo data); test database `carpet_platform_test` (tests only).
-33 migrations (Phase 16), none pending — see
+34 migrations, none pending — see
 `docs/database/DATABASE_DESIGN.md`. Migrations are append-only.
 
 ## API State
 
-144 API routes (Phase 16), each one an operation in the contract
+149 API routes, each one an operation in the contract
 `docs/api/openapi.yaml`; real responses are validated against it
 (`OpenApiResponseContractTest`).

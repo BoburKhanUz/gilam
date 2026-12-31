@@ -73,3 +73,14 @@ List<TimelineStep> buildTimeline(OrderDetail order) {
       ),
   ];
 }
+
+/// How far an order has come, in five steps (taken, at the company, washing,
+/// ready, finished); null when it ended early or is not known.
+int? orderProgress(OrderStatus status) => switch (status) {
+  OrderStatus.pending => 1,
+  OrderStatus.accepted || OrderStatus.pickup || OrderStatus.received || OrderStatus.measuring => 2,
+  OrderStatus.washing || OrderStatus.drying => 3,
+  OrderStatus.ready || OrderStatus.delivering => 4,
+  OrderStatus.completed => 5,
+  OrderStatus.rejected || OrderStatus.cancelled || OrderStatus.unknown => null,
+};

@@ -44,8 +44,27 @@ return [
         // confirmed two-factor authentication is refused every /admin
         // endpoint until it is set up; `optional` — development and tests.
         'super_admin_two_factor' => env('AUTH_SUPER_ADMIN_TWO_FACTOR', 'required') === 'optional' ? 'optional' : 'required',
+        // Customer sign-in with a code from a Telegram bot
+        // (docs/architecture/TELEGRAM_LOGIN.md). Off (503) until both are
+        // set. Its own bot, never the operations alert bot.
+        'telegram' => [
+            'bot_token' => env('TELEGRAM_LOGIN_BOT_TOKEN'),
+            'bot_username' => env('TELEGRAM_LOGIN_BOT_USERNAME'),
+        ],
         // TOTP issuer shown in authenticator apps.
         'two_factor_issuer' => env('AUTH_TWO_FACTOR_ISSUER', env('APP_NAME', 'Carpet Platform')),
+    ],
+
+    // Text messages, for the customer sign-in (docs/architecture/SMS_LOGIN.md §4).
+    'sms' => [
+        // eskiz | log (development only: written to the log, not sent) | empty: off
+        'driver' => env('SMS_DRIVER'),
+        'eskiz' => [
+            'email' => env('SMS_ESKIZ_EMAIL'),
+            'password' => env('SMS_ESKIZ_PASSWORD'),
+            // The sender name of the contract.
+            'from' => env('SMS_ESKIZ_FROM'),
+        ],
     ],
 
     'rate_limits' => [

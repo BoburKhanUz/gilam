@@ -8,11 +8,15 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/badges.dart';
+import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/context_ext.dart';
+import '../../../shared/widgets/line_icon.dart';
 import '../../../shared/widgets/map_view.dart';
+import '../../../shared/widgets/page_bar.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/surfaces.dart';
 import '../application/factory_providers.dart';
-import '../application/location_service.dart';
 import '../data/factory_models.dart';
 import 'factory_card.dart';
 
@@ -94,53 +98,72 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
     final l = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.navFactories),
-        actions: [
-          IconButton(
-            tooltip: _map ? l.listView : l.mapView,
-            icon: Icon(_map ? Icons.view_list_rounded : Icons.map_outlined),
-            onPressed: () => setState(() => _map = !_map),
-          ),
-        ],
-      ),
+      appBar: PageBar(title: l.navFactories),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.s),
-            child: TextField(
-              controller: _search,
-              onChanged: _onSearch,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(hintText: l.searchFactories, prefixIcon: const Icon(Icons.search_rounded)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gaps.l),
-            child: Wrap(
-              spacing: Gaps.s,
-              runSpacing: Gaps.xs,
+            padding: const EdgeInsets.fromLTRB(Gaps.page, 2, Gaps.page, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ChoiceChip(
-                  label: Text(l.allFactories),
-                  selected: _mode == _Mode.all,
-                  onSelected: (_) => setState(() => _mode = _Mode.all),
+                TextField(
+                  controller: _search,
+                  onChanged: _onSearch,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: l.searchFactories,
+                    prefixIcon: const LineIcon(Icons.search_rounded, size: 20),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 43, minHeight: 48),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Radii.control),
+                      borderSide: BorderSide(color: AppTheme.fieldEdge(context.colors)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Radii.control),
+                      borderSide: BorderSide(color: context.colors.primary, width: 2),
+                    ),
+                  ),
                 ),
-                ChoiceChip(
-                  avatar: const Icon(Icons.near_me_outlined, size: 18),
-                  label: Text(l.nearby),
-                  selected: _mode == _Mode.nearby,
-                  onSelected: (_) {
-                    setState(() => _mode = _Mode.nearby);
-                    if (!(ref.read(nearbyProvider).value?.location.hasPosition ?? false)) {
-                      ref.read(nearbyProvider.notifier).locate();
-                    }
-                  },
+                const SizedBox(height: 14),
+                SegmentTrack(
+                  child: Row(
+                    children: [
+                      for (final (map, icon, label) in [
+                        (false, Icons.view_list_rounded, l.listView),
+                        (true, Icons.map_outlined, l.mapView),
+                      ])
+                        Expanded(
+                          child: SegmentButton(
+                            icon: icon,
+                            label: label,
+                            selected: _map == map,
+                            onPressed: () => setState(() => _map = map),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
+                if (_mode == _Mode.all) ...[
+                  const SizedBox(height: 14),
+                  LocateButton(
+                    onSurface: true,
+                    onPressed: () {
+                      setState(() => _mode = _Mode.nearby);
+                      if (!(ref.read(nearbyProvider).value?.location.hasPosition ?? false)) {
+                        ref.read(nearbyProvider.notifier).locate();
+                      }
+                    },
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: Gaps.s),
+          SectionTitle(
+            _mode == _Mode.all ? l.allFactories : l.nearbyServices,
+            linkLabel: _mode == _Mode.all ? null : l.seeAll,
+            onLink: () => setState(() => _mode = _Mode.all),
+          ),
           Expanded(child: _mode == _Mode.all ? _browse() : _nearby()),
         ],
       ),
@@ -170,9 +193,9 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
               child: RefreshIndicator(
                 onRefresh: () async => ref.invalidate(factoryBrowseProvider(_query)),
                 child: ListView.separated(
-                  padding: const EdgeInsets.all(Gaps.l),
+                  padding: const EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, Gaps.page),
                   itemCount: page.items.length + (page.hasMore ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: Gaps.m),
+                  separatorBuilder: (_, _) => const SizedBox(height: 14),
                   itemBuilder: (context, i) => i == page.items.length
                       ? LoadMoreFooter(
                           loading: page.loadingMore,
@@ -200,12 +223,8 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
         if (!result.location.hasPosition) {
           return MessageView(
             icon: Icons.location_off_outlined,
-            title: result.location.status == LocationStatus.denied ? l.locationDenied : l.locationUnavailable,
-            action: FilledButton.tonalIcon(
-              onPressed: () => ref.read(nearbyProvider.notifier).locate(),
-              icon: const Icon(Icons.my_location_rounded),
-              label: Text(l.useMyLocation),
-            ),
+            title: result.location.status.isRefused ? l.locationDenied : l.locationUnavailable,
+            action: MessageAction(label: l.useMyLocation, onPressed: () => ref.read(nearbyProvider.notifier).locate()),
           );
         }
         final query = _query.toLowerCase();
@@ -226,9 +245,9 @@ class _FactoryDirectoryScreenState extends ConsumerState<FactoryDirectoryScreen>
         }
 
         return ListView.separated(
-          padding: const EdgeInsets.all(Gaps.l),
+          padding: const EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, Gaps.page),
           itemCount: factories.length,
-          separatorBuilder: (_, _) => const SizedBox(height: Gaps.m),
+          separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (context, i) =>
               FactoryCard(factory: factories[i], onTap: () => context.go(Routes.factory(factories[i].id))),
         );
@@ -269,11 +288,7 @@ class _FactoryMapState extends State<_FactoryMap> {
                   label: f.displayName,
                   child: GestureDetector(
                     onTap: () => setState(() => _selected = f),
-                    child: Icon(
-                      Icons.location_on_rounded,
-                      size: 44,
-                      color: _selected == f ? StatusColors.of(context).attention : context.colors.primary,
-                    ),
+                    child: MapPin(color: _selected == f ? BrandColors.red : BrandColors.navy, height: 46),
                   ),
                 ),
               ),
@@ -281,9 +296,9 @@ class _FactoryMapState extends State<_FactoryMap> {
         ),
         if (_selected != null)
           Positioned(
-            left: Gaps.l,
-            right: Gaps.l,
-            bottom: Gaps.l,
+            left: Gaps.page,
+            right: Gaps.page,
+            bottom: Gaps.page,
             child: FactoryCard(factory: _selected!, onTap: () => context.go(Routes.factory(_selected!.id))),
           ),
       ],

@@ -115,6 +115,152 @@ The authenticated user's own profile.
 
 **Errors:** 401, 403 (suspended), 422, 429.
 
+## Sign in with Telegram (customers)
+
+A customer signs in with a code from the platform's Telegram bot instead of
+a password (design: `docs/architecture/TELEGRAM_LOGIN.md`):
+
+1. The app calls `start`, keeps `request` and opens `bot_url`.
+2. The customer presses **Start** and shares their own number in the bot.
+3. The bot sends a 6-digit code; the customer copies it back to the app.
+4. The app calls `verify` with `request` and the code → a token.
+
+There is no separate registration: a phone nobody uses yet gets a new
+customer account, with its phone verified and without a password. Staff and
+Super Admins cannot sign in this way. Off (503) until the server has a bot.
+
+Refusals with a `code`: 503 `telegram_login_unavailable`, 401
+`telegram_login_expired`, 403 `staff_account`, `admin_account`.
+
+## POST /api/v1/auth/telegram/start
+
+- **Authentication:** none
+- **Rate limit:** `auth-telegram` — 30/min per IP, shared with `verify`
+
+| Field | Rules |
+|---|---|
+| `locale` | optional, `uz` or `ru` (default `uz`) — the bot's language and a new account's |
+| `device_name` | optional, ≤ 100 — labels the issued token |
+
+**201**
+
+```json
+{
+  "success": true,
+  "message": "Open the bot to get a code.",
+  "data": { "telegram_login": { "request": "pZ4…(64 characters)", "bot_url": "https://t.me/example_bot?start=Xk2…", "expires_at": "2026-12-30T09:10:00+05:00" } }
+}
+```
+
+`request` is the app's secret: a code is worthless without it, so it never
+goes into a link, a log or an error report.
+
+**Errors:** 422, 429, 503 `code: telegram_login_unavailable`.
+
+## POST /api/v1/auth/telegram/verify
+
+- **Authentication:** none
+- **Rate limit:** `auth-telegram` — 30/min per IP, shared with `start`;
+  5 attempts per sign-in
+
+| Field | Rules |
+|---|---|
+| `request` | required, ≤ 128 — from `data.telegram_login.request` |
+| `code` | required, 6 digits (spaces are ignored) — from the bot |
+
+**200** — same `data` shape as registration (`user` + a new `token`).
+
+**Errors**
+
+- 401 `code: telegram_login_expired` — unknown, expired (10 minutes),
+  already used or out of attempts: start again.
+- 403 `code: staff_account` / `admin_account` — the phone belongs to a
+  factory owner, an employee or a Super Admin. 403 without a code: the
+  customer is suspended.
+- 422 `errors.code` — a wrong code, or one older than 5 minutes (share the
+  number again for a new one); the sign-in can be retried until its 5
+  attempts are spent.
+- 429.
+
+## POST /api/v1/auth/telegram/webhook
+
+Called by Telegram, never by a client: the messages customers write to the
+bot. Registered with `php artisan telegram-login:webhook`.
+
+- **Authentication:** the `X-Telegram-Bot-Api-Secret-Token` header
+- **Rate limit:** none for Telegram; a phone gets at most 5 codes in 15
+  minutes. Anyone else: 60/min per IP
+
+**200** — the bot's answer as a Bot API `sendMessage` call, or an empty
+success envelope when there is nothing to say (groups, other updates).
+
+**Errors:** 403 (not Telegram), 422, 429.
+
+## Sign in with an SMS code (customers)
+
+The customer app's main sign-in (design: `docs/architecture/SMS_LOGIN.md`):
+
+1. The app calls `start` with the phone and keeps `request`.
+2. The customer types the 6-digit code from the SMS.
+3. The app calls `verify` with `request` and the code → a token.
+
+The account rules are those of the Telegram sign-in above. Off (503) until
+the server has an SMS provider.
+
+Refusals with a `code`: 503 `sms_login_unavailable`, 401
+`sms_login_expired`, 403 `staff_account`, `admin_account`.
+
+## POST /api/v1/auth/sms/start
+
+- **Authentication:** none
+- **Rate limit:** `auth-sms-start` — 10/min and 60/hour per IP; one message
+  a minute and 5 an hour per phone
+
+| Field | Rules |
+|---|---|
+| `phone` | required, an Uzbek number: `+998` and 9 digits (normalized first) |
+| `locale` | optional, `uz` or `ru` (default `uz`) — the message's language and a new account's |
+| `device_name` | optional, ≤ 100 — labels the issued token |
+
+**201** — the same whether or not the number has an account.
+
+```json
+{
+  "success": true,
+  "message": "The code has been sent.",
+  "data": { "sms_login": { "request": "pZ4…(64 characters)", "expires_at": "2026-12-30T09:05:00+05:00", "resend_in": 60 } }
+}
+```
+
+`request` is the app's secret, as in the Telegram sign-in. For another
+message call `start` again after `resend_in` seconds.
+
+**Errors:** 422, 429 (`Retry-After`), 503 `code: sms_login_unavailable` (no
+provider, or it did not take the message).
+
+## POST /api/v1/auth/sms/verify
+
+- **Authentication:** none
+- **Rate limit:** `auth-sms-verify` — 30/min per IP; 5 attempts per sign-in
+
+| Field | Rules |
+|---|---|
+| `request` | required, ≤ 128 — from `data.sms_login.request` |
+| `code` | required, 6 digits (spaces are ignored) — from the SMS |
+
+**200** — same `data` shape as registration (`user` + a new `token`) and
+`new_account`: when true the account has a placeholder name, so ask for the
+name and send it with `PATCH /api/v1/customer/profile`.
+
+**Errors**
+
+- 401 `code: sms_login_expired` — unknown, expired (10 minutes), already
+  used or out of attempts: ask for a new code.
+- 403 `code: staff_account` / `admin_account`, or without a code: the
+  customer is suspended.
+- 422 `errors.code` — a wrong code, or one older than 5 minutes; 5 attempts.
+- 429.
+
 ## Two-factor authentication (Super Admin)
 
 Phase 16b, decision Q10 (design: `docs/architecture/PHASE_16B_ACCOUNT_SECURITY.md` §2).
@@ -291,4 +437,4 @@ required, `/admin` refuses again until it is set up. Audited
 
 The data model already supports these; endpoints arrive with their features
 (see `docs/architecture/AUTHENTICATION.md`): password reset, email
-verification, phone verification / OTP.
+verification.

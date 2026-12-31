@@ -9,9 +9,14 @@ import '../../../core/errors/api_exception.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/line_icon.dart';
+import '../../../shared/widgets/surfaces.dart';
+import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/form_fields.dart';
+import '../../../shared/widgets/labeled_field.dart';
 import '../../../shared/widgets/map_view.dart';
+import '../../../shared/widgets/page_bar.dart';
 import '../../factories/application/factory_providers.dart';
 import '../application/address_providers.dart';
 import '../data/address_models.dart';
@@ -40,6 +45,9 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   var _busy = false;
   ApiException? _error;
   var _loaded = false;
+
+  /// The name is the customer's own, not one of the suggested ones.
+  var _ownTitle = false;
 
   /// A new address whose pin still sits on the default centre: warned
   /// about, never blocked (Q2) — the server only needs coordinates.
@@ -74,15 +82,14 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   }
 
   void _fill(CustomerAddress existing) {
-    {
-      _title.text = existing.title;
-      _line.text = existing.addressLine;
-      _apartment.text = existing.apartment ?? '';
-      _entrance.text = existing.entrance ?? '';
-      _floor.text = existing.floor ?? '';
-      _notes.text = existing.deliveryNotes ?? '';
-      _point = LatLng(existing.latitude, existing.longitude);
-    }
+    _title.text = existing.title;
+    _ownTitle = ![context.l10n.titleHome, context.l10n.titleWork].contains(existing.title);
+    _line.text = existing.addressLine;
+    _apartment.text = existing.apartment ?? '';
+    _entrance.text = existing.entrance ?? '';
+    _floor.text = existing.floor ?? '';
+    _notes.text = existing.deliveryNotes ?? '';
+    _point = LatLng(existing.latitude, existing.longitude);
   }
 
   @override
@@ -143,182 +150,211 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
     String? field(String name) => _error?.firstFieldError(name);
     String? required(String? v) => (v ?? '').trim().isEmpty ? l.requiredField : null;
 
+    Widget input(
+      String label,
+      TextEditingController controller, {
+      required int max,
+      String? hint,
+      String? error,
+      int lines = 1,
+      FormFieldValidator<String>? check,
+    }) => LabeledField(
+      label: label,
+      child: TextFormField(
+        controller: controller,
+        maxLength: max,
+        minLines: 1,
+        maxLines: lines,
+        decoration: InputDecoration(hintText: hint, errorText: error, errorMaxLines: 2, counterText: ''),
+        validator: check,
+      ),
+    );
+    final attention = StatusColors.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: Text(widget.addressId == null ? l.addressNew : l.addressEdit)),
+      appBar: PageBar(title: widget.addressId == null ? l.addressNew : l.addressEdit),
       body: Form(
         key: _form,
-        // A short form: built whole (not lazily), so every field is always there.
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l.pickOnMap, style: context.theme.textTheme.titleMedium),
-              const SizedBox(height: Gaps.m),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(Radii.container),
-                child: SizedBox(
-                  height: 240,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      AppMap(controller: _map, center: _point, zoom: 15, onPositionChanged: _moved),
-                      IgnorePointer(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 36),
-                          child: Icon(Icons.location_on_rounded, size: 44, color: context.colors.primary),
-                        ),
-                      ),
-                      Positioned(
-                        right: Gaps.s,
-                        bottom: Gaps.s,
-                        child: FloatingActionButton.small(
-                          heroTag: 'locate',
-                          tooltip: l.useMyLocation,
-                          onPressed: _locate,
-                          child: const Icon(Icons.my_location_rounded),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: Gaps.s),
-                child: Text(
-                  l.mapHint,
-                  style: context.theme.textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                ),
-              ),
-              if (_pinUnmoved)
-                Container(
-                  key: const Key('pin-unmoved-warning'),
-                  margin: const EdgeInsets.only(top: Gaps.s),
-                  padding: const EdgeInsets.all(Gaps.m),
-                  decoration: BoxDecoration(
-                    color: StatusColors.of(context).attentionContainer,
-                    borderRadius: BorderRadius.circular(Radii.control),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline_rounded, size: 20, color: StatusColors.of(context).onAttentionContainer),
-                      const SizedBox(width: Gaps.s),
-                      Expanded(
-                        child: Text(
-                          l.pinNotMoved,
-                          style: context.theme.textTheme.bodySmall?.copyWith(
-                            color: StatusColors.of(context).onAttentionContainer,
+        child: Column(
+          children: [
+            Expanded(
+              // A short form: built whole (not lazily), so every field is always there.
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: 236,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          AppMap(controller: _map, center: _point, zoom: 15, onPositionChanged: _moved),
+                          const IgnorePointer(
+                            child: Padding(padding: EdgeInsets.only(bottom: 50), child: MapPin()),
                           ),
-                        ),
+                          Positioned(
+                            left: 14,
+                            bottom: 22,
+                            right: 76,
+                            child: IgnorePointer(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: Gaps.m, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: BrandColors.navy,
+                                    borderRadius: BorderRadius.circular(17),
+                                  ),
+                                  child: Text(
+                                    l.mapHint,
+                                    style: context.theme.textTheme.labelMedium?.copyWith(color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 14,
+                            bottom: 14,
+                            child: IconButton(
+                              tooltip: l.useMyLocation,
+                              style: IconButton.styleFrom(
+                                fixedSize: const Size.square(48),
+                                backgroundColor: context.colors.surface,
+                                foregroundColor: context.colors.primary,
+                                elevation: 2,
+                                shadowColor: BrandColors.navyDeep,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.control)),
+                              ),
+                              onPressed: _locate,
+                              icon: const LineIcon(Icons.my_location_rounded, size: 24),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              if (field('latitude') != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Gaps.s),
-                  child: Text(field('latitude')!, style: TextStyle(color: context.colors.error)),
-                ),
-              const SizedBox(height: Gaps.xl),
-              Wrap(
-                spacing: Gaps.s,
-                runSpacing: Gaps.s,
-                children: [
-                  for (final t in [l.titleHome, l.titleWork, l.titleOther])
-                    ChoiceChip(
-                      label: Text(t),
-                      selected: _title.text == t,
-                      onSelected: (_) => setState(() => _title.text = t),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.l, Gaps.page, Gaps.page),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_pinUnmoved)
+                            Container(
+                              key: const Key('pin-unmoved-warning'),
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.all(Gaps.m),
+                              decoration: BoxDecoration(
+                                color: attention.attentionContainer,
+                                borderRadius: BorderRadius.circular(Radii.field),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  LineIcon(Icons.info_outline_rounded, size: 18, color: attention.onAttentionContainer),
+                                  const SizedBox(width: Gaps.s),
+                                  Expanded(
+                                    child: Text(
+                                      l.pinNotMoved,
+                                      style: context.theme.textTheme.bodySmall?.copyWith(
+                                        color: attention.onAttentionContainer,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (field('latitude') != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: Text(field('latitude')!, style: TextStyle(color: context.colors.error)),
+                            ),
+                          Wrap(
+                            spacing: Gaps.s,
+                            runSpacing: Gaps.s,
+                            children: [
+                              for (final t in [l.titleHome, l.titleWork, l.titleOther])
+                                _TitleChip(
+                                  label: t,
+                                  selected: t == l.titleOther ? _ownTitle : !_ownTitle && _title.text == t,
+                                  onSelected: () => setState(() {
+                                    _ownTitle = t == l.titleOther;
+                                    _title.text = t;
+                                  }),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          if (_ownTitle || field('title') != null) ...[
+                            input(l.addressTitle, _title, max: 60, error: field('title'), check: required),
+                            const SizedBox(height: 14),
+                          ],
+                          input(
+                            l.addressLine,
+                            _line,
+                            max: 255,
+                            lines: 3,
+                            hint: l.addressLineHint,
+                            error: field('address_line'),
+                            check: (v) => (v ?? '').trim().length < 3 ? l.requiredField : null,
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: input(l.apartment, _apartment, max: 20)),
+                              const SizedBox(width: 10),
+                              Expanded(child: input(l.entrance, _entrance, max: 20)),
+                              const SizedBox(width: 10),
+                              Expanded(child: input(l.floor, _floor, max: 10)),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          input(l.deliveryNotes, _notes, max: 500, lines: 3),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            ActionBar(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_error != null && _error!.fieldErrors.isEmpty) ...[
+                    FormErrorBox(ErrorMessage.of(l, _error!).text),
+                    const SizedBox(height: Gaps.m),
+                  ],
+                  BusyButton(label: l.save, busy: _busy, onPressed: _save),
                 ],
               ),
-              const SizedBox(height: Gaps.l),
-              TextFormField(
-                controller: _title,
-                maxLength: 60,
-                decoration: InputDecoration(labelText: l.addressTitle, errorText: field('title')),
-                validator: required,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: Gaps.s),
-              TextFormField(
-                controller: _line,
-                maxLength: 255,
-                minLines: 1,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: l.addressLine,
-                  hintText: l.addressLineHint,
-                  errorText: field('address_line'),
-                ),
-                validator: (v) => (v ?? '').trim().length < 3 ? l.requiredField : null,
-              ),
-              const SizedBox(height: Gaps.s),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _apartment,
-                      maxLength: 20,
-                      decoration: InputDecoration(labelText: l.apartment),
-                    ),
-                  ),
-                  const SizedBox(width: Gaps.s),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _entrance,
-                      maxLength: 20,
-                      decoration: InputDecoration(labelText: l.entrance),
-                    ),
-                  ),
-                  const SizedBox(width: Gaps.s),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _floor,
-                      maxLength: 10,
-                      decoration: InputDecoration(labelText: l.floor),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Gaps.s),
-              TextFormField(
-                controller: _notes,
-                maxLength: 500,
-                maxLines: 3,
-                minLines: 1,
-                decoration: InputDecoration(labelText: l.deliveryNotes),
-              ),
-              if (_error != null && _error!.fieldErrors.isEmpty)
-                Container(
-                  margin: const EdgeInsets.only(top: Gaps.s),
-                  padding: const EdgeInsets.all(Gaps.m),
-                  decoration: BoxDecoration(
-                    color: context.colors.errorContainer,
-                    borderRadius: BorderRadius.circular(Radii.control),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.error_outline_rounded, size: 20, color: context.colors.onErrorContainer),
-                      const SizedBox(width: Gaps.s),
-                      Expanded(
-                        child: Text(
-                          ErrorMessage.of(l, _error!).text,
-                          style: TextStyle(color: context.colors.onErrorContainer),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: Gaps.l),
-              BusyButton(label: l.save, busy: _busy, onPressed: _save),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _TitleChip extends StatelessWidget {
+  const _TitleChip({required this.label, required this.selected, required this.onSelected});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+    label: Text(label),
+    labelStyle: context.theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      color: selected ? context.colors.onPrimary : context.colors.onSurface,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: Gaps.m, vertical: 11),
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    side: BorderSide(color: selected ? context.colors.primary : AppTheme.fieldEdge(context.colors)),
+    selected: selected,
+    onSelected: (_) => onSelected(),
+  );
 }

@@ -39,6 +39,7 @@ class PublicFactoryResource extends JsonResource
             'accepts_pickup' => $this->accepts_pickup,
             'accepts_delivery' => $this->accepts_delivery,
             'minimum_order_amount' => $this->minimum_order_amount,
+            'price_per_sqm_from' => $this->price_per_sqm_from === null ? null : (int) $this->price_per_sqm_from,
             'open_now' => OpeningHours::isOpenAt($this->resource),
             'working_hours' => WorkingHourResource::collection($this->whenLoaded('workingHours')),
             'services' => PublicServiceResource::collection($this->whenLoaded('services')),

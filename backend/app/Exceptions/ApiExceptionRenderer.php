@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
+use App\Actions\Auth\CodeLoginRefused;
 use App\Actions\Auth\TwoFactorRefused;
 use App\Domain\DomainRuleViolation;
 use App\Domain\Subscriptions\SubscriptionAccessDenied;
@@ -39,7 +40,7 @@ final class ApiExceptionRenderer
             return ApiResponse::error($e->getMessage(), 403, extra: ['code' => $e->rule, ...($e->feature === null ? [] : ['feature' => $e->feature->value])]);
         }
 
-        if ($e instanceof TwoFactorRefused) {
+        if ($e instanceof TwoFactorRefused || $e instanceof CodeLoginRefused) {
             return ApiResponse::error($e->getMessage(), $e->getStatusCode(), extra: ['code' => $e->rule]);
         }
 

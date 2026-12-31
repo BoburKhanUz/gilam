@@ -1,6 +1,6 @@
 {
   "@@locale": "uz",
-  "appName": "Gilam yuvish",
+  "appName": "GilamGo",
   "devBadge": "DEV",
   "retry": "Qayta urinib koʻrish",
   "cancel": "Bekor qilish",
@@ -85,9 +85,6 @@
   "welcomeTitle": "Gilamlaringizni tozalashning qulay usuli",
   "welcomeSubtitle": "Yaqin atrofdagi gilam yuvish xizmatlarini toping, narxni oldindan biling va buyurtmani kuzatib boring.",
   "signIn": "Kirish",
-  "signUp": "Roʻyxatdan oʻtish",
-  "signInTitle": "Hisobingizga kiring",
-  "signUpTitle": "Roʻyxatdan oʻting",
   "phone": "Telefon raqam",
   "email": "E-mail",
   "emailOptional": "E-mail (ixtiyoriy)",
@@ -96,20 +93,34 @@
   "name": "Ism",
   "loginWithEmail": "E-mail bilan kirish",
   "loginWithPhone": "Telefon raqam bilan kirish",
-  "invalidCredentials": "Telefon raqam yoki parol notoʻgʻri.",
   "phoneHint": "XX XXX XX XX",
   "unreadLabel": "Yangi",
   "phoneInvalid": "Raqamni toʻliq kiriting: +998 XX XXX XX XX",
   "passwordRules": "Kamida 8 ta belgi, harf va raqam.",
   "passwordsDontMatch": "Parollar mos emas.",
   "nameRequired": "Ismingizni kiriting.",
-  "emailInvalid": "E-mail notoʻgʻri.",
-  "haveAccount": "Hisobingiz bormi? Kirish",
-  "noAccount": "Hisobingiz yoʻqmi? Roʻyxatdan oʻting",
-  "phoneVerificationLater": "Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.",
+  "orDivider": "yoki",
+  "telegramSignIn": "Telegram orqali kirish",
+  "telegramStepStart": "Botda “Start”ni bosing",
+  "telegramStepStartHint": "Quyidagi tugma GilamGo botini ochadi",
+  "telegramStepPhone": "Raqamingizni yuboring",
+  "telegramStepPhoneHint": "Bot “Raqamni yuborish” tugmasini koʻrsatadi",
+  "telegramStepCode": "Kodni nusxalab, ilovaga qayting",
+  "telegramStepCodeHint": "6 xonali kod darhol keladi",
+  "telegramOpen": "Telegramni ochish",
+  "telegramOpenAgain": "Telegramni qayta ochish",
+  "telegramCodeTitle": "Kodni kiriting",
+  "telegramCodeHint": "GilamGo boti yuborgan 6 xonali kodni kiriting.",
+  "telegramConfirm": "Tasdiqlash",
+  "telegramPasteCode": "Nusxalangan kodni qoʻyish",
+  "telegramNoCodeCopied": "6 xonali kod nusxalanmagan. Botda “Kodni nusxalash”ni bosing.",
+  "telegramCodeWrong": "Kod notoʻgʻri yoki eskirgan. Tekshirib, qayta kiriting.",
+  "telegramNoCode": "Kod kelmadimi? Botda “Start”ni qayta bosing.",
+  "telegramNotOpened": "Telegram ochilmadi. U telefoningizda oʻrnatilganini tekshiring.",
+  "telegramExpired": "Kirish vaqti tugadi. Telegramni ochib, qaytadan boshlang.",
+  "telegramUnavailable": "Telegram orqali kirish hozircha ishlamayapti. SMS kod bilan kiring.",
   "navHome": "Bosh sahifa",
   "navFactories": "Korxonalar",
-  "navServices": "Xizmatlar",
   "navOrders": "Buyurtmalar",
   "navNotifications": "Bildirishnomalar",
   "navNotificationsTab": "Xabarlar",
@@ -130,14 +141,6 @@
   "activeOrder": "Faol buyurtma",
   "viewOrder": "Buyurtmani koʻrish",
   "recentOrders": "Soʻnggi buyurtmalar",
-  "finalPriceBanner": "{number}: yakuniy narx tayyor — tasdiqlang",
-  "@finalPriceBanner": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "noOrdersYet": "Hali buyurtmalar yoʻq",
   "noOrdersHint": "Birinchi buyurtmangizni bering — gilamlaringizni oʻzimiz olib ketamiz.",
   "searchFactories": "Nomi, shahar yoki tuman",
@@ -278,7 +281,6 @@
     }
   },
   "cannotCancelHint": "Bekor qilish uchun korxonaga qoʻngʻiroq qiling.",
-  "finalPriceReady": "Yakuniy narx tayyor",
   "finalPriceExplain": "Gilamlaringiz oʻlchandi. Narxni tasdiqlasangiz, yuvish boshlanadi.",
   "confirmPrice": "Narxni tasdiqlash",
   "declinePrice": "Rad etish",
@@ -363,7 +365,7 @@
   "logoutConfirm": "Hisobdan chiqasizmi?",
   "phoneVerified": "Tasdiqlangan",
   "phoneNotVerified": "Tasdiqlanmagan",
-  "phoneChangeNotice": "Telefon raqamni oʻzgartirish SMS tasdiqlash qoʻshilgach mumkin boʻladi.",
+  "phoneChangeNotice": "Telefon raqamni hozircha ilovada oʻzgartirib boʻlmaydi.",
   "emailChangeNeedsPassword": "E-mailni oʻzgartirish uchun joriy parolni kiriting.",
   "memberSince": "{date} dan beri mijoz",
   "@memberSince": {
@@ -388,7 +390,6 @@
   "avatarUpdated": "Rasm yangilandi",
   "avatarRemoved": "Rasm olib tashlandi",
   "profileSaved": "Saqlandi",
-  "privacyText": "Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz. Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi. Parolingiz shifrlangan holda saqlanadi, kirish kaliti esa faqat shu qurilmaning himoyalangan xotirasida turadi. Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.",
   "version": "Versiya {version}",
   "@version": {
     "placeholders": {
@@ -442,26 +443,10 @@
   "@errorStillProcessing": {
     "description": "Phase 15 error message"
   },
-  "servicesComingSoonTitle": "Xizmatlar katalogi tez orada",
-  "@servicesComingSoonTitle": {
-    "description": "Services tab placeholder until a service catalogue API exists"
-  },
-  "servicesComingSoonBody": "Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.",
-  "servicesBrowseCompanies": "Korxonalarni koʻrish",
   "appSection": "Ilova",
   "@appSection": {
     "description": "Profile section heading for app settings (notifications, language, privacy)"
   },
-  "invalidCredentialsEmail": "E-mail yoki parol notoʻgʻri.",
-  "@invalidCredentialsEmail": {
-    "description": "Sign-in refused while signing in with e-mail"
-  },
-  "passwordRuleLength": "Kamida 8 ta belgi",
-  "@passwordRuleLength": {
-    "description": "Live password checklist on registration (the rule itself is unchanged)"
-  },
-  "passwordRuleLetter": "Kamida bitta harf",
-  "passwordRuleDigit": "Kamida bitta raqam",
   "notificationsToday": "Bugun",
   "@notificationsToday": {
     "description": "Notifications list group headings, by Tashkent calendar day"
@@ -486,5 +471,94 @@
   },
   "wizardLeaveMessage": "Tanlangan xizmatlar va kiritilgan oʻlchamlar saqlanmaydi.",
   "wizardLeave": "Chiqish",
-  "wizardStay": "Qolish"
+  "wizardStay": "Qolish",
+  "orderAction": "Buyurtma",
+  "pricePerSqmFrom": "{price} / m² dan",
+  "@pricePerSqmFrom": {
+    "description": "The lowest price of a square metre at a company",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "nearAndCheapFirst": "Yaqin va arzonlari birinchi",
+  "cheapFirst": "Eng arzonlari birinchi",
+  "allowLocationHint": "Sizga yaqin korxonalarni koʻrsatishimiz uchun joylashuvga ruxsat bering.",
+  "enableLocationHint": "Sizga yaqin korxonalarni koʻrsatishimiz uchun telefonda joylashuvni yoqing.",
+  "allowLocation": "Ruxsat berish",
+  "openSettings": "Sozlamalarni ochish",
+  "startOrderTitle": "Korxonani tanlang",
+  "ordersAwaiting": "Narx tasdigʻini kutayotgan buyurtmalar: {count}",
+  "@orderAction": {
+    "description": "The order button in the middle of the tab bar"
+  },
+  "@ordersAwaiting": {
+    "description": "Read out for the red number on the Orders tab",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInSubtitle": "Telefon raqamingizni yozing, SMS orqali kod yuboramiz.",
+  "privacyConsent": "Davom etsangiz, {privacy} shartlariga rozilik bildirasiz.",
+  "@privacyConsent": {
+    "placeholders": {
+      "privacy": {
+        "type": "String"
+      }
+    }
+  },
+  "smsCodeTitle": "SMS kodni kiriting",
+  "smsCodeSent": "Kod {phone} raqamiga SMS orqali yuborildi.",
+  "@smsCodeSent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "6 xonali kod",
+  "smsResendIn": "Kodni {time} dan keyin qayta soʻrash mumkin.",
+  "@smsResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "smsNotReceived": "Kod kelmadimi?",
+  "smsResend": "Kodni qayta yuborish",
+  "smsUnavailable": "SMS hozircha ishlamayapti. Telegram orqali kiring.",
+  "smsExpired": "Kod eskirdi. Yangi kod soʻrang.",
+  "smsNoCodeCopied": "6 xonali kod nusxalanmagan. SMSdagi kodni nusxalang.",
+  "nameTitle": "Tanishib olaylik",
+  "nameSubtitle": "Raqamingiz tasdiqlandi. Korxona sizga qanday murojaat qilsin?",
+  "nameHint": "Masalan, Dilnoza",
+  "nameStart": "Boshlash",
+  "telegramEnterCode": "Kodni kiritish",
+  "telegramOpenFirst": "Avval Telegramni ochib, botda “Start”ni bosing.",
+  "confirmPriceBadge": "Narxni tasdiqlang",
+  "progressAccepted": "Qabul qilindi",
+  "progressWashed": "Yuvildi",
+  "finalPriceBannerTitle": "Yakuniy narx tayyor — tasdiqlang",
+  "currency": "soʻm",
+  "addMore": "Yana qoʻshish",
+  "extraService": "Qoʻshimcha xizmat · {price}",
+  "@extraService": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "choose": "Tanlash",
+  "estimateNoteMeasured": "Yakuniy narx korxonada oʻlchangandan keyin aniqlanadi.",
+  "timelineAwaiting": "Oʻlchandi — narxni tasdiqlang",
+  "avatarChange": "Rasmni oʻzgartirish",
+  "privacyData": "Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz.",
+  "privacyAddresses": "Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi.",
+  "privacyKey": "Kirish kaliti faqat shu qurilmaning himoyalangan xotirasida turadi.",
+  "privacyNoAds": "Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi."
 }

@@ -17,7 +17,11 @@ extension AppContext on BuildContext {
   String money(int amount) => l10n.money(Money.group(amount));
 
   /// `+6 840 soʻm`.
-  String signedMoney(int amount) => amount > 0 ? '+${money(amount)}' : money(amount);
+  String signedMoney(int amount) => switch (amount) {
+    > 0 => '+${money(amount)}',
+    < 0 => '−${money(-amount)}',
+    _ => money(amount),
+  };
 
   String dateTime(DateTime instant) => TashkentTime.dateTime(instant, languageCode);
   String date(DateTime instant) => TashkentTime.date(instant, languageCode);

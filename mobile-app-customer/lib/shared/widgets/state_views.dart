@@ -5,6 +5,8 @@ import '../../core/errors/api_exception.dart';
 import '../../core/errors/error_messages.dart';
 import '../../core/theme/app_theme.dart';
 import 'context_ext.dart';
+import 'line_icon.dart';
+import 'surfaces.dart';
 
 /// Loading → skeleton, error → message + retry, data → [data]. No blank screens.
 class AsyncBody<T> extends StatelessWidget {
@@ -49,22 +51,29 @@ class ErrorView extends StatelessWidget {
       icon: offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
       title: message.title,
       message: message.detail,
-      action: FilledButton.tonalIcon(
-        onPressed: onRetry,
-        icon: const Icon(Icons.refresh_rounded),
-        label: Text(context.l10n.retry),
-      ),
+      failed: !offline,
+      action: MessageAction(label: context.l10n.retry, onPressed: onRetry),
     );
   }
 }
 
 class MessageView extends StatelessWidget {
-  const MessageView({super.key, required this.icon, required this.title, this.message, this.action});
+  const MessageView({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.action,
+    this.failed = false,
+  });
 
   final IconData icon;
   final String title;
   final String? message;
   final Widget? action;
+
+  /// Something went wrong, as opposed to nothing being here.
+  final bool failed;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -75,31 +84,54 @@ class MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // A quiet tile instead of a large coloured icon.
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: context.colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(Radii.container),
-              ),
-              child: Icon(icon, size: 28, color: context.colors.onSurfaceVariant),
+            IconTile(
+              icon,
+              size: 60,
+              color: failed ? context.colors.error : null,
+              background: failed ? context.colors.errorContainer : null,
             ),
-            const SizedBox(height: Gaps.l),
-            Text(title, textAlign: TextAlign.center, style: context.theme.textTheme.titleMedium),
+            const SizedBox(height: Gaps.m),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: context.theme.textTheme.titleMedium?.copyWith(fontSize: 18),
+            ),
             if (message != null) ...[
-              const SizedBox(height: Gaps.s),
+              const SizedBox(height: Gaps.xs),
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: context.theme.textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                style: context.theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 14,
+                  color: context.colors.onSurfaceVariant,
+                ),
               ),
             ],
-            if (action != null) ...[const SizedBox(height: Gaps.xl), action!],
+            if (action != null) ...[const SizedBox(height: Gaps.m), action!],
           ],
         ),
       ),
     ),
+  );
+}
+
+/// What to do about it, under a [MessageView]'s text.
+class MessageAction extends StatelessWidget {
+  const MessageAction({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonal(
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(48, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      textStyle: context.theme.textTheme.titleSmall,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.field)),
+    ),
+    onPressed: onPressed,
+    child: Text(label),
   );
 }
 
@@ -112,10 +144,10 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView.separated(
-    padding: const EdgeInsets.all(Gaps.l),
+    padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.xs, Gaps.page, Gaps.page),
     physics: const NeverScrollableScrollPhysics(),
     itemCount: count,
-    separatorBuilder: (_, _) => const SizedBox(height: Gaps.m),
+    separatorBuilder: (_, _) => const SizedBox(height: 14),
     itemBuilder: (_, _) => SkeletonBox(height: itemHeight),
   );
 }
@@ -171,25 +203,28 @@ class StaleBanner extends StatelessWidget {
   const StaleBanner({super.key});
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.tertiaryContainer,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.m),
-      child: Row(
-        children: [
-          Icon(Icons.cloud_off_rounded, size: 18, color: context.colors.onTertiaryContainer),
-          const SizedBox(width: Gaps.m),
-          Expanded(
-            child: Text(
-              context.l10n.offlineBanner,
-              style: context.theme.textTheme.bodyMedium?.copyWith(
-                color: context.colors.onTertiaryContainer,
-                fontWeight: FontWeight.w500,
-              ),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(Gaps.page, 2, Gaps.page, Gaps.m),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: Gaps.m),
+    decoration: BoxDecoration(
+      color: context.colors.tertiaryContainer,
+      borderRadius: BorderRadius.circular(Radii.control),
+    ),
+    child: Row(
+      children: [
+        LineIcon(Icons.cloud_off_rounded, size: 22, color: context.colors.onTertiaryContainer),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            context.l10n.offlineBanner,
+            style: context.theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 14,
+              color: context.colors.onTertiaryContainer,
+              fontWeight: FontWeight.w500,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

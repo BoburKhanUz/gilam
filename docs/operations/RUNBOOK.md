@@ -160,11 +160,13 @@ in step.
 | `OFFSITE_S3_*`, `MEDIA_BACKUP_*` | the same, then `./dc.sh exec ops ops-backup` |
 | `ADMIN_WEB_SESSION_SECRET` | `./dc.sh up -d`; every administrator is signed out |
 | `OPS_TELEGRAM_BOT_TOKEN` | @BotFather `/revoke`, the new token, `./dc.sh up -d` |
+| `TELEGRAM_LOGIN_BOT_TOKEN` | @BotFather `/revoke`, the new token, `./dc.sh up -d`, then `./dc.sh run --rm app php artisan telegram-login:webhook`; customers cannot sign in with Telegram in between |
+| `SMS_ESKIZ_PASSWORD` | the new password at Eskiz, then `./dc.sh up -d`; the server signs in again by itself, and customers can use Telegram in between |
 | Firebase key | a new key for the service account (Google Cloud console), replace `secrets/firebase-credentials.json` (same owner and mode), `./dc.sh restart app queue scheduler`, check a push on staging, delete the old key |
 | Deploy SSH key | a new pair; replace the line in `~deploy/.ssh/authorized_keys` and `DEPLOY_SSH_KEY` in GitHub; run a deploy |
 | GHCR token | a new one (`read:packages`), `docker login ghcr.io` again, revoke the old |
 | Backup key | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §5 |
-| `APP_KEY` | only if it may have leaked: it encrypts the Super Admins' two-factor keys. Never just replace it: append the old value to `APP_PREVIOUS_KEYS` (comma-separated), set the new one (`echo "base64:$(openssl rand -base64 32)"`), `./dc.sh up -d`. The two-factor keys stay readable through the old value; sign-ins waiting for their code (5 minutes) and the failed-login counts start over. Keep the old value in `APP_PREVIOUS_KEYS` until every Super Admin has turned two-factor off and on again (their key is then encrypted with the new one): without it they cannot sign in (§12) |
+| `APP_KEY` | only if it may have leaked: it encrypts the Super Admins' two-factor keys. Never just replace it: append the old value to `APP_PREVIOUS_KEYS` (comma-separated), set the new one (`echo "base64:$(openssl rand -base64 32)"`), `./dc.sh up -d`. The two-factor keys stay readable through the old value; sign-ins waiting for their code (5 minutes) and the failed-login counts start over; run `./dc.sh run --rm app php artisan telegram-login:webhook` if the Telegram sign-in is on. Keep the old value in `APP_PREVIOUS_KEYS` until every Super Admin has turned two-factor off and on again (their key is then encrypted with the new one): without it they cannot sign in (§12) |
 
 The Super Admin's own password: the admin web has no screen for it yet.
 Through the API, with the values typed in (not kept in the shell history

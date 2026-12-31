@@ -95,7 +95,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In uz, this message translates to:
-  /// **'Gilam yuvish'**
+  /// **'GilamGo'**
   String get appName;
 
   /// No description provided for @devBadge.
@@ -356,24 +356,6 @@ abstract class AppLocalizations {
   /// **'Kirish'**
   String get signIn;
 
-  /// No description provided for @signUp.
-  ///
-  /// In uz, this message translates to:
-  /// **'Roʻyxatdan oʻtish'**
-  String get signUp;
-
-  /// No description provided for @signInTitle.
-  ///
-  /// In uz, this message translates to:
-  /// **'Hisobingizga kiring'**
-  String get signInTitle;
-
-  /// No description provided for @signUpTitle.
-  ///
-  /// In uz, this message translates to:
-  /// **'Roʻyxatdan oʻting'**
-  String get signUpTitle;
-
   /// No description provided for @phone.
   ///
   /// In uz, this message translates to:
@@ -422,12 +404,6 @@ abstract class AppLocalizations {
   /// **'Telefon raqam bilan kirish'**
   String get loginWithPhone;
 
-  /// No description provided for @invalidCredentials.
-  ///
-  /// In uz, this message translates to:
-  /// **'Telefon raqam yoki parol notoʻgʻri.'**
-  String get invalidCredentials;
-
   /// No description provided for @phoneHint.
   ///
   /// In uz, this message translates to:
@@ -464,29 +440,125 @@ abstract class AppLocalizations {
   /// **'Ismingizni kiriting.'**
   String get nameRequired;
 
-  /// No description provided for @emailInvalid.
+  /// No description provided for @orDivider.
   ///
   /// In uz, this message translates to:
-  /// **'E-mail notoʻgʻri.'**
-  String get emailInvalid;
+  /// **'yoki'**
+  String get orDivider;
 
-  /// No description provided for @haveAccount.
+  /// No description provided for @telegramSignIn.
   ///
   /// In uz, this message translates to:
-  /// **'Hisobingiz bormi? Kirish'**
-  String get haveAccount;
+  /// **'Telegram orqali kirish'**
+  String get telegramSignIn;
 
-  /// No description provided for @noAccount.
+  /// No description provided for @telegramStepStart.
   ///
   /// In uz, this message translates to:
-  /// **'Hisobingiz yoʻqmi? Roʻyxatdan oʻting'**
-  String get noAccount;
+  /// **'Botda “Start”ni bosing'**
+  String get telegramStepStart;
 
-  /// No description provided for @phoneVerificationLater.
+  /// No description provided for @telegramStepStartHint.
   ///
   /// In uz, this message translates to:
-  /// **'Telefon raqamni SMS orqali tasdiqlash keyinroq qoʻshiladi.'**
-  String get phoneVerificationLater;
+  /// **'Quyidagi tugma GilamGo botini ochadi'**
+  String get telegramStepStartHint;
+
+  /// No description provided for @telegramStepPhone.
+  ///
+  /// In uz, this message translates to:
+  /// **'Raqamingizni yuboring'**
+  String get telegramStepPhone;
+
+  /// No description provided for @telegramStepPhoneHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Bot “Raqamni yuborish” tugmasini koʻrsatadi'**
+  String get telegramStepPhoneHint;
+
+  /// No description provided for @telegramStepCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni nusxalab, ilovaga qayting'**
+  String get telegramStepCode;
+
+  /// No description provided for @telegramStepCodeHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'6 xonali kod darhol keladi'**
+  String get telegramStepCodeHint;
+
+  /// No description provided for @telegramOpen.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegramni ochish'**
+  String get telegramOpen;
+
+  /// No description provided for @telegramOpenAgain.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegramni qayta ochish'**
+  String get telegramOpenAgain;
+
+  /// No description provided for @telegramCodeTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni kiriting'**
+  String get telegramCodeTitle;
+
+  /// No description provided for @telegramCodeHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'GilamGo boti yuborgan 6 xonali kodni kiriting.'**
+  String get telegramCodeHint;
+
+  /// No description provided for @telegramConfirm.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tasdiqlash'**
+  String get telegramConfirm;
+
+  /// No description provided for @telegramPasteCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Nusxalangan kodni qoʻyish'**
+  String get telegramPasteCode;
+
+  /// No description provided for @telegramNoCodeCopied.
+  ///
+  /// In uz, this message translates to:
+  /// **'6 xonali kod nusxalanmagan. Botda “Kodni nusxalash”ni bosing.'**
+  String get telegramNoCodeCopied;
+
+  /// No description provided for @telegramCodeWrong.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod notoʻgʻri yoki eskirgan. Tekshirib, qayta kiriting.'**
+  String get telegramCodeWrong;
+
+  /// No description provided for @telegramNoCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod kelmadimi? Botda “Start”ni qayta bosing.'**
+  String get telegramNoCode;
+
+  /// No description provided for @telegramNotOpened.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegram ochilmadi. U telefoningizda oʻrnatilganini tekshiring.'**
+  String get telegramNotOpened;
+
+  /// No description provided for @telegramExpired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kirish vaqti tugadi. Telegramni ochib, qaytadan boshlang.'**
+  String get telegramExpired;
+
+  /// No description provided for @telegramUnavailable.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telegram orqali kirish hozircha ishlamayapti. SMS kod bilan kiring.'**
+  String get telegramUnavailable;
 
   /// No description provided for @navHome.
   ///
@@ -499,12 +571,6 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Korxonalar'**
   String get navFactories;
-
-  /// No description provided for @navServices.
-  ///
-  /// In uz, this message translates to:
-  /// **'Xizmatlar'**
-  String get navServices;
 
   /// No description provided for @navOrders.
   ///
@@ -583,12 +649,6 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Soʻnggi buyurtmalar'**
   String get recentOrders;
-
-  /// No description provided for @finalPriceBanner.
-  ///
-  /// In uz, this message translates to:
-  /// **'{number}: yakuniy narx tayyor — tasdiqlang'**
-  String finalPriceBanner(String number);
 
   /// No description provided for @noOrdersYet.
   ///
@@ -1178,12 +1238,6 @@ abstract class AppLocalizations {
   /// **'Bekor qilish uchun korxonaga qoʻngʻiroq qiling.'**
   String get cannotCancelHint;
 
-  /// No description provided for @finalPriceReady.
-  ///
-  /// In uz, this message translates to:
-  /// **'Yakuniy narx tayyor'**
-  String get finalPriceReady;
-
   /// No description provided for @finalPriceExplain.
   ///
   /// In uz, this message translates to:
@@ -1649,7 +1703,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneChangeNotice.
   ///
   /// In uz, this message translates to:
-  /// **'Telefon raqamni oʻzgartirish SMS tasdiqlash qoʻshilgach mumkin boʻladi.'**
+  /// **'Telefon raqamni hozircha ilovada oʻzgartirib boʻlmaydi.'**
   String get phoneChangeNotice;
 
   /// No description provided for @emailChangeNeedsPassword.
@@ -1711,12 +1765,6 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Saqlandi'**
   String get profileSaved;
-
-  /// No description provided for @privacyText.
-  ///
-  /// In uz, this message translates to:
-  /// **'Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz. Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi. Parolingiz shifrlangan holda saqlanadi, kirish kaliti esa faqat shu qurilmaning himoyalangan xotirasida turadi. Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.'**
-  String get privacyText;
 
   /// No description provided for @version.
   ///
@@ -1796,53 +1844,11 @@ abstract class AppLocalizations {
   /// **'Soʻrov hali bajarilmoqda. Bir necha soniyadan soʻng qayta urinib koʻring — u ikki marta yozilmaydi.'**
   String get errorStillProcessing;
 
-  /// Services tab placeholder until a service catalogue API exists
-  ///
-  /// In uz, this message translates to:
-  /// **'Xizmatlar katalogi tez orada'**
-  String get servicesComingSoonTitle;
-
-  /// No description provided for @servicesComingSoonBody.
-  ///
-  /// In uz, this message translates to:
-  /// **'Hozircha xizmatlar va narxlarni har bir korxona sahifasida koʻrishingiz mumkin.'**
-  String get servicesComingSoonBody;
-
-  /// No description provided for @servicesBrowseCompanies.
-  ///
-  /// In uz, this message translates to:
-  /// **'Korxonalarni koʻrish'**
-  String get servicesBrowseCompanies;
-
   /// Profile section heading for app settings (notifications, language, privacy)
   ///
   /// In uz, this message translates to:
   /// **'Ilova'**
   String get appSection;
-
-  /// Sign-in refused while signing in with e-mail
-  ///
-  /// In uz, this message translates to:
-  /// **'E-mail yoki parol notoʻgʻri.'**
-  String get invalidCredentialsEmail;
-
-  /// Live password checklist on registration (the rule itself is unchanged)
-  ///
-  /// In uz, this message translates to:
-  /// **'Kamida 8 ta belgi'**
-  String get passwordRuleLength;
-
-  /// No description provided for @passwordRuleLetter.
-  ///
-  /// In uz, this message translates to:
-  /// **'Kamida bitta harf'**
-  String get passwordRuleLetter;
-
-  /// No description provided for @passwordRuleDigit.
-  ///
-  /// In uz, this message translates to:
-  /// **'Kamida bitta raqam'**
-  String get passwordRuleDigit;
 
   /// Notifications list group headings, by Tashkent calendar day
   ///
@@ -1903,6 +1909,258 @@ abstract class AppLocalizations {
   /// In uz, this message translates to:
   /// **'Qolish'**
   String get wizardStay;
+
+  /// The order button in the middle of the tab bar
+  ///
+  /// In uz, this message translates to:
+  /// **'Buyurtma'**
+  String get orderAction;
+
+  /// The lowest price of a square metre at a company
+  ///
+  /// In uz, this message translates to:
+  /// **'{price} / m² dan'**
+  String pricePerSqmFrom(String price);
+
+  /// No description provided for @nearAndCheapFirst.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yaqin va arzonlari birinchi'**
+  String get nearAndCheapFirst;
+
+  /// No description provided for @cheapFirst.
+  ///
+  /// In uz, this message translates to:
+  /// **'Eng arzonlari birinchi'**
+  String get cheapFirst;
+
+  /// No description provided for @allowLocationHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sizga yaqin korxonalarni koʻrsatishimiz uchun joylashuvga ruxsat bering.'**
+  String get allowLocationHint;
+
+  /// No description provided for @enableLocationHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sizga yaqin korxonalarni koʻrsatishimiz uchun telefonda joylashuvni yoqing.'**
+  String get enableLocationHint;
+
+  /// No description provided for @allowLocation.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ruxsat berish'**
+  String get allowLocation;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In uz, this message translates to:
+  /// **'Sozlamalarni ochish'**
+  String get openSettings;
+
+  /// No description provided for @startOrderTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Korxonani tanlang'**
+  String get startOrderTitle;
+
+  /// Read out for the red number on the Orders tab
+  ///
+  /// In uz, this message translates to:
+  /// **'Narx tasdigʻini kutayotgan buyurtmalar: {count}'**
+  String ordersAwaiting(int count);
+
+  /// No description provided for @signInSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Telefon raqamingizni yozing, SMS orqali kod yuboramiz.'**
+  String get signInSubtitle;
+
+  /// No description provided for @privacyConsent.
+  ///
+  /// In uz, this message translates to:
+  /// **'Davom etsangiz, {privacy} shartlariga rozilik bildirasiz.'**
+  String privacyConsent(String privacy);
+
+  /// No description provided for @smsCodeTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'SMS kodni kiriting'**
+  String get smsCodeTitle;
+
+  /// No description provided for @smsCodeSent.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod {phone} raqamiga SMS orqali yuborildi.'**
+  String smsCodeSent(String phone);
+
+  /// No description provided for @codeLabel.
+  ///
+  /// In uz, this message translates to:
+  /// **'6 xonali kod'**
+  String get codeLabel;
+
+  /// No description provided for @smsResendIn.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni {time} dan keyin qayta soʻrash mumkin.'**
+  String smsResendIn(String time);
+
+  /// No description provided for @smsNotReceived.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod kelmadimi?'**
+  String get smsNotReceived;
+
+  /// No description provided for @smsResend.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni qayta yuborish'**
+  String get smsResend;
+
+  /// No description provided for @smsUnavailable.
+  ///
+  /// In uz, this message translates to:
+  /// **'SMS hozircha ishlamayapti. Telegram orqali kiring.'**
+  String get smsUnavailable;
+
+  /// No description provided for @smsExpired.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kod eskirdi. Yangi kod soʻrang.'**
+  String get smsExpired;
+
+  /// No description provided for @smsNoCodeCopied.
+  ///
+  /// In uz, this message translates to:
+  /// **'6 xonali kod nusxalanmagan. SMSdagi kodni nusxalang.'**
+  String get smsNoCodeCopied;
+
+  /// No description provided for @nameTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanishib olaylik'**
+  String get nameTitle;
+
+  /// No description provided for @nameSubtitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Raqamingiz tasdiqlandi. Korxona sizga qanday murojaat qilsin?'**
+  String get nameSubtitle;
+
+  /// No description provided for @nameHint.
+  ///
+  /// In uz, this message translates to:
+  /// **'Masalan, Dilnoza'**
+  String get nameHint;
+
+  /// No description provided for @nameStart.
+  ///
+  /// In uz, this message translates to:
+  /// **'Boshlash'**
+  String get nameStart;
+
+  /// No description provided for @telegramEnterCode.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kodni kiritish'**
+  String get telegramEnterCode;
+
+  /// No description provided for @telegramOpenFirst.
+  ///
+  /// In uz, this message translates to:
+  /// **'Avval Telegramni ochib, botda “Start”ni bosing.'**
+  String get telegramOpenFirst;
+
+  /// No description provided for @confirmPriceBadge.
+  ///
+  /// In uz, this message translates to:
+  /// **'Narxni tasdiqlang'**
+  String get confirmPriceBadge;
+
+  /// No description provided for @progressAccepted.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qabul qilindi'**
+  String get progressAccepted;
+
+  /// No description provided for @progressWashed.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yuvildi'**
+  String get progressWashed;
+
+  /// No description provided for @finalPriceBannerTitle.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yakuniy narx tayyor — tasdiqlang'**
+  String get finalPriceBannerTitle;
+
+  /// No description provided for @currency.
+  ///
+  /// In uz, this message translates to:
+  /// **'soʻm'**
+  String get currency;
+
+  /// No description provided for @addMore.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yana qoʻshish'**
+  String get addMore;
+
+  /// No description provided for @extraService.
+  ///
+  /// In uz, this message translates to:
+  /// **'Qoʻshimcha xizmat · {price}'**
+  String extraService(String price);
+
+  /// No description provided for @choose.
+  ///
+  /// In uz, this message translates to:
+  /// **'Tanlash'**
+  String get choose;
+
+  /// No description provided for @estimateNoteMeasured.
+  ///
+  /// In uz, this message translates to:
+  /// **'Yakuniy narx korxonada oʻlchangandan keyin aniqlanadi.'**
+  String get estimateNoteMeasured;
+
+  /// No description provided for @timelineAwaiting.
+  ///
+  /// In uz, this message translates to:
+  /// **'Oʻlchandi — narxni tasdiqlang'**
+  String get timelineAwaiting;
+
+  /// No description provided for @avatarChange.
+  ///
+  /// In uz, this message translates to:
+  /// **'Rasmni oʻzgartirish'**
+  String get avatarChange;
+
+  /// No description provided for @privacyData.
+  ///
+  /// In uz, this message translates to:
+  /// **'Biz faqat buyurtma uchun zarur maʼlumotlarni saqlaymiz: ismingiz, telefon raqamingiz, manzillaringiz va buyurtmalaringiz.'**
+  String get privacyData;
+
+  /// No description provided for @privacyAddresses.
+  ///
+  /// In uz, this message translates to:
+  /// **'Manzillaringizni faqat siz koʻrasiz; korxona faqat buyurtmangizga biriktirilgan manzilni koʻradi.'**
+  String get privacyAddresses;
+
+  /// No description provided for @privacyKey.
+  ///
+  /// In uz, this message translates to:
+  /// **'Kirish kaliti faqat shu qurilmaning himoyalangan xotirasida turadi.'**
+  String get privacyKey;
+
+  /// No description provided for @privacyNoAds.
+  ///
+  /// In uz, this message translates to:
+  /// **'Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.'**
+  String get privacyNoAds;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

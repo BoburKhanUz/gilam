@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\PlatformController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\SmsLoginController;
+use App\Http\Controllers\Api\V1\Auth\TelegramLoginController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorController;
 use App\Http\Controllers\Api\V1\Customer\AddressController as CustomerAddressController;
 use App\Http\Controllers\Api\V1\Customer\NotificationController as CustomerNotificationController;
@@ -68,6 +70,23 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
         Route::get('me', 'me')->name('me');
         Route::post('change-password', 'changePassword')->middleware('throttle:auth-password')->name('change-password');
     });
+});
+
+// Customer sign-in with a code from the Telegram bot
+// (docs/architecture/TELEGRAM_LOGIN.md). The webhook is called by Telegram
+// and proves itself with a secret header (TelegramWebhookRequest).
+Route::prefix('auth/telegram')->name('auth.telegram.')->controller(TelegramLoginController::class)->group(function () {
+    Route::middleware('throttle:auth-telegram')->group(function () {
+        Route::post('start', 'start')->name('start');
+        Route::post('verify', 'verify')->name('verify');
+    });
+    Route::post('webhook', 'webhook')->name('webhook');
+});
+
+// Customer sign-in with a code sent by SMS (docs/architecture/SMS_LOGIN.md).
+Route::prefix('auth/sms')->name('auth.sms.')->controller(SmsLoginController::class)->group(function () {
+    Route::post('start', 'start')->middleware('throttle:auth-sms-start')->name('start');
+    Route::post('verify', 'verify')->middleware('throttle:auth-sms-verify')->name('verify');
 });
 
 // Super Admin two-factor authentication (Phase 16b, Q10;

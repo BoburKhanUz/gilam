@@ -9,7 +9,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * PATCH customer/profile. Changing the e-mail needs the current password.
+ * PATCH customer/profile. Changing the e-mail needs the current password,
+ * if the account has one (Telegram sign-in accounts do not).
  * The phone cannot be changed until OTP verification exists (D4);
  * privileged, verification and financial fields are rejected.
  */
@@ -32,7 +33,7 @@ class UpdateProfileRequest extends FormRequest
             'last_name' => ['sometimes', 'nullable', 'string', 'max:60'],
             'email' => ['sometimes', 'nullable', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($user?->getKey())],
             'current_password' => [
-                Rule::requiredIf(fn () => $this->has('email') && $this->input('email') !== $user?->email),
+                Rule::requiredIf(fn () => $user?->password !== null && $this->has('email') && $this->input('email') !== $user?->email),
                 'string', 'current_password:sanctum',
             ],
             'preferred_locale' => ['sometimes', 'string', 'in:uz,ru,en'],

@@ -20,9 +20,9 @@ addresses, order list/placement/detail/cancel/confirm, public directory
 |---|---|---|
 | C1 | IMPLEMENTATION_PLAN Phase 8 verifies "… → track → **pay → review**" | Payment gateways are D3 / Phase 13 and reviews have no backend. Phase 8 **shows payment state only** (no fake Click/Payme/Uzum flows) and has **no reviews / ratings** (`rating` is always `null` and is not displayed). The journey ends at "track + see what is paid / owed" |
 | C2 | Phase 8 wants notifications; IMPLEMENTATION_PLAN puts FCM push and notification history in Phase 13 | Phase 8 ships an **in-app feed derived from the order status history** (new read-only endpoint G4). No push, no server-side read state: "read" is a device-local last-seen marker. The client architecture (repository + provider + screen) stays unchanged when Phase 13 adds stored notifications and FCM |
-| C3 | Suggested bottom tabs include **Manzillar** (addresses) | Addresses are used while ordering and managed rarely; a fifth primary tab for a settings list costs the directory its tab. Final tabs: **Bosh sahifa · Xizmatlar · Buyurtmalar · Bildirishnomalar · Profil**; addresses live in Profil and in the order flow's address step |
+| C3 | Suggested bottom tabs include **Manzillar** (addresses) | Addresses are used while ordering and managed rarely; a fifth primary tab for a settings list costs the directory its tab. Final tabs: **Bosh sahifa · Korxonalar · Buyurtmalar · Profil** with a raised **Buyurtma** button in the middle; notifications open from the bell on the home screen, addresses live in Profil and in the order flow's address step |
 | C4 | D6: "OpenStreetMap + MapLibre on clients" | `flutter_map` (pure Dart) with **OSM raster tiles**; no native MapLibre SDK, no API key. The tile URL is build configuration (`MAP_TILE_URL`); the public OSM server is for development only — production needs a tile provider (decision required). Moving to MapLibre vector tiles later is contained in one widget |
-| C5 | Phase 8 prompt: phone OTP "ready", CUSTOMER_MANAGEMENT D4: phone change refused until OTP | No OTP anywhere in the app. The profile shows the phone **read-only** with its honest verification state ("tasdiqlanmagan"). The auth flow has an explicit (unused) verification step so OTP slots in without rewiring navigation |
+| C5 | Phase 8 prompt: phone OTP "ready", CUSTOMER_MANAGEMENT D4: phone change refused until OTP | Phase 8 had no OTP. Now the customer signs in with a code (§8), which verifies the phone; the profile still shows it **read-only** with its verification state, because the API has no way to change it yet |
 | C6 | "Forgot password if supported" | Not supported by the backend (AUTHENTICATION.md §8). The login screen shows no reset link (no dead ends); documented |
 | C7 | Prompt: Telegram / WhatsApp contact | The public factory resource has `phone` and `secondary_phone` only. The app offers phone calls; no invented messenger links |
 | C8 | Prompt examples show `so'm` with an ASCII apostrophe | UI uses the official Latin orthography (`soʻm`, U+02BB) — visually the same, typographically correct; tests assert the exact characters |
@@ -32,7 +32,7 @@ in §19 (G1–G6) and are additive.
 
 ## 1. Product scope (3.1)
 
-In scope: register / sign in / sign out; profile, avatar, language;
+In scope: sign in with a code / sign out; profile, avatar, language;
 address book with map picker; factory discovery (search, nearby, map) and
 public profiles; live estimates; placing orders (services, sizes,
 pickup / delivery, addresses, note); order tracking with the real
@@ -42,7 +42,7 @@ feed; calling the factory; change password.
 
 Out of scope (later phases, no fake UI): paying in the app (Phase 13
 gateways), reviews / ratings, promotions, push notifications (Phase 13),
-OTP / password reset (D4), chat.
+changing the phone number, password reset, chat.
 
 ## 2. Target users (3.2)
 
@@ -84,19 +84,21 @@ factory" as the fallback for anything unclear.
 
 ## 5. Navigation architecture (3.5)
 
-`go_router` with a `StatefulShellRoute` (five tabs keep their own stacks)
+`go_router` with a `StatefulShellRoute` (four tabs keep their own stacks; the
+raised order button between them is an action, not a tab)
 and an auth redirect:
 
 ```
 /splash                      decides: token? → /home : /welcome
-/welcome  /login  /register  (signed-out stack)
+/welcome  /login  /login/code  /login/telegram  (signed-out stack)
+/your-name                   the name of a new account
 /home                        tab 1  Bosh sahifa
-/factories                   tab 2  Xizmatlar (list | map)
+/factories                   tab 2  Korxonalar (list | map)
   /factories/:id             factory profile
 /orders                      tab 3  Buyurtmalar (Faol | Tarix)
   /orders/:id                detail + timeline + actions
-/notifications               tab 4  Bildirishnomalar
-/profile                     tab 5  Profil
+/notifications               Bildirishnomalar (bell on the home screen)
+/profile                     tab 4  Profil
   /profile/edit  /profile/language  /profile/password  /profile/privacy
   /addresses  /addresses/new  /addresses/:id
 /new-order/:factoryId        full-screen wizard (outside the tabs)
@@ -109,7 +111,7 @@ A 401 anywhere clears the session and redirects to `/welcome`.
 
 | Area | Screens |
 |---|---|
-| Auth | Splash, Welcome, Login, Register |
+| Auth | Splash, Welcome, Login (phone number), SMS code, Sign-in with Telegram, Name (new account) |
 | Main | Home, Factory directory (list + map), Factory profile |
 | Orders | Orders (active / history), Order detail (status, final-price card, timeline, items, totals, payment, actions), Order wizard (services & sizes with live estimate → fulfilment & address → review), Order placed, Cancel / decline reason sheet |
 | Addresses | Address list, Address form (add / edit) with map picker, Address picker (in the wizard) |
@@ -121,7 +123,7 @@ mutations, in-progress and success feedback.
 
 ## 7. User journeys (3.7)
 
-1. **First order:** Welcome → Register (name, phone, password) → Home →
+1. **First order:** Welcome → phone number → SMS code → name → Home →
    *Buyurtma berish* → pick a factory (nearby or search) → profile →
    *Buyurtma berish* → add carpets with sizes (live estimate) → choose
    pickup / delivery → add address on the map → review → place → order
@@ -138,24 +140,27 @@ mutations, in-progress and success feedback.
 
 ## 8. Authentication flow (3.8)
 
-- **Register:** name, phone (masked), optional e-mail, password +
-  confirmation → `POST auth/register` with `device_name` → token stored in
-  secure storage → Home. Server field errors are shown under the fields.
-- **Login:** phone or e-mail + password → `POST auth/login`. 401 → "Telefon
-  raqam yoki parol notoʻgʻri"; 403 → "Hisobingiz bloklangan"; 429 → wait
-  message with `Retry-After`. An account of another app — a factory owner
-  or employee, or a Super Admin (also the 202 two-factor challenge) — reads
+- **SMS code:** the phone number → *Davom etish* (`POST auth/sms/start`) →
+  the 6-digit code, typed or pasted; the sixth digit sends it
+  (`POST auth/sms/verify`). A new number gets an account at once and one
+  question, the name. Design: [SMS_LOGIN.md](SMS_LOGIN.md).
+- **Refusals:** 429 → wait message with `Retry-After`; a suspended customer
+  → "Hisobingiz bloklangan"; a factory owner, employee or Super Admin reads
   "Bu hisob korxona ilovasi uchun…" / "Bu hisob administrator paneli
-  uchun…", and the token the API issued is revoked (Phase 16c).
+  uchun…" and gets no token.
+- **Telegram:** *Telegram orqali kirish* under the number → three steps,
+  *Telegramni ochish* (`POST auth/telegram/start`, opens the bot) → the
+  6-digit code, typed or pasted; the sixth digit sends it
+  (`POST auth/telegram/verify`). It also makes the account of a new number.
+  An account made with a code has no password: Profile hides *Parolni oʻzgartirish* and
+  an e-mail change asks for none (`has_password`). Design:
+  [TELEGRAM_LOGIN.md](TELEGRAM_LOGIN.md).
 - **Session:** the token and its `expires_at` live in
   `flutter_secure_storage` (Android Keystore / iOS Keychain). On start the
   app restores the token and calls `auth/me`; an expired or revoked token
   (401) returns to Welcome. There is no refresh token (30-day expiry).
 - **Logout:** `POST auth/logout` (best effort), then wipe secure storage
   and every cache.
-- **OTP-ready:** `AuthFlowStep` has `credentials → verification →
-  signedIn`; the verification step is skipped while the backend reports no
-  OTP support. Enabling it later adds a screen and a repository method.
 
 ## 9. Order creation flow (3.9)
 
@@ -229,6 +234,15 @@ server's response and shows its errors (e.g. the 21st address).
   open now, pickup / delivery badges, minimum order.
 - **Search / browse** (always available): `GET factories?search=&city=`
   (G1) — for users who deny location or look for a known name.
+- **Starting an order** (the *Buyurtma* button): asks for the location each
+  time it is not known, then offers the companies that take orders within
+  50 km. Distance and `price_per_sqm_from` weigh together: 10 % above the
+  lowest price counts as one more kilometre; companies without such a price
+  are last. Nobody around takes orders, or no location → the cheapest ones
+  (`GET factories?sort=price`). A refusal explains why it is needed (*Ruxsat
+  berish*, or the phone's settings) but never blocks ordering: the app stores
+  do not allow that, and somebody may order for another address. Quality is
+  not part of the order, because no reviews exist (C1).
 - **Map** tab: markers of the loaded factories, tap → card → profile.
 - **Profile:** logo, name, open now, address, distance (if known), phones
   (tap to call), working hours (week, today highlighted), services with
@@ -284,7 +298,7 @@ Details: `docs/mobile/LOCALIZATION.md`.
 
 ## 17. Accessibility (3.17)
 
-Material 3 with text scaling respected (layouts tested at 1.3×), 48 dp
+Material 3 with text scaling respected (layouts tested at 1.3×; all screens checked once at 1.6× on 320 dp), 44 dp
 minimum targets, WCAG AA contrast for text on the brand colours,
 `Semantics` labels on icon buttons, status chips and the timeline, focus
 order following reading order, no information by colour alone (icons +

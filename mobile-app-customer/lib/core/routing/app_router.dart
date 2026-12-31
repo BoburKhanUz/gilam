@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../features/addresses/presentation/address_form_screen.dart';
 import '../../features/addresses/presentation/address_list_screen.dart';
 import '../../features/auth/application/session_controller.dart';
+import '../../features/auth/application/sms_sign_in.dart';
 import '../../features/auth/presentation/login_screen.dart';
-import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/name_screen.dart';
+import '../../features/auth/presentation/sms_code_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/auth/presentation/telegram_login_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/factories/presentation/factory_detail_screen.dart';
 import '../../features/factories/presentation/factory_directory_screen.dart';
@@ -23,16 +26,21 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/language_screen.dart';
 import '../../features/profile/presentation/privacy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
-import '../../features/services/presentation/services_screen.dart';
 
 /// Paths (CUSTOMER_MOBILE_APP.md §5); deep links map 1:1.
 abstract final class Routes {
   static const splash = '/splash';
   static const welcome = '/welcome';
   static const login = '/login';
-  static const register = '/register';
+  static const telegramLogin = '/login/telegram';
+  static const smsCode = '/login/code';
+
+  /// Asked once from a new customer.
+  static const yourName = '/your-name';
+
+  /// The same text as in Profile, before signing in.
+  static const privacy = '/privacy';
   static const home = '/home';
-  static const services = '/services';
   static const factories = '/factories';
   static const orders = '/orders';
   static const notifications = '/notifications';
@@ -50,7 +58,7 @@ abstract final class Routes {
   static const addressNew = '/address/new';
   static String addressEdit(int id) => '/address/$id';
 
-  static const _signedOut = {welcome, login, register};
+  static const _signedOut = {welcome, login, smsCode, telegramLogin, privacy};
 }
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -61,9 +69,10 @@ String? redirectFor(AsyncValue<Session> session, String location) {
   if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
   final signedIn = session.value?.isSignedIn ?? false;
   if (!signedIn) return Routes._signedOut.contains(location) ? null : Routes.welcome;
-  if (location == Routes.splash || Routes._signedOut.contains(location)) return Routes.home;
+  if (session.value!.needsName) return location == Routes.yourName ? null : Routes.yourName;
+  const beforeSignIn = {Routes.splash, Routes.yourName, ...Routes._signedOut};
 
-  return null;
+  return beforeSignIn.contains(location) ? Routes.home : null;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -82,7 +91,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
-      GoRoute(path: Routes.register, builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: Routes.telegramLogin, builder: (_, _) => const TelegramLoginScreen()),
+      GoRoute(
+        path: Routes.smsCode,
+        // No code was asked for (a link, a restarted app): begin with the phone.
+        redirect: (_, _) => ref.read(smsSignInProvider) == null ? Routes.login : null,
+        builder: (_, _) => const SmsCodeScreen(),
+      ),
+      GoRoute(path: Routes.yourName, builder: (_, _) => const NameScreen()),
+      GoRoute(path: Routes.privacy, builder: (_, _) => const PrivacyScreen()),
       GoRoute(
         path: '/new-order/:factoryId',
         builder: (_, s) => NewOrderScreen(factoryId: idOf(s, 'factoryId')),
@@ -99,14 +116,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Full screen above the tabs (Home bell, Profile): opened with push so
       // back returns where the customer was.
       GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen()),
+      // The tab bar belongs to the four main screens; what opens from them covers it.
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(shell: shell),
         branches: [
           StatefulShellBranch(
             routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: Routes.services, builder: (_, _) => const ServicesScreen())],
           ),
           StatefulShellBranch(
             routes: [
@@ -119,6 +134,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
                     builder: (_, s) => FactoryDetailScreen(factoryId: idOf(s)),
                   ),
                 ],
@@ -133,6 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
                     builder: (_, s) => OrderDetailScreen(orderId: idOf(s)),
                   ),
                 ],
@@ -145,11 +162,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.profile,
                 builder: (_, _) => const ProfileScreen(),
                 routes: [
-                  GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
-                  GoRoute(path: 'language', builder: (_, _) => const LanguageScreen()),
-                  GoRoute(path: 'password', builder: (_, _) => const ChangePasswordScreen()),
-                  GoRoute(path: 'privacy', builder: (_, _) => const PrivacyScreen()),
-                  GoRoute(path: 'addresses', builder: (_, _) => const AddressListScreen()),
+                  GoRoute(
+                    path: 'edit',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'language',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const LanguageScreen(),
+                  ),
+                  GoRoute(
+                    path: 'password',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const ChangePasswordScreen(),
+                  ),
+                  GoRoute(
+                    path: 'privacy',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const PrivacyScreen(),
+                  ),
+                  GoRoute(
+                    path: 'addresses',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const AddressListScreen(),
+                  ),
                 ],
               ),
             ],

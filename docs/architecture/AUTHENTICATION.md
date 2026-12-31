@@ -166,7 +166,9 @@ be enumerated. Suspension is revealed only after a correct password.
 |---|---|---|
 | Password reset | `password_reset_tokens` table; Laravel password broker | `POST /auth/password/forgot` + `/reset` (email first); a phone-keyed token store for SMS resets |
 | Email verification | `email_verified_at` | verification notification + endpoint |
-| Phone verification / OTP | `phone_verified_at`; `auth-password`-style named limiters | a `VerificationCodeSender` contract with an SMS driver (none in development, per D4), code storage with expiry/attempt limits, and a config switch to require verified phones |
+
+Customers sign in with a code instead of a password:
+[SMS_LOGIN.md](SMS_LOGIN.md), [TELEGRAM_LOGIN.md](TELEGRAM_LOGIN.md).
 
 ## 9. Security events & logging
 

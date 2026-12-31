@@ -22,6 +22,7 @@ paginated (`data.items` + `meta.pagination`).
 |---|---|
 | `search` | optional, ≤ 100 — display name, city or district, case-insensitive; `%` / `_` are literal |
 | `city` | optional, ≤ 100 — city, case-insensitive exact match |
+| `sort` | optional, `name` (default) or `price` — the lowest `price_per_sqm_from` first, factories without one last |
 | `per_page`, `page` | 1–100 (default 20), ≥ 1 |
 
 Items: the same public fields as below (without `services` and
@@ -42,13 +43,15 @@ Distance = great-circle (Haversine, Earth radius 6371.0088 km) computed in
 PostgreSQL after an indexed latitude/longitude bounding-box prefilter.
 Factories without coordinates are never listed. `open_now` is evaluated in
 the business timezone (`BUSINESS_TIMEZONE`, default `Asia/Tashkent`); `null`
-when the factory has not set working hours.
+when the factory has not set working hours. `price_per_sqm_from` is the
+lowest current price of a square metre among the active `main` services, in
+whole UZS; `null` without one.
 
 ```json
 { "success": true, "message": "OK", "data": {
   "factories": [ { "id": 3, "display_name": "Toza Gilam", "distance_km": 1.0,
     "latitude": 41.32, "longitude": 69.28, "accepts_orders": true, "accepts_pickup": true,
-    "accepts_delivery": true, "minimum_order_amount": 50000, "open_now": true,
+    "accepts_delivery": true, "minimum_order_amount": 50000, "price_per_sqm_from": 12000, "open_now": true,
     "working_hours": [ { "day_of_week": 1, "opens_at": "09:00", "closes_at": "19:00", "is_closed": false } ],
     "rating": null, "…": "…" } ],
   "search": { "latitude": 41.311081, "longitude": 69.279737, "radius_km": 10 } } }

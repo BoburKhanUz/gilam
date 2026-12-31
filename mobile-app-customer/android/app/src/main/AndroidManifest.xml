@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Push notifications (Android 13+); asked after sign-in, never before (Phase 13, D17). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- "Use my location" for nearby factories and address pins; asked only on tap. -->
+    <!-- "Use my location" for nearby factories and address pins; asked only on tap or when an order starts. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
@@ -52,6 +52,11 @@
         <intent>
             <action android:name="android.intent.action.DIAL"/>
             <data android:scheme="tel"/>
+        </intent>
+        <!-- Opening the Telegram sign-in bot (url_launcher https:). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

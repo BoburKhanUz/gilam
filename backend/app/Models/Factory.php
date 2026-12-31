@@ -7,12 +7,15 @@ namespace App\Models;
 use App\Domain\Subscriptions\Entitlements;
 use App\Domain\Subscriptions\SubscriptionEntitlements;
 use App\Enums\FactoryStatus;
+use App\Enums\PricingUnit;
+use App\Enums\ServiceKind;
 use App\Enums\SubscriptionStatus;
 use Database\Factories\FactoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -75,6 +78,21 @@ class Factory extends Model
     public function services(): HasMany
     {
         return $this->hasMany(Service::class);
+    }
+
+    /**
+     * What a square metre costs now, per offered cleaning; the directory
+     * compares companies by the lowest one.
+     *
+     * @return HasManyThrough<ServicePrice, Service, $this>
+     */
+    public function squareMetrePrices(): HasManyThrough
+    {
+        return $this->hasManyThrough(ServicePrice::class, Service::class)
+            ->whereNull('service_prices.effective_to')
+            ->where('services.is_active', true)
+            ->where('services.kind', ServiceKind::MAIN->value)
+            ->where('services.pricing_unit', PricingUnit::SQM->value);
     }
 
     /** @return HasMany<FactoryCustomer, $this> */

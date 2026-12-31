@@ -216,6 +216,197 @@ paths:
               example: { success: false, message: The code is not valid., errors: { code: [The code is not valid.] } }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /auth/sms/start:
+    post:
+      operationId: startSmsLogin
+      tags: [Auth]
+      summary: Send a customer a sign-in code by SMS
+      description: 'Customer app only (docs/architecture/SMS_LOGIN.md). Sends a 6-digit code to an Uzbek number. The answer is the same whether or not the number has an account. Keep `request` in the app and send it with the code to POST /auth/sms/verify — a code only works together with it. For another message call this again, after `resend_in` seconds.'
+      security: []
+      x-rate-limit: 10/minute and 60/hour per IP; one message a minute and 5 an hour per phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartSmsLoginRequest' }
+            example: { phone: '+998901234567', locale: uz, device_name: Pixel 8 }
+      responses:
+        '201':
+          description: The message was handed to the SMS provider
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [sms_login]
+                        properties:
+                          sms_login: { $ref: '#/components/schemas/SmsLogin' }
+              example: { success: true, message: The code has been sent., data: { sms_login: { request: 'pZ4…(64 characters)', expires_at: '2026-12-30T09:05:00+05:00', resend_in: 60 } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: '`code: sms_login_unavailable` — this server has no SMS provider, or the provider did not take the message. Like every endpoint, also `code: service_unavailable` when Redis is unreachable.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: The code could not be sent by SMS., errors: {}, code: sms_login_unavailable }
+
+  /auth/sms/verify:
+    post:
+      operationId: verifySmsLogin
+      tags: [Auth]
+      summary: Finish an SMS sign-in with the code
+      description: 'The account rules of POST /auth/telegram/verify. A new account has a placeholder name: when `new_account` is true, ask for the name and send it with PATCH /customer/profile. The code lives 5 minutes; 5 wrong codes end the sign-in.'
+      security: []
+      x-rate-limit: 30/minute per IP; 5 attempts per sign-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyCodeLoginRequest' }
+      responses:
+        '200':
+          description: Signed in; a new token for the device named at the start
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [user, token, new_account]
+                        properties:
+                          user: { $ref: '#/components/schemas/User' }
+                          token: { $ref: '#/components/schemas/Token' }
+                          new_account: { type: boolean, description: This sign-in made the account }
+        '401':
+          description: '`code: sms_login_expired` — unknown, expired (10 minutes), already used or out of attempts: ask for a new code'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: The sign-in has expired; ask for a new code., errors: {}, code: sms_login_expired }
+        '403':
+          description: 'The phone belongs to a factory owner or an employee (`code: staff_account`) or to a Super Admin (`code: admin_account`), who never sign in here; or the customer is suspended (no code)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: This account does not belong to the customer app., errors: {}, code: staff_account }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /auth/telegram/start:
+    post:
+      operationId: startTelegramLogin
+      tags: [Auth]
+      summary: Start a customer sign-in with Telegram
+      description: 'Customer app only (docs/architecture/TELEGRAM_LOGIN.md). Opens a sign-in for 10 minutes. Open `bot_url`: the customer presses Start and shares their own number, and the bot answers with a 6-digit code. Keep `request` in the app and send it with that code to POST /auth/telegram/verify — a code only works together with it.'
+      security: []
+      x-rate-limit: 30/minute per IP, shared with /auth/telegram/verify
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartTelegramLoginRequest' }
+            example: { locale: uz, device_name: Pixel 8 }
+      responses:
+        '201':
+          description: The bot link and the app's secret for this sign-in
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [telegram_login]
+                        properties:
+                          telegram_login: { $ref: '#/components/schemas/TelegramLogin' }
+              example: { success: true, message: Open the bot to get a code., data: { telegram_login: { request: 'pZ4…(64 characters)', bot_url: 'https://t.me/example_bot?start=Xk2…', expires_at: '2026-12-30T09:10:00+05:00' } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: '`code: telegram_login_unavailable` — this server has no sign-in bot. Like every endpoint, also `code: service_unavailable` when Redis is unreachable.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: Signing in with Telegram is not available., errors: {}, code: telegram_login_unavailable }
+
+  /auth/telegram/verify:
+    post:
+      operationId: verifyTelegramLogin
+      tags: [Auth]
+      summary: Finish a Telegram sign-in with the bot's code
+      description: 'A phone nobody uses yet gets a new customer account without a password, its phone verified. An existing customer whose phone was never verified loses the old password and sessions: whoever registered it had not proved the number. The code lives 5 minutes; 5 wrong codes end the sign-in.'
+      security: []
+      x-rate-limit: 30/minute per IP, shared with /auth/telegram/start; 5 attempts per sign-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyCodeLoginRequest' }
+      responses:
+        '200':
+          description: Signed in; a new token for the device named at the start
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSuccess' }
+        '401':
+          description: '`code: telegram_login_expired` — unknown, expired (10 minutes), already used or out of attempts: start again'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: The sign-in has expired; start again., errors: {}, code: telegram_login_expired }
+        '403':
+          description: 'The phone belongs to a factory owner or an employee (`code: staff_account`) or to a Super Admin (`code: admin_account`), who never sign in here; or the customer is suspended (no code)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, message: This account does not belong to the customer app., errors: {}, code: staff_account }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /auth/telegram/webhook:
+    post:
+      operationId: telegramLoginWebhook
+      tags: [Auth]
+      summary: Messages to the sign-in bot (called by Telegram only)
+      description: 'Not for clients. Telegram proves itself with the X-Telegram-Bot-Api-Secret-Token header registered by `php artisan telegram-login:webhook`; anyone else gets 403. The bot''s answer, if any, is the response body, in the Bot API''s own shape.'
+      security: []
+      x-rate-limit: None for Telegram (codes are limited to 5 per phone in 15 minutes); 60/minute per IP for anyone else
+      parameters:
+        - name: X-Telegram-Bot-Api-Secret-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TelegramUpdate' }
+      responses:
+        '200':
+          description: The bot's answer (a sendMessage call), or an empty success when it has nothing to say
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TelegramReply'
+                  - $ref: '#/components/schemas/EmptySuccess'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /auth/two-factor:
     get:
       operationId: getTwoFactorStatus
@@ -447,7 +638,7 @@ paths:
       tags:
       - Directory
       summary: Browse and search active factories (no coordinates needed)
-      description: Public (no login). Only active, non-deleted factories with coordinates, ordered by name. `search` matches display name, city or district (case-insensitive; `%` and `_` are literal); `city` filters by city. For customers who do not share their location (Phase 8).
+      description: Public (no login). Only active, non-deleted factories with coordinates, ordered by name (or by price with `sort=price`). `search` matches display name, city or district (case-insensitive; `%` and `_` are literal); `city` filters by city. For customers who do not share their location (Phase 8).
       security: []
       parameters:
       - $ref: '#/components/parameters/Search'
@@ -458,6 +649,14 @@ paths:
         schema:
           type: string
           maxLength: 100
+      - name: sort
+        in: query
+        required: false
+        description: '`price` puts the lowest `price_per_sqm_from` first and factories without one last'
+        schema:
+          type: string
+          enum: [name, price]
+          default: name
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Page'
       responses:
@@ -6476,8 +6675,8 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, factory_suspended]
-          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`. 403 `factory_suspended`: the owner and staff of a suspended factory, on every organization, notification and device endpoint (FINAL_SYSTEM_CHECK.md C2).'
+          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, telegram_login_unavailable, telegram_login_expired, sms_login_unavailable, sms_login_expired, staff_account, admin_account, factory_suspended]
+          description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`. Telegram sign-in (TELEGRAM_LOGIN.md): 503 `telegram_login_unavailable`, 401 `telegram_login_expired`; SMS sign-in (SMS_LOGIN.md): 503 `sms_login_unavailable`, 401 `sms_login_expired`; both: 403 `staff_account` / `admin_account`. 403 `factory_suspended`: the owner and staff of a suspended factory, on every organization, notification and device endpoint (FINAL_SYSTEM_CHECK.md C2).'
         feature:
           type: string
           enum: [analytics, exports, advanced_reports]
@@ -6548,6 +6747,55 @@ components:
         login: { type: string, maxLength: 255, description: Phone number (any common formatting) or email address. }
         password: { type: string, maxLength: 255 }
         device_name: { type: string, maxLength: 100 }
+    StartTelegramLoginRequest:
+      type: object
+      properties:
+        locale: { type: [string, 'null'], enum: [uz, ru, null], description: 'The language the bot answers in and a new account starts with; default uz' }
+        device_name: { type: [string, 'null'], maxLength: 100, description: Labels the issued token }
+    TelegramLogin:
+      type: object
+      required: [request, bot_url, expires_at]
+      properties:
+        request: { type: string, minLength: 64, maxLength: 64, description: 'The app''s secret for POST /auth/telegram/verify. Never put it in a link. Only its hash is stored.' }
+        bot_url: { type: string, pattern: '^https://t\.me/[A-Za-z0-9_]+\?start=[A-Za-z0-9]{32}$', description: Opens the bot with this sign-in }
+        expires_at: { type: string, format: date-time, description: 10 minutes after the start; counted again when the bot sends a code }
+    VerifyCodeLoginRequest:
+      type: object
+      required: [request, code]
+      properties:
+        request: { type: string, maxLength: 128 }
+        code: { type: string, pattern: '^[0-9]{6}$', description: The code from the bot or the SMS; spaces are ignored }
+    StartSmsLoginRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, description: 'An Uzbek number, +998 and 9 digits; spaces, dashes, dots and parentheses are ignored' }
+        locale: { type: [string, 'null'], enum: [uz, ru, null], description: 'The language of the message and of a new account; default uz' }
+        device_name: { type: [string, 'null'], maxLength: 100, description: Labels the issued token }
+    SmsLogin:
+      type: object
+      required: [request, expires_at, resend_in]
+      properties:
+        request: { type: string, minLength: 64, maxLength: 64, description: 'The app''s secret for POST /auth/sms/verify. Only its hash is stored.' }
+        expires_at: { type: string, format: date-time, description: When the code stops working (5 minutes) }
+        resend_in: { type: integer, minimum: 1, description: Seconds until another message may be asked for }
+    TelegramUpdate:
+      type: object
+      description: An Update of the Telegram Bot API (https://core.telegram.org/bots/api#update); only text and contact messages of private chats are read.
+      required: [update_id]
+      properties:
+        update_id: { type: integer }
+        message: { type: object, additionalProperties: true }
+      additionalProperties: true
+    TelegramReply:
+      type: object
+      required: [method, chat_id, text]
+      properties:
+        method: { type: string, const: sendMessage }
+        chat_id: { type: integer }
+        text: { type: string }
+        parse_mode: { type: string, const: HTML }
+        reply_markup: { type: object, additionalProperties: true, description: The share-my-number keyboard or the copy-the-code button }
     TwoFactorChallenge:
       type: object
       description: Phase 16b — the password step of a sign-in with two-factor authentication.
@@ -7651,6 +7899,11 @@ components:
         minimum_order_amount:
           type: integer
           description: Whole UZS
+        price_per_sqm_from:
+          type:
+          - integer
+          - 'null'
+          description: The lowest current price of a square metre among the active main services, whole UZS; null without one
         open_now:
           type:
           - boolean
@@ -8524,6 +8777,9 @@ components:
           - uz
           - ru
           - en
+        has_password:
+          type: boolean
+          description: False for an account made with Telegram — it has no password to change, and an e-mail change needs none
         avatar_url:
           type:
           - string

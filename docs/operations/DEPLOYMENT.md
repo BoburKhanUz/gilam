@@ -256,9 +256,14 @@ just before migrating ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §3).
    ([`docs/web/super-admin/README.md`](../web/super-admin/README.md)).
 6. Monitoring: Telegram test, heartbeat and uptime checks, then GlitchTip
    and the two error DSNs ([MONITORING.md](MONITORING.md) §2, §2.4).
-7. Backups: `./dc.sh exec ops ops-backup`, then a restore drill
+7. Customer sign-in with Telegram: the bot and its webhook
+   ([`TELEGRAM_LOGIN.md`](../architecture/TELEGRAM_LOGIN.md) §5). By SMS:
+   the provider's contract, the approved texts and `SMS_*`
+   ([`SMS_LOGIN.md`](../architecture/SMS_LOGIN.md) §4). Without either no
+   customer can sign in.
+8. Backups: `./dc.sh exec ops ops-backup`, then a restore drill
    ([BACKUP_RESTORE.md](BACKUP_RESTORE.md) §4). Note the time it took.
-8. The mobile apps' production builds point at `https://api.<domain>`
+9. The mobile apps' production builds point at `https://api.<domain>`
    ([`RELEASE_CHECKLIST.md`](../mobile/RELEASE_CHECKLIST.md)).
 
 Before step 3, while ports 80 and 443 are still free, run the load test on

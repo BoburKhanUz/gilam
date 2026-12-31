@@ -1,5 +1,4 @@
 import 'package:carpet_customer/core/routing/app_router.dart';
-import 'package:carpet_customer/core/theme/app_theme.dart';
 import 'package:carpet_customer/features/notifications/presentation/notifications_screen.dart';
 import 'package:carpet_customer/shared/widgets/map_view.dart';
 import 'package:carpet_customer/shared/widgets/state_views.dart';
@@ -74,7 +73,7 @@ void main() {
       matching: find.byType(ListTile),
     );
     final icon = tester.widget<Icon>(find.descendant(of: tile, matching: find.byIcon(Icons.price_check_rounded)));
-    expect(icon.color, StatusColors.light.onAttentionContainer);
+    expect(icon.color, Theme.of(tester.element(tile)).colorScheme.error);
   });
 
   testWidgets('the paged-list footer says Yana yuklash and the skeleton is announced as loading', (tester) async {
@@ -125,9 +124,7 @@ void main() {
       await go(tester, location);
       expect(tester.takeException(), isNull, reason: location);
     }
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.price_check_rounded).first).color,
-      StatusColors.dark.onAttentionContainer,
-    );
+    final price = find.byIcon(Icons.price_check_rounded).first;
+    expect(tester.widget<Icon>(price).color, Theme.of(tester.element(price)).colorScheme.error);
   });
 }

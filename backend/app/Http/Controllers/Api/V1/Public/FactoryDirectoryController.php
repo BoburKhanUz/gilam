@@ -25,11 +25,14 @@ class FactoryDirectoryController extends Controller
 
         $page = $this->directory->visible()
             ->with(['workingHours', 'media', 'currentSubscription.plan'])
+            ->withMin('squareMetrePrices as price_per_sqm_from', 'amount')
             ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('display_name', 'ilike', $pattern)
                 ->orWhere('city', 'ilike', $pattern)
                 ->orWhere('district', 'ilike', $pattern)))
             ->when($request->city(), fn (Builder $q, string $city) => $q->where('city', 'ilike', $city))
+            // PostgreSQL puts factories without a price last.
+            ->when($request->cheapestFirst(), fn (Builder $q) => $q->orderBy('price_per_sqm_from'))
             ->orderBy('display_name')->orderBy('id')
             ->paginate($request->perPage());
 
@@ -40,7 +43,8 @@ class FactoryDirectoryController extends Controller
     {
         $factories = $this->directory
             ->nearby($request->latitude(), $request->longitude(), $request->radiusKm(), $request->limit())
-            ->load(['workingHours', 'media', 'currentSubscription.plan']);
+            ->load(['workingHours', 'media', 'currentSubscription.plan'])
+            ->loadMin('squareMetrePrices as price_per_sqm_from', 'amount');
 
         return ApiResponse::success([
             'factories' => PublicFactoryResource::collection($factories),
@@ -62,6 +66,7 @@ class FactoryDirectoryController extends Controller
                 'services' => fn (HasMany $q) => $q->where('is_active', true)
                     ->orderBy('sort_order')->orderBy('id')->with('currentPrice'),
             ])
+            ->withMin('squareMetrePrices as price_per_sqm_from', 'amount')
             ->findOrFail($factory);
 
         return ApiResponse::success(['factory' => new PublicFactoryResource($found)]);

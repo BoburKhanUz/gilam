@@ -8,6 +8,9 @@ import '../../../core/errors/api_exception.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/badges.dart';
+import '../../../shared/widgets/line_icon.dart';
+import '../../../shared/widgets/page_bar.dart';
+import '../../../shared/widgets/surfaces.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../orders/data/order_models.dart';
@@ -25,22 +28,30 @@ class NotificationsScreen extends ConsumerWidget {
     final unread = ref.watch(unreadCountProvider).value ?? 0;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         // Opened with push (Home bell, Profile): the back arrow. Opened
         // directly with nothing underneath: a way home instead of a dead end.
         leading: context.canPop()
             ? null
             : IconButton(
                 tooltip: l.navHome,
-                icon: const Icon(Icons.home_outlined),
+                icon: const LineIcon(Icons.home_outlined, size: 22),
                 onPressed: () => context.go(Routes.home),
               ),
-        title: Text(l.navNotifications),
+        title: l.navNotifications,
         actions: [
           if (unread > 0)
-            IconButton(
+            IconButton.filledTonal(
               tooltip: l.notificationsMarkAllRead,
-              icon: const Icon(Icons.done_all_rounded),
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(44),
+                minimumSize: const Size.square(44),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                backgroundColor: context.colors.primaryContainer,
+                foregroundColor: context.colors.onPrimaryContainer,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.field)),
+              ),
+              icon: const LineIcon(Icons.done_all_rounded, size: 22),
               onPressed: () async {
                 try {
                   await ref.read(notificationsProvider.notifier).markAllRead();
@@ -135,15 +146,18 @@ class _GroupedList extends StatelessWidget {
             NotificationDay.earlier => l.notificationsEarlier,
           }),
         );
-      } else {
-        rows.add(const Divider(height: 1, indent: 72));
       }
-      rows.add(NotificationTile(notification: n, onTap: () => onTap(n)));
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gaps.page, 0, Gaps.page, Gaps.s),
+          child: NotificationTile(notification: n, day: day, onTap: () => onTap(n)),
+        ),
+      );
     }
     if (footer != null) rows.add(footer!);
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: Gaps.l),
+      padding: const EdgeInsets.only(bottom: Gaps.m),
       children: rows,
     );
   }
@@ -156,19 +170,33 @@ class _DayHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Gaps.l, Gaps.l, Gaps.l, Gaps.xs),
+    padding: const EdgeInsets.fromLTRB(Gaps.page, Gaps.xs, Gaps.page, Gaps.s),
     child: Semantics(
       header: true,
-      child: Text(text, style: context.theme.textTheme.labelLarge?.copyWith(color: context.colors.onSurfaceVariant)),
+      child: Text(
+        text,
+        style: context.theme.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: context.colors.onSurfaceVariant,
+        ),
+      ),
     ),
   );
 }
 
 class NotificationTile extends StatelessWidget {
-  const NotificationTile({super.key, required this.notification, required this.onTap});
+  const NotificationTile({
+    super.key,
+    required this.notification,
+    required this.onTap,
+    this.day = NotificationDay.earlier,
+  });
 
   final StoredNotification notification;
   final VoidCallback onTap;
+
+  /// The heading it stands under: under today's and yesterday's the hour is enough.
+  final NotificationDay day;
 
   OrderStatus? get _status {
     final status = notification.data['status'];
@@ -197,20 +225,26 @@ class NotificationTile extends StatelessWidget {
     final attention = n.type == 'order.final_priced';
     final status = _status;
 
-    final statusColors = StatusColors.of(context);
+    final when = context.dateTime(n.createdAt);
+    final text = context.theme.textTheme;
 
-    // Unread is the bold title and the dot; the row itself stays on the page colour.
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: Gaps.l, vertical: Gaps.xs),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: attention ? statusColors.attentionContainer : context.colors.primaryContainer,
-          borderRadius: BorderRadius.circular(Radii.control),
-        ),
-        child: Icon(
+    // Unread is the card, the bold title and the dot; the tile itself has no colour of its own.
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      color: unread ? null : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.panel),
+        side: BorderSide(color: unread ? context.colors.outlineVariant : Colors.transparent),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        minTileHeight: 67,
+        minVerticalPadding: 13,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15),
+        horizontalTitleGap: Gaps.m,
+        minLeadingWidth: 42,
+        titleAlignment: ListTileTitleAlignment.center,
+        leading: IconTile(
           attention
               ? Icons.price_check_rounded
               : n.type == 'payment.received'
@@ -218,25 +252,36 @@ class NotificationTile extends StatelessWidget {
               : status == null
               ? Icons.notifications_outlined
               : StatusBadge.iconOf(status),
-          size: 22,
-          color: attention ? statusColors.onAttentionContainer : context.colors.primary,
+          size: 42,
+          color: attention ? context.colors.error : null,
+          background: attention ? context.colors.errorContainer : null,
         ),
+        title: Text(
+          _text(context),
+          style: text.bodyMedium?.copyWith(fontWeight: unread ? FontWeight.w600 : FontWeight.w500),
+        ),
+        subtitle: Text(
+          [
+            [
+              ?n.orderNumber,
+              // The day stands in the heading; older ones need their date.
+              day == NotificationDay.earlier ? when.split(', ').first : when.split(', ').last,
+            ].join(' · '),
+            if (n.reason != null) context.l10n.cancellationReason(n.reason!),
+          ].join('\n'),
+          style: text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+        trailing: unread
+            ? Semantics(
+                label: context.l10n.unreadLabel,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(color: BrandColors.red, shape: BoxShape.circle),
+                ),
+              )
+            : null,
       ),
-      title: Text(_text(context), style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w500)),
-      subtitle: Text(
-        [
-          [n.orderNumber, n.factoryName].whereType<String>().join(' · '),
-          if (n.reason != null) context.l10n.cancellationReason(n.reason!),
-          context.dateTime(n.createdAt),
-        ].where((line) => line.isNotEmpty).join('\n'),
-      ),
-      isThreeLine: true,
-      trailing: unread
-          ? Semantics(
-              label: context.l10n.unreadLabel,
-              child: Icon(Icons.circle, size: 10, color: context.colors.primary),
-            )
-          : null,
     );
   }
 }

@@ -34,6 +34,8 @@ class CustomerProfileResource extends JsonResource
                 'email_verified' => $user->email_verified_at !== null,
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             ],
+            // False for an account made with Telegram: there is nothing to change or confirm with.
+            'has_password' => $user->password !== null,
             'preferred_locale' => $this->preferred_locale,
             'avatar_url' => CustomerProfiles::avatarUrl($this->resource),
             'status' => $user->status->value,

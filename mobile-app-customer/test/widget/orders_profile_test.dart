@@ -5,6 +5,7 @@ import 'package:carpet_customer/features/orders/data/order_models.dart';
 import 'package:carpet_customer/features/orders/presentation/final_price_card.dart';
 import 'package:carpet_customer/features/orders/presentation/order_card.dart';
 import 'package:carpet_customer/features/profile/presentation/avatar_sheet.dart';
+import 'package:carpet_customer/shared/widgets/badges.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +31,7 @@ void main() {
   testWidgets('order card: the amber edge appears only while the final price awaits confirmation', (tester) async {
     await pumpLocalized(tester, OrderCard(order: summary('GW-2026-000006'), onTap: () {}));
     expect(find.byKey(const Key('order-card-awaiting')), findsOneWidget);
-    expect(find.text('Narx tasdiqlanishi kutilmoqda'), findsOneWidget);
+    expect(find.text('Narxni tasdiqlang'), findsOneWidget);
 
     await pumpLocalized(tester, OrderCard(order: summary('GW-2026-000008'), onTap: () {}));
     expect(find.byKey(const Key('order-card-awaiting')), findsNothing);
@@ -57,10 +58,8 @@ void main() {
       await go(tester, location);
       expect(tester.takeException(), isNull, reason: location);
       if (location == Routes.order(6)) {
-        final panel = tester.widget<Card>(
-          find.descendant(of: find.byType(FinalPriceCard), matching: find.byType(Card)).first,
-        );
-        expect(panel.color, StatusColors.dark.attentionContainer);
+        final pill = tester.widget<Pill>(find.descendant(of: find.byType(FinalPriceCard), matching: find.byType(Pill)));
+        expect(pill.background, StatusColors.dark.attentionContainer);
       }
     }
   });

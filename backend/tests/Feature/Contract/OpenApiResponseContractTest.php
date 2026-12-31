@@ -3,14 +3,18 @@
 namespace Tests\Feature\Contract;
 
 use App\Enums\Permission;
+use App\Http\Requests\Api\V1\Auth\TelegramWebhookRequest;
 use App\Models\Factory;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\Auth\Totp;
+use App\Support\Telegram\TelegramBotApi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -26,7 +30,7 @@ use Tests\TestCase;
  * response is validated against docs/api/openapi.yaml — success bodies
  * (required fields, types, nullable fields, enums, dates, money integers,
  * arrays, pagination) and the main error responses. The last assertion
- * proves all 144 operations were covered with a 2xx.
+ * proves all 147 operations were covered with a 2xx.
  */
 class OpenApiResponseContractTest extends TestCase
 {
@@ -123,6 +127,26 @@ class OpenApiResponseContractTest extends TestCase
         $asNew = fn () => $this->anonymous()->withToken($token);
         $this->hit($asNew, 'GET', '/auth/me');
         $this->hit($asNew, 'POST', '/auth/change-password', ['current_password' => 'Secret1234', 'password' => 'Secret5678', 'password_confirmation' => 'Secret5678']);
+        // Sign-in with Telegram; Telegram itself calls the webhook.
+        config(['platform.auth.telegram' => ['bot_token' => '123:contract', 'bot_username' => 'contract_bot']]);
+        $telegram = $this->hit($anon, 'POST', '/auth/telegram/start', ['locale' => 'uz', 'device_name' => 'contract'], 201)['telegram_login'];
+        $person = ['from' => ['id' => 77], 'chat' => ['id' => 77, 'type' => 'private']];
+        $say = fn (array $message) => $anon()->postJson(self::V1.'/auth/telegram/webhook', ['update_id' => 1, 'message' => [...$person, ...$message]],
+            [TelegramWebhookRequest::SECRET_HEADER => TelegramBotApi::webhookSecret()])->assertOk();
+        $this->assertMatchesOpenApi($say(['text' => '/start '.Str::after($telegram['bot_url'], 'start=')]), 'POST', self::V1.'/auth/telegram/webhook');
+        $code = $say(['contact' => ['phone_number' => '998905551133', 'first_name' => 'Zuhra', 'user_id' => 77]])->json('reply_markup.inline_keyboard.0.0.copy_text.text');
+        $this->hit($anon, 'POST', '/auth/telegram/verify', ['request' => $telegram['request'], 'code' => $code]);
+        $this->hit($anon, 'POST', '/auth/telegram/verify', ['request' => $telegram['request'], 'code' => $code], 401);
+        // Sign-in with an SMS code.
+        config(['platform.sms.driver' => 'log']);
+        $sent = '';
+        Event::listen(function (MessageLogged $log) use (&$sent) {
+            $sent = $log->context['message'] ?? $sent;
+        });
+        $sms = $this->hit($anon, 'POST', '/auth/sms/start', ['phone' => '+998905551144', 'locale' => 'uz', 'device_name' => 'contract'], 201)['sms_login'];
+        $code = Str::match('/\d{6}/', $sent);
+        $this->hit($anon, 'POST', '/auth/sms/verify', ['request' => $sms['request'], 'code' => $code]);
+        $this->hit($anon, 'POST', '/auth/sms/verify', ['request' => $sms['request'], 'code' => $code], 401);
         $newUser = User::query()->findOrFail($registered['user']['id']);
         $asNewFresh = fn () => $this->signedInAs($newUser);
         $this->hit($asNewFresh, 'POST', '/auth/logout');
@@ -365,6 +389,6 @@ class OpenApiResponseContractTest extends TestCase
         // ---- Every documented operation was exercised with a success.
         $missing = array_values(array_diff(self::documentedOperations(), array_keys(self::$validatedSuccess)));
         $this->assertSame([], $missing, 'operations never validated with a 2xx');
-        $this->assertCount(144, self::documentedOperations());
+        $this->assertCount(149, self::documentedOperations());
     }
 }

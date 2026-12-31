@@ -7,6 +7,7 @@ import 'core/providers.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
+import 'shared/widgets/line_icon.dart';
 
 class CustomerApp extends ConsumerWidget {
   const CustomerApp({super.key});
@@ -65,7 +66,7 @@ class ConfigErrorApp extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.settings_suggest_outlined, size: 56),
+                const LineIcon(Icons.settings_suggest_outlined, size: 56),
                 const SizedBox(height: Gaps.l),
                 Text(AppLocalizations.of(context).configErrorTitle, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: Gaps.s),

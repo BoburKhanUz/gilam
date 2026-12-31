@@ -20,6 +20,7 @@ use Laravel\Sanctum\NewAccessToken;
  * Identity and authentication only. Factory membership, customer profiles and
  * employee profiles are separate domain models (Phase 3+), related to users.
  *
+ * @property string|null $password null: no password sign-in (Telegram sign-in)
  * @property UserRole $role
  * @property UserStatus $status
  * @property string|null $two_factor_secret
