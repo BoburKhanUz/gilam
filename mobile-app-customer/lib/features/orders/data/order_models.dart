@@ -264,6 +264,7 @@ class CustomerActions {
     required this.canCancel,
     required this.cancelDeclinesFinalPrice,
     required this.canConfirmFinal,
+    this.canReview = false,
   });
 
   static const none = CustomerActions(canCancel: false, cancelDeclinesFinalPrice: false, canConfirmFinal: false);
@@ -271,6 +272,9 @@ class CustomerActions {
   final bool canCancel;
   final bool cancelDeclinesFinalPrice;
   final bool canConfirmFinal;
+
+  /// Completed and not reviewed yet.
+  final bool canReview;
 
   factory CustomerActions.fromJson(Object? json) {
     if (json == null) return none;
@@ -280,6 +284,7 @@ class CustomerActions {
       canCancel: Json.boolean(m['can_cancel']),
       cancelDeclinesFinalPrice: Json.boolean(m['cancel_declines_final_price']),
       canConfirmFinal: Json.boolean(m['can_confirm_final']),
+      canReview: Json.boolean(m['can_review']),
     );
   }
 }
@@ -327,6 +332,7 @@ class OrderDetail {
     this.finalConfirmedAt,
     required this.awaitingFinalConfirmation,
     required this.actions,
+    this.review,
     required this.payment,
     required this.items,
     required this.history,
@@ -355,6 +361,9 @@ class OrderDetail {
   final DateTime? finalConfirmedAt;
   final bool awaitingFinalConfirmation;
   final CustomerActions actions;
+
+  /// The customer's own stars (1–5); null until given.
+  final int? review;
   final PaymentInfo payment;
   final List<OrderItem> items;
   final List<HistoryEntry> history;
@@ -381,6 +390,7 @@ class OrderDetail {
     finalConfirmedAt: Json.dateOrNull(json['final_confirmed_at']),
     awaitingFinalConfirmation: Json.boolean(json['awaiting_final_confirmation']),
     actions: CustomerActions.fromJson(json['customer_actions']),
+    review: json['review'] == null ? null : Json.integer(Json.map(json['review'])['rating']),
     payment: PaymentInfo.fromJson(Json.map(json['payment'])),
     items: Json.list(json['items'], OrderItem.fromJson),
     history: Json.list(json['history'], HistoryEntry.fromJson),

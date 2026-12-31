@@ -156,7 +156,7 @@ the owner's decision for the check (§12, F1).
 |---|---|---|---|
 | **J1** | Customer: Upload photo | ORDER_MANAGEMENT §2 O7; IMPLEMENTATION_PLAN Phase 7 ("Deferred: item photo upload") | nothing; the `media` table already supports order items |
 | **J2** | Customer: Pay | MASTER_ARCHITECTURE D3; PHASE_13 D10 (gateway contract + manual driver only, no provider); CUSTOMER_MOBILE_APP C1 (payment state only, "no fake Click/Payme/Uzum flows") | the factory records cash / card payments; the customer sees payable, paid, remaining and credit and gets `payment.received` |
-| **J3** | Customer: Review | CUSTOMER_MOBILE_APP C1 ("reviews have no backend"); DATABASE_DESIGN §14 (`reviews` deferred) | nothing; the rules exist (BUSINESS_RULES §18: only after completion, one per order); `rating` is always `null` and not shown |
+| **J3** | Customer: Review | CUSTOMER_MOBILE_APP C1 ("reviews have no backend"); DATABASE_DESIGN §14 (`reviews` deferred) | nothing; the rules exist (BUSINESS_RULES §18: only after completion, one per order); `rating` is always `null` and not shown. **After this audit:** built as stars without text (BUSINESS_RULES §18) |
 | **J4** | Super Admin: Manage platform settings | SUPER_ADMIN_WEB C4 / D5 (no settings store) | configuration values (e.g. `SUBSCRIPTION_GRACE_DAYS`, SUBSCRIPTION_SAAS D2), changed by a deploy |
 
 Built differently, by decision (verified as built):

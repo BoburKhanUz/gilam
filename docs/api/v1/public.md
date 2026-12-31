@@ -8,7 +8,7 @@ Only **active, non-deleted** factories are visible. Exposed fields are an
 explicit allow-list (`App\Http\Resources\PublicFactoryResource`): display
 name, description, logo URL (signed, 30 min), phones, email, address, city,
 district, coordinates, working hours, `open_now`, order/pickup/delivery
-flags, minimum order, active services with current prices, `rating: null`.
+flags, minimum order, active services with current prices, `rating`.
 Never: legal name, owner, employees, finances, permissions, audit log,
 subscription (tested).
 
@@ -45,7 +45,9 @@ Factories without coordinates are never listed. `open_now` is evaluated in
 the business timezone (`BUSINESS_TIMEZONE`, default `Asia/Tashkent`); `null`
 when the factory has not set working hours. `price_per_sqm_from` is the
 lowest current price of a square metre among the active `main` services, in
-whole UZS; `null` without one.
+whole UZS; `null` without one. `rating` is the average (one decimal) and the
+number of the customers' reviews of completed orders; `null` before the first
+one.
 
 ```json
 { "success": true, "message": "OK", "data": {
@@ -53,7 +55,7 @@ whole UZS; `null` without one.
     "latitude": 41.32, "longitude": 69.28, "accepts_orders": true, "accepts_pickup": true,
     "accepts_delivery": true, "minimum_order_amount": 50000, "price_per_sqm_from": 12000, "open_now": true,
     "working_hours": [ { "day_of_week": 1, "opens_at": "09:00", "closes_at": "19:00", "is_closed": false } ],
-    "rating": null, "…": "…" } ],
+    "rating": { "average": 4.7, "count": 12 }, "…": "…" } ],
   "search": { "latitude": 41.311081, "longitude": 69.279737, "radius_km": 10 } } }
 ```
 

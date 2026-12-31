@@ -50,7 +50,8 @@ class RouteMatrixTest extends TestCase
         'GET api/v1/factories/nearby', 'GET api/v1/factories/{factory}', 'POST api/v1/factories/{factory}/estimate'];
 
     /** Valid bodies where a Form Request validates before the controller resolves the record by hand. */
-    private const BODIES = ['POST api/v1/customer/orders/{order}/cancel' => ['reason' => 'Changed my mind']];
+    private const BODIES = ['POST api/v1/customer/orders/{order}/cancel' => ['reason' => 'Changed my mind'],
+        'POST api/v1/customer/orders/{order}/review' => ['rating' => 5]];
 
     /** Well-formed ids that exist nowhere (refusals must not differ from existing ids). */
     private const UNKNOWN = ['order' => 999999999, 'item' => 999999999, 'customer' => 999999999, 'service' => 999999999,
@@ -161,7 +162,7 @@ class RouteMatrixTest extends TestCase
     public function test_every_route_belongs_to_a_surface_and_declares_its_guards(): void
     {
         $routes = $this->apiRoutes();
-        $this->assertCount(149, $routes, 'a route was added or removed: classify it here and in the audit');
+        $this->assertCount(150, $routes, 'a route was added or removed: classify it here and in the audit');
 
         foreach ($routes as $route) {
             $surface = $this->surface($route);
@@ -282,7 +283,7 @@ class RouteMatrixTest extends TestCase
     {
         $routes = array_filter($this->apiRoutes(), fn (Route $route) => in_array($this->surface($route), ['customer', 'personal'], true)
             && array_intersect($route->parameterNames(), ['order', 'address', 'notification']) !== []);
-        $this->assertCount(9, $routes);
+        $this->assertCount(10, $routes);
         $before = $this->snapshot();
 
         $this->signedInAs($this->myCustomer);

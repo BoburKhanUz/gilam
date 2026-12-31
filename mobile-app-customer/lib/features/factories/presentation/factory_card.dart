@@ -4,9 +4,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/badges.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/line_icon.dart';
+import '../../../shared/widgets/stars.dart';
 import '../data/factory_models.dart';
 
-/// Directory card: only public fields; no rating (none exists yet).
+/// Directory card: only public fields; the rating once somebody gave one.
 class FactoryCard extends StatelessWidget {
   const FactoryCard({
     super.key,
@@ -74,6 +75,7 @@ class FactoryCard extends StatelessWidget {
                       spacing: Gaps.m,
                       runSpacing: Gaps.xs,
                       children: [
+                        if (factory.rating != null) RatingText(factory.rating!, fontSize: compact ? 13 : 14),
                         OpenNowChip(openNow: factory.openNow, large: !compact),
                         if (factory.distanceKm != null)
                           Text(

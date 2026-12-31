@@ -1102,4 +1102,32 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get privacyNoAds => 'Ilova shaxsiy maʼlumotlaringizni reklama yoki analitika uchun uzatmaydi.';
+
+  @override
+  String get reviewQuestion => 'Xizmat sizga yoqdimi?';
+
+  @override
+  String get reviewHint => 'Yulduz qoʻying. Bahoyingiz boshqa mijozlarga korxona tanlashda yordam beradi.';
+
+  @override
+  String get sendReview => 'Bahoni yuborish';
+
+  @override
+  String get reviewThanks => 'Bahoyingiz uchun rahmat!';
+
+  @override
+  String get yourReview => 'Sizning bahoyingiz';
+
+  @override
+  String get errorAlreadyReviewed => 'Bu buyurtmaga baho qoʻyilgan.';
+
+  @override
+  String starsOf(int stars) {
+    return '5 yulduzdan $stars tasi';
+  }
+
+  @override
+  String ratingSemantics(String average, int count) {
+    return 'Baho: 5 dan $average, baholaganlar: $count';
+  }
 }

@@ -87,7 +87,7 @@ input (422) are always distinguishable by status code.
 
 A business-rule 422 that a client must explain specifically also carries
 a stable `code` (Phase 8): `customer_blocked`,
-`factory_not_accepting_orders`; Phase 10 `no_credit`,
+`factory_not_accepting_orders`, `order_already_reviewed`; Phase 10 `no_credit`,
 `refund_exceeds_credit`; Phase 11 `plan_limit_reached` (+ `limit`,
 `allowed`, `used`) and, on the Super Admin subscription API,
 `subscription_payment_required`, `subscription_plan_inactive`,

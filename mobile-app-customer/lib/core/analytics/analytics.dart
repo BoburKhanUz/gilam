@@ -15,6 +15,7 @@ enum AnalyticsEvent {
   finalPriceViewed('final_price_viewed'),
   finalPriceConfirmed('final_price_confirmed'),
   finalPriceDeclined('final_price_declined'),
+  orderReviewed('order_reviewed'),
   addressCreated('address_created'),
   languageChanged('language_changed');
 

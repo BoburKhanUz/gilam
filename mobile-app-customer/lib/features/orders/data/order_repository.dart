@@ -85,4 +85,8 @@ class OrderRepository {
       _detail(await _api.post('customer/orders/$id/cancel', body: {'reason': reason.trim()}));
 
   Future<OrderDetail> confirmFinal(int id) async => _detail(await _api.post('customer/orders/$id/confirm-final'));
+
+  /// One to five stars for a completed order, once.
+  Future<OrderDetail> review(int id, int rating) async =>
+      _detail(await _api.post('customer/orders/$id/review', body: {'rating': rating}));
 }

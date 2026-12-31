@@ -8,6 +8,7 @@ import { ErrorState, PageHeader } from "@/components/Page";
 import { SubscriptionSummary } from "@/components/SubscriptionSummary";
 import { apiGet } from "@/lib/api";
 import { dateTime, money } from "@/lib/format";
+import { fmt } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n/server";
 import { param, type SearchParams } from "@/lib/params";
 import type { AdminFactory } from "@/lib/types";
@@ -142,6 +143,8 @@ export default async function FactoryPage({ params, searchParams }: { params: Pa
             <dd>{money(f.settings.minimum_order_amount, t)}</dd>
             <dt>{t.factory.employees}</dt>
             <dd>{f.employees_count}</dd>
+            <dt>{t.factory.rating}</dt>
+            <dd>{f.rating ? fmt(t.factory.ratingOf, { average: f.rating.average.toFixed(1), count: f.rating.count }) : t.factory.noRating}</dd>
           </dl>
           <div className="row">
             <Link href={`/payments?factory_id=${f.id}`} className="btn btn-sm">

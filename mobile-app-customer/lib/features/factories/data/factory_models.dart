@@ -59,8 +59,23 @@ class WorkingHour {
   );
 }
 
-/// `PublicFactory`: the public allow-list only. `rating` is always null in
-/// the API and deliberately not modelled (no invented ratings).
+/// The customers' stars for completed orders.
+class FactoryRating {
+  const FactoryRating({required this.average, required this.count});
+
+  /// 1–5, one decimal.
+  final double average;
+  final int count;
+
+  static FactoryRating? fromJson(Object? json) {
+    if (json == null) return null;
+    final m = Json.map(json);
+
+    return FactoryRating(average: Json.doubleOrNull(m['average'])!, count: Json.integer(m['count']));
+  }
+}
+
+/// `PublicFactory`: the public allow-list only.
 class PublicFactory {
   const PublicFactory({
     required this.id,
@@ -80,6 +95,7 @@ class PublicFactory {
     required this.acceptsDelivery,
     required this.minimumOrderAmount,
     this.pricePerSqmFrom,
+    this.rating,
     this.openNow,
     this.workingHours = const [],
     this.services = const [],
@@ -106,6 +122,9 @@ class PublicFactory {
 
   /// The lowest price of a washed square metre; null when the company has none.
   final int? pricePerSqmFrom;
+
+  /// null before the first review.
+  final FactoryRating? rating;
 
   /// null when the factory has not set working hours.
   final bool? openNow;
@@ -136,6 +155,7 @@ class PublicFactory {
     acceptsDelivery: Json.boolean(json['accepts_delivery']),
     minimumOrderAmount: Json.integerOrNull(json['minimum_order_amount']) ?? 0,
     pricePerSqmFrom: Json.integerOrNull(json['price_per_sqm_from']),
+    rating: FactoryRating.fromJson(json['rating']),
     openNow: json['open_now'] as bool?,
     workingHours: Json.list(json['working_hours'], WorkingHour.fromJson),
     services: Json.list(json['services'], FactoryService.fromJson),

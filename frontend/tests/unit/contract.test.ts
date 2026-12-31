@@ -17,7 +17,7 @@ const keys = (o: object) => Object.keys(o).sort();
 const has = (o: object, fields: string[]) => expect(keys(o)).toEqual(expect.arrayContaining(fields));
 
 const SUMMARY = ["state", "read_only", "plan", "features", "limits", "trial_ends_at", "current_period_ends_at", "grace_ends_at", "cancel_at_period_end"];
-const FACTORY = ["id", "legal_name", "display_name", "phone", "secondary_phone", "email", "description", "address_line", "city", "district", "latitude", "longitude", "status", "settings", "owner", "employees_count", "subscription", "created_at"];
+const FACTORY = ["id", "legal_name", "display_name", "phone", "secondary_phone", "email", "description", "address_line", "city", "district", "latitude", "longitude", "status", "settings", "owner", "employees_count", "rating", "subscription", "created_at"];
 
 describe("admin API contract (captured fixtures)", () => {
   it("envelopes", () => {

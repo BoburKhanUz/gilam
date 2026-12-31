@@ -285,7 +285,7 @@ append-only and powers customer-app tracking. `completed_at` /
   claimed by phone only when the customer's phone is verified). Aggregates
   exclude cancelled/rejected orders (FACTORY_MANAGEMENT.md §10). Addresses
   shown to a factory are the snapshots on its own orders, never the
-  customer's address book. Reviews: later phase.
+  customer's address book. A review is shown on its order (§18).
 - **Phase 5:** customer **type** is derived (`registered` = linked to an
   app account, `walk_in`); **source** records who created the record
   (`manual` factory / `app` order). A factory may **block** a customer
@@ -490,6 +490,10 @@ nothing outside this matrix is ever sent.
 - Allowed only after an order reaches `COMPLETED`.
 - One review per completed order (validated server-side) — a customer cannot
   post multiple reviews against the same order.
+- **Implemented:** one to five whole stars, no text, never changed or
+  deleted afterwards. Only the order's own app customer may give them, also
+  when the factory has blocked them since. The factory's `rating` (average
+  and count) is public, `null` before the first review, never invented.
 
 ## 19. Audit Log
 

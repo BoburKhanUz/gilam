@@ -140,18 +140,18 @@ class CustomerAppSupportTest extends TestCase
         $owner = $order->factory->owner;
         $workflow = $this->app->make(OrderWorkflow::class);
 
-        $this->assertSame(['can_cancel' => true, 'cancel_declines_final_price' => false, 'can_confirm_final' => false], $actions());
+        $this->assertSame(['can_cancel' => true, 'cancel_declines_final_price' => false, 'can_confirm_final' => false, 'can_review' => false], $actions());
         $workflow->accept($order, $owner);
         $this->assertTrue($actions()['can_cancel']);
         $workflow->advance($order->fresh(), $owner, OrderStatus::RECEIVED);
-        $this->assertSame(['can_cancel' => false, 'cancel_declines_final_price' => false, 'can_confirm_final' => false], $actions());
+        $this->assertSame(['can_cancel' => false, 'cancel_declines_final_price' => false, 'can_confirm_final' => false, 'can_review' => false], $actions());
         $workflow->advance($order->fresh(), $owner, OrderStatus::MEASURING);
         $this->assertFalse($actions()['can_cancel'], 'not before the final price exists');
         (new RecordMeasurement)->handle($order->items()->orderBy('id')->first(), $owner, '3.60', '2.20');
         (new FinalizeOrderPricing)->handle($order->fresh(), $owner);
-        $this->assertSame(['can_cancel' => true, 'cancel_declines_final_price' => true, 'can_confirm_final' => true], $actions());
+        $this->assertSame(['can_cancel' => true, 'cancel_declines_final_price' => true, 'can_confirm_final' => true, 'can_review' => false], $actions());
         $workflow->confirmFinalPrice($order->fresh(), $customer);
-        $this->assertSame(['can_cancel' => false, 'cancel_declines_final_price' => false, 'can_confirm_final' => false], $actions());
+        $this->assertSame(['can_cancel' => false, 'cancel_declines_final_price' => false, 'can_confirm_final' => false, 'can_review' => false], $actions());
 
         $staffView = $this->assertApiSuccess($this->asOwnerOf($order->factory)->getJson("/api/v1/organization/orders/{$order->id}"))['order'];
         $this->assertArrayNotHasKey('customer_actions', $staffView);

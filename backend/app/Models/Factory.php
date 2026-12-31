@@ -11,6 +11,7 @@ use App\Enums\PricingUnit;
 use App\Enums\ServiceKind;
 use App\Enums\SubscriptionStatus;
 use Database\Factories\FactoryFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,6 +106,31 @@ class Factory extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /** @return HasMany<Review, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Loads what rating() needs. */
+    public function scopeWithRating(Builder $query): void
+    {
+        $query->withAvg('reviews as rating_average', 'rating')->withCount('reviews as rating_count');
+    }
+
+    /**
+     * The average of the customers' stars; null before the first review.
+     *
+     * @return array{average: float, count: int}|null
+     */
+    public function rating(): ?array
+    {
+        return $this->rating_average === null ? null : [
+            'average' => round((float) $this->rating_average, 1),
+            'count' => (int) $this->rating_count,
+        ];
     }
 
     /** @return HasMany<Expense, $this> */

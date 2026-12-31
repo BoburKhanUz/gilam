@@ -30,6 +30,7 @@ class FactoryController extends Controller
         $page = Factory::query()
             ->with(['owner', 'media', 'latestSubscription.plan'])
             ->withCount('employees')
+            ->withRating()
             ->when($pattern, fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('display_name', 'ilike', $pattern)
                 ->orWhere('legal_name', 'ilike', $pattern)
@@ -82,6 +83,7 @@ class FactoryController extends Controller
 
     private static function present(Factory $factory): AdminFactoryResource
     {
-        return new AdminFactoryResource($factory->load(['owner', 'workingHours', 'media', 'latestSubscription.plan'])->loadCount('employees'));
+        return new AdminFactoryResource($factory->load(['owner', 'workingHours', 'media', 'latestSubscription.plan'])
+            ->loadCount(['employees', 'reviews as rating_count'])->loadAvg('reviews as rating_average', 'rating'));
     }
 }

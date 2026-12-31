@@ -10,6 +10,7 @@ import '../../../shared/widgets/page_bar.dart';
 import '../../../shared/widgets/surfaces.dart';
 import '../../../shared/widgets/context_ext.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../factories/application/factory_providers.dart';
 import '../../factories/data/factory_models.dart';
 import '../../factories/presentation/factory_detail_screen.dart';
 import '../application/order_providers.dart';
@@ -17,6 +18,7 @@ import '../data/order_models.dart';
 import 'final_price_card.dart';
 import 'order_timeline_view.dart';
 import 'reason_sheet.dart';
+import 'review_card.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -65,6 +67,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       success: l.priceConfirmedToast,
       event: AnalyticsEvent.finalPriceConfirmed,
     );
+  }
+
+  Future<void> _review(OrderDetail order, int rating) async {
+    await _mutate(
+      () => ref.read(orderRepositoryProvider).review(order.id, rating),
+      success: context.l10n.reviewThanks,
+      event: AnalyticsEvent.orderReviewed,
+    );
+    if (!mounted) return;
+    // The company's average has changed.
+    ref
+      ..invalidate(factoryDetailProvider(order.factory.id))
+      ..invalidate(factoryBrowseProvider)
+      ..invalidate(nearbyProvider);
   }
 
   Future<void> _cancel(OrderDetail order, {required bool declining}) async {
@@ -133,6 +149,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 _Timeline(order: order),
               ] else
                 _StatusBanner(order: order),
+              if (order.actions.canReview || order.review != null) ...[
+                const SizedBox(height: 14),
+                ReviewCard(given: order.review, busy: _busy, onSubmit: (rating) => _review(order, rating)),
+              ],
               const SizedBox(height: 14),
               _Items(order: order),
               const SizedBox(height: 14),

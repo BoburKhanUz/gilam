@@ -57,6 +57,7 @@ class ApiException implements Exception {
   final Duration? retryAfter;
 
   static const customerBlocked = 'customer_blocked';
+  static const orderAlreadyReviewed = 'order_already_reviewed';
   static const factoryNotAcceptingOrders = 'factory_not_accepting_orders';
   static const subscriptionReadOnly = 'subscription_read_only';
   static const featureNotInPlan = 'feature_not_in_plan';

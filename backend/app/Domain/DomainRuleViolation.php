@@ -17,6 +17,8 @@ final class DomainRuleViolation extends DomainException
 
     public const FACTORY_NOT_ACCEPTING_ORDERS = 'factory_not_accepting_orders';
 
+    public const ORDER_ALREADY_REVIEWED = 'order_already_reviewed';
+
     public const PLAN_LIMIT_REACHED = 'plan_limit_reached';
 
     /** @param  array<string, scalar>  $details  extra machine-readable fields (e.g. a plan limit's allowed / used) */

@@ -5329,6 +5329,61 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /customer/orders/{order}/review:
+    post:
+      operationId: reviewOwnOrder
+      tags:
+      - Customer
+      summary: Review a completed order
+      description: 'CUSTOMER only. One to five stars for one of my completed orders, once; never changed afterwards. Reviewing it again → 422 with `code: order_already_reviewed`.'
+      parameters:
+      - name: order
+        in: path
+        required: true
+        description: Order id (other factories' / customers' orders → 404)
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999999999999
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+      responses:
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '201':
+          description: Order (customer view) with its review
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - order
+                      properties:
+                        order:
+                          $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /admin/subscription-plans:
     get:
       operationId: adminListSubscriptionPlans
@@ -6675,7 +6730,7 @@ components:
             items: { type: string }
         code:
           type: string
-          enum: [customer_blocked, factory_not_accepting_orders, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, telegram_login_unavailable, telegram_login_expired, sms_login_unavailable, sms_login_expired, staff_account, admin_account, factory_suspended]
+          enum: [customer_blocked, factory_not_accepting_orders, order_already_reviewed, no_credit, refund_exceeds_credit, subscription_read_only, feature_not_in_plan, plan_limit_reached, subscription_payment_required, subscription_plan_inactive, no_subscription, no_live_subscription, idempotency_key_reused, idempotency_request_in_progress, storage_unavailable, service_unavailable, two_factor_setup_required, two_factor_already_enabled, two_factor_not_enabled, two_factor_not_pending, two_factor_challenge_invalid, telegram_login_unavailable, telegram_login_expired, sms_login_unavailable, sms_login_expired, staff_account, admin_account, factory_suspended]
           description: 'Present only on refusals a client must explain specifically (Phase 8). Phase 11 (SUBSCRIPTION_SAAS.md §9, D9): 403 `subscription_read_only` (expired / cancelled / no subscription: every write is refused, reading works), 403 `feature_not_in_plan` (+ `feature`), 422 `plan_limit_reached` (+ `limit`, `allowed`, `used`); 422 `subscription_payment_required` / `subscription_plan_inactive` / `no_subscription` / `no_live_subscription` on the Super Admin subscription API. Phase 15: 422 `idempotency_key_reused` / 409 `idempotency_request_in_progress` (Idempotency-Key, QF2); 503 `storage_unavailable` (uploads, QF1) / `service_unavailable` (Redis down, QF6). Phase 16b (two-factor authentication): 403 `two_factor_setup_required` (/admin), 409 `two_factor_already_enabled` / `two_factor_not_enabled` / `two_factor_not_pending`, 401 `two_factor_challenge_invalid`. Telegram sign-in (TELEGRAM_LOGIN.md): 503 `telegram_login_unavailable`, 401 `telegram_login_expired`; SMS sign-in (SMS_LOGIN.md): 503 `sms_login_unavailable`, 401 `sms_login_expired`; both: 403 `staff_account` / `admin_account`. 403 `factory_suspended`: the owner and staff of a suspended factory, on every organization, notification and device endpoint (FINAL_SYSTEM_CHECK.md C2).'
         feature:
           type: string
@@ -7815,6 +7870,10 @@ components:
             $ref: '#/components/schemas/Staff'
           employees_count:
             type: integer
+          rating:
+            oneOf:
+            - $ref: '#/components/schemas/FactoryRating'
+            - type: 'null'
           subscription:
             $ref: '#/components/schemas/SubscriptionSummary'
     PublicService:
@@ -7919,8 +7978,23 @@ components:
             $ref: '#/components/schemas/PublicService'
           description: Profile endpoint only
         rating:
-          type: 'null'
-          description: Reviews arrive in a later phase
+          oneOf:
+          - $ref: '#/components/schemas/FactoryRating'
+          - type: 'null'
+          description: From the reviews of completed orders; null before the first one
+    FactoryRating:
+      type: object
+      required: [average, count]
+      properties:
+        average:
+          type: number
+          minimum: 1
+          maximum: 5
+          description: Average of the customers' stars, one decimal
+        count:
+          type: integer
+          minimum: 1
+          description: Reviewed orders
     Staff:
       type: object
       properties:
@@ -9756,6 +9830,22 @@ components:
               description: Cancelling now means declining the final price
             can_confirm_final:
               type: boolean
+            can_review:
+              type: boolean
+              description: Completed and not reviewed yet
+        review:
+          oneOf:
+          - type: object
+            properties:
+              rating:
+                type: integer
+                minimum: 1
+                maximum: 5
+              created_at:
+                type: string
+                format: date-time
+          - type: 'null'
+          description: The customer's stars; null until given
         payment:
           type: object
           properties:

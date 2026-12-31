@@ -1428,11 +1428,11 @@ and the root directory structure. Decisions D1–D7 proposed, then approved.
 
 PostgreSQL 16. Development database `carpet_platform` (migrated forward,
 optional demo data); test database `carpet_platform_test` (tests only).
-34 migrations, none pending — see
+35 migrations, none pending — see
 `docs/database/DATABASE_DESIGN.md`. Migrations are append-only.
 
 ## API State
 
-149 API routes, each one an operation in the contract
+150 API routes, each one an operation in the contract
 `docs/api/openapi.yaml`; real responses are validated against it
 (`OpenApiResponseContractTest`).

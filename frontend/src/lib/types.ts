@@ -87,6 +87,8 @@ export type AdminFactory = {
   updated_at: string;
   owner: Staff | null;
   employees_count: number;
+  /** The customers' stars; null before the first review. */
+  rating: { average: number; count: number } | null;
   subscription: SubscriptionSummary;
 };
 

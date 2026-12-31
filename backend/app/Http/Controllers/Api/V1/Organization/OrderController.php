@@ -121,6 +121,6 @@ class OrderController extends Controller
 
     public static function present(Order $order): OrderDetailResource
     {
-        return new OrderDetailResource($order->load(['factory', 'factoryCustomer', 'items', 'statusHistory']));
+        return new OrderDetailResource($order->load(['factory', 'factoryCustomer', 'items', 'statusHistory', 'review']));
     }
 }

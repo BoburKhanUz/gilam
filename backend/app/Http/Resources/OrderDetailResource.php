@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Domain\Orders\OrderWorkflow;
+use App\Domain\Orders\ReviewOrder;
 use App\Domain\Orders\StaffActions;
 use App\Models\Order;
 use App\Tenancy\TenantContext;
@@ -65,6 +66,7 @@ class OrderDetailResource extends JsonResource
                 'can_cancel' => OrderWorkflow::customerMayCancel($this->resource),
                 'cancel_declines_final_price' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
                 'can_confirm_final' => OrderWorkflow::awaitsFinalConfirmation($this->resource),
+                'can_review' => ReviewOrder::customerMayReview($this->resource),
             ]),
             'staff_actions' => $this->when($this->forStaff && app(TenantContext::class)->hasFactory(),
                 fn () => StaffActions::for($this->resource, app(TenantContext::class)->membership())),
@@ -74,6 +76,10 @@ class OrderDetailResource extends JsonResource
                 'remaining_amount' => $this->remaining_amount,
                 'credit_amount' => $this->credit_amount,
                 'state' => $this->paymentState()?->value,
+            ],
+            'review' => $this->review === null ? null : [
+                'rating' => $this->review->rating,
+                'created_at' => $this->review->created_at?->toIso8601String(),
             ],
             'items' => $this->items->map(fn ($item) => new OrderItemResource($item, $this->forStaff))->values(),
             'history' => $this->statusHistory->map(fn ($row) => new StatusHistoryResource($row, $this->forStaff))->values(),

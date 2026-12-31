@@ -264,6 +264,13 @@ class OpenApiResponseContractTest extends TestCase
         $this->hit($owner, 'POST', "{$a}/items/{$appWash['id']}/measurement", ['length' => '3.50', 'width' => '2.10']);
         $this->hit($owner, 'POST', "{$a}/finalize");
         $this->hit($customer, 'POST', "/customer/orders/{$appOrder['id']}/confirm-final");
+        foreach (['washing', 'drying', 'ready', 'delivering', 'completed'] as $status) {
+            $this->hit($owner, 'POST', "{$a}/status", ['status' => $status]);
+        }
+        $this->hit($customer, 'POST', "/customer/orders/{$appOrder['id']}/review", ['rating' => 5], 201);
+        $this->hit($customer, 'POST', "/customer/orders/{$appOrder['id']}/review", ['rating' => 5], 422);
+        $this->hit($owner, 'GET', $a);
+        $this->hit($anon, 'GET', "/factories/{$factory->id}");
 
         // ---- Reject one order; overpay and cancel another, then refund its credit.
         $rejected = $this->hit($customer, 'POST', "/customer/factories/{$factory->id}/orders", ['items' => $this->referenceItems($c)], 201)['order'];
@@ -389,6 +396,6 @@ class OpenApiResponseContractTest extends TestCase
         // ---- Every documented operation was exercised with a success.
         $missing = array_values(array_diff(self::documentedOperations(), array_keys(self::$validatedSuccess)));
         $this->assertSame([], $missing, 'operations never validated with a 2xx');
-        $this->assertCount(149, self::documentedOperations());
+        $this->assertCount(150, self::documentedOperations());
     }
 }

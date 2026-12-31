@@ -134,7 +134,8 @@ server-resolved preset (`period=today|week|month|quarter|year|custom`,
 - Exposed fields only: display name, description, logo URL (short-lived
   signed URL), phones, email, address/city/district, coordinates, working
   hours, `open_now`, pickup/delivery/accepting-orders flags, minimum order,
-  active services with current prices, `rating: null` (reviews: later phase).
+  active services with current prices, `rating` (average and count of the reviews,
+  `null` without one; BUSINESS_RULES §18).
   Never: owner, employees, finances, permissions, audit, subscription.
 
 ## 8. Audit log

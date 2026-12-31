@@ -23,6 +23,7 @@ class AdminFactoryResource extends FactoryResource
             ...parent::toArray($request),
             'owner' => new StaffResource($this->whenLoaded('owner')),
             'employees_count' => $this->whenCounted('employees'),
+            'rating' => $this->rating(),
             'subscription' => $this->when($this->resource->relationLoaded('latestSubscription'), fn () => Entitlements::resolve(
                 $this->latestSubscription, now(), SubscriptionEntitlements::graceDays())->summary()),
         ];

@@ -49,21 +49,27 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(Gaps.page, 14, Gaps.page, Gaps.m),
                 child: Row(
                   children: [
-                    const BrandName(),
-                    const SizedBox(width: Gaps.s),
                     // The greeting gets what the name leaves; the narrowest phones have no room for it.
-                    Expanded(
-                      child: Text(
-                        firstName.isEmpty || MediaQuery.sizeOf(context).width < 360 ? '' : l.homeGreeting(firstName),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: context.theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 14,
-                          color: context.colors.onSurfaceVariant,
+                    if (MediaQuery.sizeOf(context).width < 360)
+                      const Expanded(
+                        child: Align(alignment: Alignment.centerLeft, child: BrandName()),
+                      )
+                    else ...[
+                      const BrandName(),
+                      const SizedBox(width: Gaps.s),
+                      Expanded(
+                        child: Text(
+                          firstName.isEmpty ? '' : l.homeGreeting(firstName),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: context.theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 14,
+                            color: context.colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(width: Gaps.s),
                     const _NotificationBell(),
                   ],

@@ -32,7 +32,8 @@ Any 401 → Welcome ("Sessiya tugadi"). Deep links are the paths above.
 | 3 | Final price | Home banner / feed item / Order "Narx tasdiqlanishi kutilmoqda": final price, estimate and difference, final sizes → confirm (dialog) or decline (reason sheet) |
 | 4 | Cancel | Order → "Buyurtmani bekor qilish" (only when the server allows) → reason → cancelled; otherwise "call the factory" |
 | 5 | Money | Order → Payment: state, payable, paid, remaining or "Sizga qaytariladi" (credit); no in-app payment yet |
-| 6 | Account | Profile → edit (name, e-mail with current password), avatar (camera / gallery / remove, progress, retry), addresses, language, password (only an account that has one), logout |
+| 6 | Review | Completed order → five stars → "Bahoni yuborish" → "Sizning bahoyingiz"; once, never changed |
+| 7 | Account | Profile → edit (name, e-mail with current password), avatar (camera / gallery / remove, progress, retry), addresses, language, password (only an account that has one), logout |
 
 ## Order wizard
 
