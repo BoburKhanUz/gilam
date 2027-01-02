@@ -22,7 +22,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   # Navigation + deep links
   go_router: ^18.2.1
-  dio: ^5.11.1
+  dio: ^5.12.0
   # Token in Android Keystore / iOS Keychain
   flutter_secure_storage: ^11.2.0
   # Read-only cache and the chosen language

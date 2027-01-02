@@ -23,7 +23,7 @@ dependencies:
   # Navigation + deep links
   go_router: ^18.2.1
   # HTTP: interceptors, timeouts, multipart upload progress
-  dio: ^5.11.1
+  dio: ^5.12.0
   # Token in Android Keystore / iOS Keychain
   flutter_secure_storage: ^11.2.0
   # Read-only cache, language, notification last-seen marker
